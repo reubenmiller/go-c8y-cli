@@ -158,32 +158,45 @@ Websocket commands are: `alarms|events|measurements|operations|inventory subscri
 
 - **Today**: `pkg/extsdk` v0.0.1 was tagged with a v1 client. On v3, `extsdk.Context.Client()` returns the go-c8y v2 `*api.Client`.
 - **Decision**: the next extsdk tag (v0.x allows breaking changes, but extension authors need a migration note: v1 `c8y.Client` to v2 `api.Client`).
+- **Migration note for extension authors**: the SDK API changes of go-c8y v2 round 1 (go-c8y#251, #252, #253, merged before v2.0.0) are visible through `Context.Client()`. The full old to new tables are in the go-c8y `CHANGELOG.md`, section "Unreleased". The ones an extension is likely to hit:
+  - Raw requests: `Client.SendRequest` and `RequestResult` are gone. Use `Client.Request`, which returns an `op.Result` with `Err`, `HTTPStatus`, `Header`, `Response` (raw body, also for non-JSON bodies and HTTP errors) and `Request`. `RequestOptions.DoNotParseResponse` is gone; use the typed download methods or `Client.Resty()` for a streamed body.
+  - Client state: `client.BaseURL`, `client.Auth` and `client.UserAgent` are accessors (`BaseURL()`, `Auth()`, `UserAgent()`) that return copies. Change them with `SetBaseURL`, `SetAuth` and `SetToken`.
+  - Constructors return an error: `api.NewClient` and `api.NewClientFromEnvironment` (an invalid base URL is `api.ErrInvalidBaseURL`, no panic), `realtime.NewClient`, `notification2.NewClient` (type `notification2.Client`), `remoteaccess.NewClient` (`remoteaccess.Client`, `ClientOptions`) and `microservice.New`. The `E` variants and the deprecated forms are removed.
+  - Removed aliases: `Client.ApplicationVersions`, `DeviceStatistics`, `LoginTokens`, `DevicePermissions`, `InventoryRoles` (now `Applications.Versions`, `Tenants.DeviceStatistics`, `Tenants.LoginTokens`, `Users.DevicePermissions`, `UserRoles.Inventory`), `Users.CurrentUser` (now `Users.Current`), `Devices.CreateDevice` and `Agents.CreateAgent` (now `Create` with `jsonmodels.NewDevice` or `NewAgent`).
+  - Types: option types are plural (`tenantoptions.UpdateOptions`, `...GetOptions`); inventory role ids, the assignment `ID` and `operations.ListOptions.BulkOperationID` are strings; "first of a list" is `r.First()` (an item and `op.ErrNotFound`), and `Microservices.FindFirst` returns `(Microservice, error)`.
+  - Not exported any more: the `ApiXxx` and `ParamXxx` route variables (use `pkg/c8y/api/spec` for the paths).
+  - Round 2 (see topic 10) changes the service method shapes again, so the extsdk tag should come after it.
 
-### 10. Go SDK API cleanups (breaking for SDK callers if done in place)
+### 10. Go SDK API cleanups
 
-These come from the SDK consistency audit. Each can also be done additively (new name plus deprecation) and removed later.
+**Decided** (2026-11): the cleanups are done in place before go-c8y v2.0.0 is tagged, with no deprecated aliases or shims. Round 1 is merged; round 2 is planned (design PR https://github.com/reubenmiller/go-c8y/pull/254, openspec change `one-crud-shape`, spec only so far). The CLI is updated in the same round so that its output does not change.
 
-| Topic | Today | Proposed |
-|---|---|---|
-| Id types | `userroles/inventory` takes `int64` ids, operations `BulkOperationID int`; everything else uses strings | string ids everywhere |
-| Option names | singular `GetOption`, `UpdateOption`, `TenantOption`, ... next to `...Options` | `...Options` everywhere |
-| Create/Update shapes | eight or more signatures (`Create(ctx, body)`, `Create(ctx, opts)`, `Create(ctx, parentID, body)`, ...) | `Create(ctx, CreateOptions)` with an optional raw `Body` |
-| `ResolveID` | five signatures | one signature |
-| `NewClient` | no error return; a bad URL is silently ignored | `NewClient` returns an error (or keep it and add `NewClientE`) |
-| Filter fields | `Type []string` in alarms, `string` in events; `Source DeviceRef` versus `DeviceID`/`AgentID` | one field type per concept |
-| Sub-services | three `Microservices` sub-services are struct values, the rest pointers | pointers everywhere |
-| Names | duplicate type names (`GroupRef`), empty `Ref` stubs, per-package iterator aliases, `Client.Configuration` versus `Repository.Configuration` | one name per concept |
-| `SendRequest` | returns the v1-style `*RequestResult` | `Client.Request` (added in #225) as the only raw API |
-| `Result.First()` | error on empty, while `op.First` returns a bool | one convention |
-| Method names | `binaries.Get` downloads, `events.ListV2`, `...All` names | `Download`, one `List`, aligned names |
-| Identity headers | `middlewareAddUserAgent` has its arguments swapped: `User-Agent` always gets `go-client` and `X-Application` gets `ClientOptions.Agent`; the CLI passes `go-client` for both, so nothing shows today | fix the swap (changes the headers of SDK callers) |
-| Websocket TLS and proxy | the dialer reads TLS and proxy from the REST transport (see topic 4d) | an explicit option on `ClientOptions` |
+| Topic | Today | Proposed | Status |
+|---|---|---|---|
+| Id types | `userroles/inventory` took `int64` ids, operations `BulkOperationID int` | string ids everywhere | Done, go-c8y#252 (the CLI still parses inventory role ids and `bulkOperationId` as numbers first, same edge behavior) |
+| Option names | singular `GetOption`, `UpdateOption`, ... | `...Options` everywhere | Done, go-c8y#252 |
+| Create/Update shapes | eight or more signatures | one shape: identity as positional strings, one options struct passed last, body as `opt.Body`, no `...Raw` methods | Planned, round 2 (#254) |
+| `ResolveID` | five signatures | one signature `ResolveID(ctx, [parent,] ref string, meta) (string, error)`, plus `core.ErrAmbiguous` | Planned, round 2 (#254). The shared lookup code is already merged (go-c8y#253) |
+| `NewClient` | no error return | returns an error | Done, go-c8y#251 (`NewClient` itself returns `(*Client, error)`; no `NewClientE`) |
+| Filter fields | `Type []string` in alarms, `string` in events; `Source DeviceRef` versus `DeviceID`/`AgentID` | one field type per concept | Planned, round 2 (#254) |
+| Sub-services | some struct values, the rest pointers | pointers everywhere | Planned, round 2 (#254) |
+| Names | duplicate type names, empty `Ref` stubs, iterator aliases, two `Configuration` services | one name per concept (typed `...Ref` types go, references are plain strings) | Planned, round 2 (#254) |
+| `SendRequest` | returned the v1-style `*RequestResult` | `Client.Request` as the only raw API | Done, go-c8y#252 |
+| `Result.First()` | error on empty, while `op.First` returned a bool | one convention | Done, go-c8y#252 (`op.First` and `op.Collect` removed; `FindFirst` returns `(T, error)`) |
+| Method names | `binaries.Get` downloads, `events.ListV2`, `...All` names | `Download`, one `List`, aligned names | Planned, round 2 (#254) |
+| Identity headers | swapped `User-Agent` and `X-Application` | fix the swap | Done, go-c8y#251. The CLI passes `go-client` for both, so its headers are unchanged. The secondary CLI clients (login, `sessions create`, `enroll --host`, the extension SDK client) send `X-Application: go-client` again (as `v2.59.0`), not `go-client-v2` |
+| Websocket TLS and proxy | the dialer reads TLS and proxy from the REST transport (topic 4d) | an explicit option on `ClientOptions` | Open, not in round 1 or in #254 |
+
+Also done in round 1 (go-c8y#252): the exported `ApiXxx`, `ParamXxx` and `ResultProperty` route variables are unexported; unused v1 leftovers (`model.NewNumber`, `NewTimestamp`, `NewSimpleMeasurementRepresentation`, `NewSoftwareBinary`, `NewTrustedCertificateFromFile`, `core.NewUploadFileOptions`, `jsondoc.MapIter`) are deleted.
 
 ### 11. Removing deprecated SDK aliases
 
-Deprecated in go-c8y v2 and kept as aliases: `Client.ApplicationVersions`, `DeviceStatistics`, `LoginTokens`, `DevicePermissions`, `InventoryRoles`, `Users.CurrentUser`, `Microservices.CurrentMicroservice`, `Devices.CreateDevice`, `Agents.CreateAgent`, `realtime.NewClient`, `notification2.NewNotification2Client`, `SetMicroserviceHost`, `encrypt.Encrypt*`, `NewDefaultMicroservice`, `SubscribeToNotifications`, `SubscribeToOperations`.
+**Decided** (2026-11): removed now, before go-c8y v2.0.0, not kept for a deprecation window. Done:
 
-- **Decision**: the deprecation window (for example remove in v2.x+2 or only in v3).
+- go-c8y#252: `Client.ApplicationVersions`, `DeviceStatistics`, `LoginTokens`, `DevicePermissions`, `InventoryRoles`, `Users.CurrentUser`, `Microservices.CurrentMicroservice`, `Devices.CreateDevice`, `Agents.CreateAgent`, `SubscribeToNotifications`, `SubscribeToOperations` and `device.PollToken`.
+- go-c8y#251: `realtime.NewClient` (now the error-returning form), `notification2.NewNotification2Client`, `SetMicroserviceHost`, `encrypt.Encrypt*` (the error-returning functions keep the natural names), `NewDefaultMicroservice` (use `New` then `Bootstrap`).
+
+The CLI uses the new names (go-c8y-cli#847, #849).
 
 ### 12. `devices enroll` fails fast on permanent errors
 
@@ -332,6 +345,9 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 - `Microservices.Delete` with a name that does not resolve returns Skipped ("not found") even with `api.WithNotFoundAsError`, because the not-found comes from the name lookup, not from a 404 on the delete. The CLI resolves the name itself to keep exit 4 (CLI#811). Making the SDK honor the option here is a fix for callers who set it, and a change for callers who rely on Skipped. With the typed `core.ErrNameNotFound` this no longer needs a text match.
 - `Registration.Register` on an existing external id used to fail against the fake server ("already exists"). With a new password it now succeeds and updates the credentials, like the platform (the response lists the id in `credentialUpdatedList`); with the same password the row still fails ("Error during password validation."). Callers that relied on the error must check `credentialUpdatedList` instead. The CLI test `tests/manual/deviceregistration/register_bulk.yaml` covers this.
 - The fake server's 404 error type changed from `<resource>/notFound` to the platform style `<resource>/Not Found` for managed objects, alarms, events, measurements and operations. Code that matches the old type string breaks.
+- Round 1 of the SDK cleanups (go-c8y#251, #252, #253; see topics 9 to 11) removed the deprecated aliases and `SendRequest`, made the constructors return errors, made `BaseURL`, `Auth` and `UserAgent` accessors, and made ids strings. The CLI output is unchanged (the offline suites pass without changed expectations).
+- Behavior changes in round 1 that SDK callers can notice: `Client.Request` now sets `Result.Response` also on an HTTP error and `Result.Request` also in a dry run; `api.NewClientFromEnvironment` only fills empty values (it used to overwrite `BaseURL` and `Auth`); the REST `User-Agent` and `X-Application` are no longer swapped; the empty and unknown reference messages are the same in every service (`empty application reference`, `unknown application resolver scheme: "cockpit"`); a `query:` reference that matches nothing is a not-found error; `Client.Request` no longer supports a streamed body (`DoNotParseResponse` is removed).
+- Round 2 (go-c8y#254) will change the service method shapes in place; it is not merged.
 
 ## Part 3: still to verify
 
@@ -346,8 +362,8 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 - Confirmation prompts of internal requests: a command with a read semantic method (`flags.WithSemanticMethod("GET")`) no longer asks, also with `--confirm`, before the POST/PUT/DELETE it sends itself (`notification2 subscriptions subscribe` sent a token request that asked, `devices enroll` and `deviceregistration getCredentials` already had the annotation). Measured without `C8Y_SETTINGS_CI` and with `C8Y_MODE=dev`: the realtime, alarms, events, operations and other subscribe commands, `remoteaccess`, `sessions login` (own client, no approver), name lookups (the approver is removed while a name is resolved) and `api GET` send no data-changing request through the approver; `devices delete`, `inventory create`, `alarms create`, `api POST`, `currentuser logout`, `notification2 tokens create` and `subscriptions create` still ask, as on `v2.59.0`.
 - Two differences from `v2.59.0` were kept: `microservices serviceusers create` created the application without asking on `v2.59.0` (a create command that skipped the prompt) and asks on v3; `--confirm` on a plain read (`devices list --confirm`) asked on `v2.59.0` and does not ask on v3, because the SDK approver only sees requests that change data.
 - go-c8y#250 adds `realtime.ConnectError{URL, Err}` (message unchanged), and the CLI recognizes a failed realtime websocket with `errors.As`. The notification2 client returns the dial error without a prefix, so there is no typed error for it.
-- The CLI `go.mod` is pinned to go-c8y `199203f821ec` (the merge of #249; #248, `1fac089f`, only changes a test). Re-pin to the newest `origin/v2` commit when another SDK PR merges.
-- go-c8y#249 was merged while the external SonarCloud quality gate failed on duplicated new lines (8.8%, limit 3%; the new lines sit in blocks that are already copy-pasted across the SDK services, as in #243). All GitHub Actions jobs passed.
+- The CLI `go.mod` is pinned to go-c8y `b58cc858ab04` (the merge of #251, with #252 and #253 before it). Re-pin to the newest `origin/v2` commit when another SDK PR merges (round 2 starts with #254, a spec only).
+- go-c8y#249 and #252 were merged while the external SonarCloud quality gate failed on duplicated new lines (8.8% for #249 and 3.8% for #252, limit 3%; the new lines sit in blocks that are already copy-pasted across the SDK services, as in #243, and for #252 come mostly from the renamed route variables of the near-identical child device, asset and addition services; #253 added shared lookup code). All GitHub Actions jobs passed.
 - Output and lookup parity was measured on a fake server and a request-logging stub, not on a real tenant. The TLS variant of `lookup_errors_parity.yaml` was not run, and the `--workers` ordering of `--outputFile` was not compared. The parity row "unset pageSize sends `pageSize=20`" depends on the settings file (topic 8).
 - The `NoDefaultPageSize` exemption list (topic 8) comes from the commands that were compared. Other hand-written commands that send a GET without a page size on `v2.59.0` could still show a spurious `pageSize`; a differential run of the 283 single-line `tests/auto` commands found none. `devices enroll` and other manual commands were not compared beyond the listed ones.
 - `go-c8y#247` merged with a failing `test-live` job (`Test_Registration_Register`, "Error during password validation"). go-c8y#248 gives the test a policy-compliant password prefix (`Pass-7x!`), as the bulk test already had. The cause was inferred from the code and logs, not proven (the failure was intermittent); `test-live` passed on that PR.
