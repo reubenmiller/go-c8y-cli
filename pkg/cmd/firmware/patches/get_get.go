@@ -103,7 +103,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		} else if !c8ydata.IsID(parent) {
 			// the firmware is looked up first, before the version of it
 			var err error
-			if parent, err = client.Repository.Firmware.ResolveID(in.ResolveContextFor("firmware"), c8ystream.NameOrID(parent), nil); err != nil {
+			if parent, err = client.Repository.Firmware.Items.ResolveID(in.ResolveContextFor("firmware"), c8ystream.NameOrID(parent), nil); err != nil {
 				return nil, err
 			}
 		}
@@ -129,7 +129,7 @@ func getPatchRef(id, firmware string) string {
 		return id
 	}
 	if c8ydata.IsID(firmware) {
-		return firmwarepatches.NewRef().ByVersion(id, firmware)
+		return firmwarepatches.ByVersion(id, firmware)
 	}
-	return firmwarepatches.NewRef().ByVersionAndName(id, firmware)
+	return firmwarepatches.ByVersionAndName(id, firmware)
 }

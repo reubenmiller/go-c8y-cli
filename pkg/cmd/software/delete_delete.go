@@ -1,6 +1,6 @@
 // v2-based software delete: the id flag drives iteration (pipe or --id); each
 // reference (a software package id or name, resolved internally by the SDK) is
-// deleted via Repository.Software.Delete. --forceCascade (default true) removes
+// deleted via Repository.Software.Items.Delete. --forceCascade (default true) removes
 // the related versions and binaries.
 
 package software
@@ -89,7 +89,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		ref := c8ystream.NameOrID(in.String("id"))
 		opt := softwareitems.DeleteOptions{SkipCascade: !in.Bool("forceCascade")}
 		return func(ctx context.Context) any {
-			return client.Repository.Software.Delete(ctx, ref, opt)
+			return client.Repository.Software.Items.Delete(ctx, ref, opt)
 		}, nil
 	})
 }

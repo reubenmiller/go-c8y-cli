@@ -2,7 +2,7 @@
 // external URL as a new version of a firmware package via Versions.Create (which
 // uploads the binary and links the child addition internally). The firmware flag
 // drives iteration (pipe or --firmware) and is resolved to an id via
-// Repository.Firmware.ResolveID.
+// Repository.Firmware.Items.ResolveID.
 package create
 
 import (
@@ -106,7 +106,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		fwID, err := client.Repository.Firmware.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("firmware")), nil)
+		fwID, err := client.Repository.Firmware.Items.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("firmware")), nil)
 		if err != nil {
 			return nil, err
 		}

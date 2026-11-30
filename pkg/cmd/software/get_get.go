@@ -1,6 +1,6 @@
 // v2-based software get: the id flag drives iteration (pipe or --id); each
 // reference (a software package id or name, resolved internally by the SDK) is
-// fetched via Repository.Software.Get.
+// fetched via Repository.Software.Items.Get.
 
 package software
 
@@ -98,7 +98,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 			SkipChildrenNames: in.Bool("skipChildrenNames"),
 		}
 		return func(ctx context.Context) any {
-			return client.Repository.Software.Get(ctx, ref, opt)
+			return client.Repository.Software.Items.Get(ctx, ref, opt)
 		}, nil
 	})
 }

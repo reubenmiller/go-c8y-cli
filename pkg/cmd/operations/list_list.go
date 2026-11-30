@@ -13,7 +13,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
@@ -110,10 +109,10 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			Revert:       in.Bool("revert"),
 		}
 		if device := in.String("device"); device != "" {
-			opt.DeviceID = managedobjects.DeviceRef(c8ystream.NameOrID(device))
+			opt.DeviceID = c8ystream.NameOrID(device)
 		}
 		if agent := in.FirstString("agent"); agent != "" {
-			opt.AgentID = managedobjects.DeviceRef(c8ystream.NameOrID(agent))
+			opt.AgentID = c8ystream.NameOrID(agent)
 		}
 		if v := in.String("bulkOperationId"); v != "" {
 			if id, convErr := strconv.Atoi(v); convErr == nil {

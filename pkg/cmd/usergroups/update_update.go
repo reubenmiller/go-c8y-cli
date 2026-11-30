@@ -111,7 +111,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := usergroups.UpdateOptions{
 			Tenant: tenant,
-			ID:     usergroups.GroupRef(c8ystream.NameOrID(in.String("id"))),
+			ID:     c8ystream.NameOrID(in.String("id")),
 		}
 		body, err := in.Body()
 		if err != nil {

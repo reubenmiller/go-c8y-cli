@@ -1,7 +1,7 @@
 // v2-based software list: the "query" flag is the iterating input (piped lines
 // feed it, or its own value drives a single run); each item builds the typed
 // softwareitems.ListOptions (name/softwareType/deviceType + an extra raw query)
-// and drives a Repository.Software.ListAll call whose pages stream through the
+// and drives a Repository.Software.Items.ListAll call whose pages stream through the
 // shared output pipeline. The software type scoping (type eq c8y_Software) is
 // applied by the SDK service.
 
@@ -130,7 +130,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt.WithParents = in.Bool("withParents")
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.Repository.Software.ListAll(ctx, opt)
+			return client.Repository.Software.Items.ListAll(ctx, opt)
 		}, nil
 	})
 }

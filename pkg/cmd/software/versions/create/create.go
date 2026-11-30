@@ -2,7 +2,7 @@
 // external URL as a new version of a software package via Versions.Create (which
 // uploads the binary and links the child addition internally). The software flag
 // drives iteration (pipe or --software) and is resolved to an id via
-// Repository.Software.ResolveID.
+// Repository.Software.Items.ResolveID.
 package create
 
 import (
@@ -106,7 +106,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		swID, err := client.Repository.Software.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("software")), nil)
+		swID, err := client.Repository.Software.Items.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("software")), nil)
 		if err != nil {
 			return nil, err
 		}

@@ -86,7 +86,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := deviceprofiles.DeviceProfileRef(c8ystream.NameOrID(in.String("id")))
+		ref := c8ystream.NameOrID(in.String("id"))
 		opt := deviceprofiles.GetOptions{
 			SkipChildrenNames: in.Bool("skipChildrenNames"),
 			WithChildren:      in.Bool("withChildren"),

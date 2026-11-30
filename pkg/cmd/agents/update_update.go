@@ -13,7 +13,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/agents"
 	"github.com/spf13/cobra"
 )
 
@@ -98,7 +97,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := agents.AgentRef(c8ystream.NameOrID(in.String("id")))
+		ref := c8ystream.NameOrID(in.String("id"))
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

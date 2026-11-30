@@ -36,18 +36,17 @@ func TestFirstReferenceValue(t *testing.T) {
 }
 
 func TestVersionRef(t *testing.T) {
-	ref := softwareversions.NewRef()
 	cases := []struct {
 		version, parent, want string
 	}{
 		{version: "12345", parent: "my-app", want: "12345"},
 		{version: "1.0.0", parent: "", want: "1.0.0"},
-		{version: "1.0.0", parent: "111", want: ref.ByVersion("1.0.0", "111")},
-		{version: "1.0.0", parent: "my-app", want: ref.ByVersionAndName("1.0.0", "my-app")},
+		{version: "1.0.0", parent: "111", want: softwareversions.ByVersion("1.0.0", "111")},
+		{version: "1.0.0", parent: "my-app", want: softwareversions.ByVersionAndName("1.0.0", "my-app")},
 		{version: "83001,1.0.0", parent: "my-app", want: "83001"},
 	}
 	for _, tc := range cases {
-		got := versionRef(tc.version, tc.parent, ref.ByVersion, func(v, p string) string { return ref.ByVersionAndName(v, p) })
+		got := versionRef(tc.version, tc.parent, softwareversions.ByVersion, func(v, p string) string { return softwareversions.ByVersionAndName(v, p) })
 		if got != tc.want {
 			t.Errorf("versionRef(%q, %q) = %q, want %q", tc.version, tc.parent, got, tc.want)
 		}

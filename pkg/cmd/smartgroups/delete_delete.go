@@ -82,7 +82,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := smartgroups.SmartGroupRef(c8ystream.NameOrID(in.String("id")))
+		ref := c8ystream.NameOrID(in.String("id"))
 		return func(ctx context.Context) any {
 			return client.SmartGroups.Delete(ctx, ref, smartgroups.DeleteOptions{})
 		}, nil

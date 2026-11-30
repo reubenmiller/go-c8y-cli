@@ -81,7 +81,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := deviceprofiles.DeviceProfileRef(c8ystream.NameOrID(in.String("id")))
+		ref := c8ystream.NameOrID(in.String("id"))
 		return func(ctx context.Context) any {
 			return client.DeviceProfiles.Delete(ctx, ref, deviceprofiles.DeleteOptions{})
 		}, nil

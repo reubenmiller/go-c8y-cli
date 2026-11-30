@@ -21,7 +21,7 @@ import (
 // get, update and delete (like any other unresolved name: "referenceByName: no
 // matching items found", exit code 4), not with the text of the SDK.
 func resolveConfigurationID(ctx context.Context, client *apiv2.Client, deviceID, ref string) (string, error) {
-	id, err := client.RemoteAccess.Configurations.ResolveID(ctx, deviceID, c8ystream.NameOrID(ref))
+	id, err := client.RemoteAccess.Configurations.ResolveID(ctx, deviceID, c8ystream.NameOrID(ref), nil)
 	if err != nil {
 		var notFound *racfg.ConfigurationNotFoundError
 		if errors.As(err, &notFound) {

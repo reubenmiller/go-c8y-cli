@@ -1,6 +1,6 @@
 // v2-based software version list: the software flag drives iteration (pipe or
 // --software); each software reference (id or name) is resolved via
-// Repository.Software.ResolveID, then drives a typed Versions.ListAll call. The
+// Repository.Software.Items.ResolveID, then drives a typed Versions.ListAll call. The
 // query excludes patches (not(has(c8y_Patch))); the c8y_SoftwareBinary type and
 // bygroupid scoping are applied by the SDK service. An empty software lists all
 // versions (no bygroupid scoping), matching v1.
@@ -112,7 +112,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		// software lists all versions (no bygroupid scoping).
 		softwareID := ""
 		if ref := c8ystream.NameOrID(in.String("software")); ref != "" {
-			softwareID, err = client.Repository.Software.ResolveID(in.ResolveContext(), ref, nil)
+			softwareID, err = client.Repository.Software.Items.ResolveID(in.ResolveContext(), ref, nil)
 			if err != nil {
 				return nil, err
 			}

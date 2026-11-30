@@ -131,7 +131,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := users.UpdateOptions{
 			Tenant: tenant,
-			ID:     users.UserRef(userID),
+			ID:     userID,
 		}
 		body, err := in.Body()
 		if err != nil {
