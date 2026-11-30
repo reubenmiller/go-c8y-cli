@@ -1,5 +1,5 @@
 // v2-based user membership list: the id flag drives iteration (pipe or --id);
-// the groups a user belongs to are listed via Users.ListGroupsWithUserAll. For
+// the groups a user belongs to are listed via Users.ListAllGroupsWithUser. For
 // Cumulocity users the id is the username, passed straight through.
 
 package users
@@ -100,7 +100,7 @@ func (n *ListUserMembershipCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.Users.ListGroupsWithUserAll(ctx, opt)
+			return client.Users.ListAllGroupsWithUser(ctx, opt)
 		}, nil
 	})
 }

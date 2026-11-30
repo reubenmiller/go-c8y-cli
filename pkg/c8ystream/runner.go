@@ -662,7 +662,7 @@ func (r *Runner) producer(build Build) Producer {
 			// (exit code 4) and creating or assigning one that exists as a 409
 			// error, as go-c8y-cli always did. The SDK would skip both.
 			// Resolver lookups use runCtx and keep their own behavior.
-			callCtx := apiv2.WithConflictAsError(apiv2.WithNotFoundAsError(apiv2.WithApprovalScope(ctx)))
+			callCtx := apiv2.WithConflictAsError(apiv2.WithNotFoundAsError(apiv2.WithApprovalScope(ctx, true), true), true)
 			if r.getPageSize > 0 {
 				callCtx = apiv2.WithRequestHook(callCtx, defaultPageSizeHook(r.getPageSize))
 			}

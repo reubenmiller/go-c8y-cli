@@ -154,7 +154,8 @@ func WithQueryParam(ctx context.Context, key, value string) context.Context {
 		return ctx
 	}
 	merged := url.Values{}
-	for k, vs := range apiv2.ExtraQueryParams(ctx) {
+	existing, _ := apiv2.ExtraQueryParamsFromContext(ctx)
+	for k, vs := range existing {
 		merged[k] = append([]string(nil), vs...)
 	}
 	merged.Add(key, value)
@@ -171,7 +172,8 @@ func WithHeaderParam(ctx context.Context, key, value string) context.Context {
 		return ctx
 	}
 	merged := map[string]string{}
-	maps.Copy(merged, apiv2.ExtraHeaders(ctx))
+	existing, _ := apiv2.ExtraHeadersFromContext(ctx)
+	maps.Copy(merged, existing)
 	merged[key] = value
 	return apiv2.WithExtraHeaders(ctx, merged)
 }
