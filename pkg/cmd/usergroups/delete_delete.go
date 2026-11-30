@@ -91,7 +91,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := usergroups.DeleteOptions{
 			Tenant: tenant,
-			ID:     usergroups.GroupRef(c8ystream.NameOrID(in.String("id"))),
+			ID:     c8ystream.NameOrID(in.String("id")),
 		}
 		return func(ctx context.Context) any {
 			return client.UserGroups.Delete(ctx, opt)

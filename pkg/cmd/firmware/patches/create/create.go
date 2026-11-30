@@ -1,7 +1,7 @@
 // v2-based firmware patch create: uploads a binary file (multipart) or links an
 // external URL as a new patch (dependent on an existing firmware version) via
 // Patches.Create. The firmware flag drives iteration (pipe or --firmware) and is
-// resolved to an id via Repository.Firmware.ResolveID.
+// resolved to an id via Repository.Firmware.Items.ResolveID.
 package create
 
 import (
@@ -107,7 +107,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		fwID, err := client.Repository.Firmware.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("firmware")), nil)
+		fwID, err := client.Repository.Firmware.Items.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("firmware")), nil)
 		if err != nil {
 			return nil, err
 		}

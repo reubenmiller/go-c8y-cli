@@ -231,11 +231,11 @@ func resolveUIPlugin(ctx context.Context, r *references, _ *cobra.Command, value
 }
 
 func resolveSoftware(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.Repository.Software.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.Repository.Software.Items.ResolveID(ctx, c8ystream.NameOrID(value), nil)
 }
 
 func resolveFirmware(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.Repository.Firmware.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.Repository.Firmware.Items.ResolveID(ctx, c8ystream.NameOrID(value), nil)
 }
 
 func resolveConfiguration(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
@@ -250,8 +250,8 @@ func resolveSoftwareVersion(softwareFlag string) resolveFunc {
 			// as v2.59.0: a version number without its software is looked up in all software
 			return repodetails.VersionWithoutParent(ctx, r.client, repodetails.SoftwareVersionKind, c8ystream.FirstID(value))
 		}
-		ref := versionRef(value, dependentValue(cmd, softwareFlag), softwareversions.NewRef().ByVersion, func(version, name string) string {
-			return softwareversions.NewRef().ByVersionAndName(version, name)
+		ref := versionRef(value, dependentValue(cmd, softwareFlag), softwareversions.ByVersion, func(version, name string) string {
+			return softwareversions.ByVersionAndName(version, name)
 		})
 		return r.client.Repository.Software.Versions.ResolveID(ctx, ref, nil)
 	}
@@ -264,7 +264,7 @@ func resolveFirmwareVersion(firmwareFlag string) resolveFunc {
 		if dependentValue(cmd, firmwareFlag) == "" {
 			return repodetails.VersionWithoutParent(ctx, r.client, repodetails.FirmwareVersionKind, c8ystream.FirstID(value))
 		}
-		ref := versionRef(value, dependentValue(cmd, firmwareFlag), firmwareversions.NewRef().ByVersion, firmwareversions.NewRef().ByVersionAndName)
+		ref := versionRef(value, dependentValue(cmd, firmwareFlag), firmwareversions.ByVersion, firmwareversions.ByVersionAndName)
 		return r.client.Repository.Firmware.Versions.ResolveID(ctx, ref, nil)
 	}
 }
@@ -276,7 +276,7 @@ func resolveFirmwarePatch(firmwareFlag string) resolveFunc {
 		if dependentValue(cmd, firmwareFlag) == "" {
 			return repodetails.VersionWithoutParent(ctx, r.client, repodetails.FirmwarePatchKind, c8ystream.FirstID(value))
 		}
-		ref := versionRef(value, dependentValue(cmd, firmwareFlag), firmwarepatches.NewRef().ByVersion, firmwarepatches.NewRef().ByVersionAndName)
+		ref := versionRef(value, dependentValue(cmd, firmwareFlag), firmwarepatches.ByVersion, firmwarepatches.ByVersionAndName)
 		return r.client.Repository.Firmware.Patches.ResolveID(ctx, ref, nil)
 	}
 }
@@ -296,11 +296,11 @@ func versionRef(version, parent string, byParentID, byParentName func(version, p
 }
 
 func resolveUserGroup(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.UserGroups.ResolveID(ctx, r.tenant, c8ystream.NameOrID(value))
+	return r.client.UserGroups.ResolveID(apiv2.WithTenant(ctx, r.tenant), c8ystream.NameOrID(value), nil)
 }
 
 func resolveCertificate(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.TrustedCertificates.ResolveID(ctx, r.tenant, value)
+	return r.client.TrustedCertificates.ResolveID(apiv2.WithTenant(ctx, r.tenant), value, nil)
 }
 
 // resolveUser returns the user id (the user name). As in v2.59.0, a name with
@@ -367,7 +367,7 @@ func resolveRemoteAccessConfiguration(deviceFlag string) resolveFunc {
 		if err != nil {
 			return "", err
 		}
-		return r.client.RemoteAccess.Configurations.ResolveID(ctx, deviceID, c8ystream.NameOrID(value))
+		return r.client.RemoteAccess.Configurations.ResolveID(ctx, deviceID, c8ystream.NameOrID(value), nil)
 	}
 }
 

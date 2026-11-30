@@ -95,7 +95,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := users.GetOptions{
 			Tenant: tenant,
-			ID:     users.UserRef(userID),
+			ID:     userID,
 		}
 		return func(ctx context.Context) any {
 			return client.Users.Get(ctx, opt)

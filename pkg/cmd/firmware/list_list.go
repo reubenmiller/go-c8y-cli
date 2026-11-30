@@ -1,7 +1,7 @@
 // v2-based firmware list: the "query" flag is the iterating input (piped lines
 // feed it, or its own value drives a single run); each item builds the typed
 // firmwareitems.ListOptions (name/deviceType + an extra raw query) and drives a
-// Repository.Firmware.ListAll call whose pages stream through the shared output
+// Repository.Firmware.Items.ListAll call whose pages stream through the shared output
 // pipeline. The firmware type scoping (type eq c8y_Firmware) is applied by the
 // SDK service.
 
@@ -122,7 +122,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt.WithParents = in.Bool("withParents")
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.Repository.Firmware.ListAll(ctx, opt)
+			return client.Repository.Firmware.Items.ListAll(ctx, opt)
 		}, nil
 	})
 }

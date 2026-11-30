@@ -1,6 +1,6 @@
 // v2-based software create: builds the software package body (name/description/
 // softwareType/deviceType + --data/--template, defaulting type c8y_Software) and
-// creates the managed object via Repository.Software.Create. The deviceType flag
+// creates the managed object via Repository.Software.Items.Create. The deviceType flag
 // is the iterating input, so the same package can be created for several device
 // types from a pipe.
 
@@ -113,7 +113,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Repository.Software.Create(ctx, body)
+			return client.Repository.Software.Items.Create(ctx, body)
 		}, nil
 	})
 }

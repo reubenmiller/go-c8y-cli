@@ -1,6 +1,6 @@
 // v2-based firmware update: the id flag drives iteration (pipe or --id) and the
 // body builder (newName/description/deviceType + --data/--template) is evaluated
-// per item; both feed Repository.Firmware.Update (the id/name reference is
+// per item; both feed Repository.Firmware.Items.Update (the id/name reference is
 // resolved internally by the SDK).
 
 package firmware
@@ -108,7 +108,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Repository.Firmware.Update(ctx, ref, body)
+			return client.Repository.Firmware.Items.Update(ctx, ref, body)
 		}, nil
 	})
 }

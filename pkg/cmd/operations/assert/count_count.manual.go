@@ -14,7 +14,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
@@ -95,7 +94,7 @@ func NewCmdCount(f *cmdutil.Factory) *CmdExists {
 			opt.WithTotalPages = true
 			return c8ywait.Count(client, ref, cmderrors.OperationCount, minimum, maximum, func(ctx context.Context, id string) (int64, error) {
 				opt := opt
-				opt.DeviceID = managedobjects.DeviceRef(id)
+				opt.DeviceID = id
 				return c8ywait.Total(client.Operations.List(ctx, opt))
 			})
 		},

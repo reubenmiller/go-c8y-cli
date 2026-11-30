@@ -17,7 +17,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/spf13/cobra"
 )
@@ -127,7 +126,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			Revert:              in.Bool("revert"),
 		}
 		if device := in.String("device"); device != "" {
-			opt.Source = managedobjects.DeviceRef(c8ystream.NameOrID(device))
+			opt.Source = c8ystream.NameOrID(device)
 		}
 		opt.PaginationOptions = paging
 

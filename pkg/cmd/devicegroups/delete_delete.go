@@ -83,7 +83,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := devicegroups.GroupRef(c8ystream.NameOrID(in.String("id")))
+		ref := c8ystream.NameOrID(in.String("id"))
 		opt := devicegroups.DeleteOptions{Cascade: in.Bool("cascade")}
 		return func(ctx context.Context) any {
 			return client.DeviceGroups.Delete(ctx, ref, opt)

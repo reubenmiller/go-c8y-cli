@@ -13,7 +13,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/spf13/cobra"
 )
@@ -89,7 +88,7 @@ func NewCmdCount(f *cmdutil.Factory) *CmdExists {
 			opt.WithTotalPages = true
 			return c8ywait.Count(client, ref, cmderrors.MeasurementCount, minimum, maximum, func(ctx context.Context, id string) (int64, error) {
 				opt := opt
-				opt.Source = managedobjects.DeviceRef(id)
+				opt.Source = id
 				// the SDK always sends revert=false; v2.59.0 sent no revert
 				return c8ywait.Total(client.Measurements.List(apiv2.WithRequestHook(ctx, c8ystream.DropRevertFalse), opt))
 			})

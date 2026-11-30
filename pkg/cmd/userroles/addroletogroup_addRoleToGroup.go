@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	roleusergroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/sjson"
@@ -113,7 +114,7 @@ func (n *AddRoleToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := client.UserGroups.ResolveID(in.ResolveContext(), tenant, c8ystream.NameOrID(in.FirstString("group")))
+		groupID, err := client.UserGroups.ResolveID(apiv2.WithTenant(in.ResolveContext(), tenant), c8ystream.NameOrID(in.FirstString("group")), nil)
 		if err != nil {
 			return nil, err
 		}

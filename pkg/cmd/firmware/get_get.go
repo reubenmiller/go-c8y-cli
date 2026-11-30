@@ -1,6 +1,6 @@
 // v2-based firmware get: the id flag drives iteration (pipe or --id); each
 // reference (a firmware package id or name, resolved internally by the SDK) is
-// fetched via Repository.Firmware.Get.
+// fetched via Repository.Firmware.Items.Get.
 
 package firmware
 
@@ -98,7 +98,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 			SkipChildrenNames: in.Bool("skipChildrenNames"),
 		}
 		return func(ctx context.Context) any {
-			return client.Repository.Firmware.Get(ctx, ref, opt)
+			return client.Repository.Firmware.Items.Get(ctx, ref, opt)
 		}, nil
 	})
 }

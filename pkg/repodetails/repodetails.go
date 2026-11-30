@@ -45,7 +45,7 @@ func LookupSoftware(ctx context.Context, client *apiv2.Client, in Software) (Sof
 	out := in
 
 	if out.Type == "" && out.Name != "" {
-		res := client.Repository.Software.Get(ctx, source.ParseRef(out.Name), softwareitems.GetOptions{})
+		res := client.Repository.Software.Items.Get(ctx, source.ParseRef(out.Name), softwareitems.GetOptions{})
 		if res.Err != nil {
 			if !apiv2.IsNotFound(res.Err) {
 				return out, res.Err
@@ -123,9 +123,9 @@ func SoftwareVersionRef(version, software string) string {
 		return version
 	}
 	if c8ydata.IsID(software) {
-		return softwareversions.NewRef().ByVersion(version, software)
+		return softwareversions.ByVersion(version, software)
 	}
-	return softwareversions.NewRef().ByVersionAndName(version, software)
+	return softwareversions.ByVersionAndName(version, software)
 }
 
 // FirmwareVersionRef returns the reference of a firmware version: a managed
@@ -136,9 +136,9 @@ func FirmwareVersionRef(version, firmware string) string {
 		return version
 	}
 	if c8ydata.IsID(firmware) {
-		return firmwareversions.NewRef().ByVersion(version, firmware)
+		return firmwareversions.ByVersion(version, firmware)
 	}
-	return firmwareversions.NewRef().ByVersionAndName(version, firmware)
+	return firmwareversions.ByVersionAndName(version, firmware)
 }
 
 // Configuration is the details of a configuration file item

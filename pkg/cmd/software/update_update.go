@@ -1,6 +1,6 @@
 // v2-based software update: the id flag drives iteration (pipe or --id) and the
 // body builder (newName/description/softwareType/deviceType + --data/--template)
-// is evaluated per item; both feed Repository.Software.Update (the id/name
+// is evaluated per item; both feed Repository.Software.Items.Update (the id/name
 // reference is resolved internally by the SDK).
 
 package software
@@ -107,7 +107,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Repository.Software.Update(ctx, ref, body)
+			return client.Repository.Software.Items.Update(ctx, ref, body)
 		}, nil
 	})
 }

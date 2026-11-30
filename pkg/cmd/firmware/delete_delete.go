@@ -1,6 +1,6 @@
 // v2-based firmware delete: the id flag drives iteration (pipe or --id); each
 // reference (a firmware package id or name, resolved internally by the SDK) is
-// deleted via Repository.Firmware.Delete. --forceCascade (default true) removes
+// deleted via Repository.Firmware.Items.Delete. --forceCascade (default true) removes
 // the related versions and binaries.
 
 package firmware
@@ -89,7 +89,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		ref := c8ystream.NameOrID(in.String("id"))
 		opt := firmwareitems.DeleteOptions{ForceCascade: in.Bool("forceCascade")}
 		return func(ctx context.Context) any {
-			return client.Repository.Firmware.Delete(ctx, ref, opt)
+			return client.Repository.Firmware.Items.Delete(ctx, ref, opt)
 		}, nil
 	})
 }

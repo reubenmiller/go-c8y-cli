@@ -102,7 +102,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		} else if !c8ydata.IsID(parent) {
 			// the software is looked up first, before the version of it
 			var err error
-			if parent, err = client.Repository.Software.ResolveID(in.ResolveContextFor("software"), c8ystream.NameOrID(parent), nil); err != nil {
+			if parent, err = client.Repository.Software.Items.ResolveID(in.ResolveContextFor("software"), c8ystream.NameOrID(parent), nil); err != nil {
 				return nil, err
 			}
 		}
@@ -122,7 +122,7 @@ func deleteVersionRef(id, software string) string {
 		return id
 	}
 	if c8ydata.IsID(software) {
-		return softwareversions.NewRef().ByVersion(id, software)
+		return softwareversions.ByVersion(id, software)
 	}
-	return softwareversions.NewRef().ByVersionAndName(id, software)
+	return softwareversions.ByVersionAndName(id, software)
 }

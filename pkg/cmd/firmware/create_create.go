@@ -1,6 +1,6 @@
 // v2-based firmware create: builds the firmware package body (name/description/
 // deviceType + --data/--template, defaulting type c8y_Firmware) and creates the
-// managed object via Repository.Firmware.CreateRaw. The deviceType flag is the
+// managed object via Repository.Firmware.Items.CreateRaw. The deviceType flag is the
 // iterating input, so the same package can be created for several device types
 // from a pipe.
 
@@ -105,7 +105,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Repository.Firmware.CreateRaw(ctx, body)
+			return client.Repository.Firmware.Items.CreateRaw(ctx, body)
 		}, nil
 	})
 }

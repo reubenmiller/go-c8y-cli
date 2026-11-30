@@ -1,6 +1,6 @@
 // v2-based firmware patch list: the firmware flag drives iteration (pipe or
 // --firmware); each firmware reference (id or name) is resolved via
-// Repository.Firmware.ResolveID, then drives a typed Patches.ListAll call. The
+// Repository.Firmware.Items.ResolveID, then drives a typed Patches.ListAll call. The
 // has(c8y_Patch) / c8y_FirmwareBinary type / bygroupid scoping and the
 // version/dependency/url filters are applied by the SDK service.
 
@@ -108,7 +108,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		// Resolve the firmware reference to an id under a real (dry-disabled)
 		// context so the bygroupid filter is correct even under --dry.
-		fwID, err := client.Repository.Firmware.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("firmware")), nil)
+		fwID, err := client.Repository.Firmware.Items.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("firmware")), nil)
 		if err != nil {
 			return nil, err
 		}

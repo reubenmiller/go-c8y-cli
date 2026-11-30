@@ -225,7 +225,7 @@ func applyQueryTemplate(template, value string) string {
 func groupRef(value string) string {
 	for _, r := range value {
 		if r < '0' || r > '9' {
-			return string(devicegroups.ByName(value))
+			return devicegroups.ByName(value)
 		}
 	}
 	return value

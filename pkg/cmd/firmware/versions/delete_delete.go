@@ -102,7 +102,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		} else if !c8ydata.IsID(parent) {
 			// the firmware is looked up first, before the version of it
 			var err error
-			if parent, err = client.Repository.Firmware.ResolveID(in.ResolveContextFor("firmware"), c8ystream.NameOrID(parent), nil); err != nil {
+			if parent, err = client.Repository.Firmware.Items.ResolveID(in.ResolveContextFor("firmware"), c8ystream.NameOrID(parent), nil); err != nil {
 				return nil, err
 			}
 		}
@@ -122,7 +122,7 @@ func deleteVersionRef(id, firmware string) string {
 		return id
 	}
 	if c8ydata.IsID(firmware) {
-		return firmwareversions.NewRef().ByVersion(id, firmware)
+		return firmwareversions.ByVersion(id, firmware)
 	}
-	return firmwareversions.NewRef().ByVersionAndName(id, firmware)
+	return firmwareversions.ByVersionAndName(id, firmware)
 }

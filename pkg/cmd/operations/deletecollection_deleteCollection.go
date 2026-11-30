@@ -14,7 +14,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
@@ -96,10 +95,10 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			Status:   types.OperationStatus(in.String("status")),
 		}
 		if device := in.String("device"); device != "" {
-			opt.DeviceID = managedobjects.DeviceRef(c8ystream.NameOrID(device))
+			opt.DeviceID = c8ystream.NameOrID(device)
 		}
 		if agents := in.StringSlice("agent"); len(agents) > 0 && agents[0] != "" {
-			opt.AgentID = managedobjects.DeviceRef(c8ystream.NameOrID(agents[0]))
+			opt.AgentID = c8ystream.NameOrID(agents[0])
 		}
 		return func(ctx context.Context) any {
 			return client.Operations.DeleteList(ctx, opt)
