@@ -10,6 +10,7 @@ import (
 
 	"github.com/manifoldco/promptui"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ysession"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logintype"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/prompt"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -230,7 +231,7 @@ func (h *LoginHandlerV2) initLoginOptions() error {
 			h.Logger.Infof("Login options returned 401. This may happen when your c8y hostname is not setup correctly")
 			return nil
 		}
-		h.Logger.Warnf("Failed to get login options. %s", result.Err)
+		h.Logger.Warnf("Failed to get login options. %s", c8ystream.SDKErrorText(result.Err))
 		return result.Err
 	}
 
@@ -427,11 +428,11 @@ func (h *LoginHandlerV2) login() (LoginState, error) {
 			if loginErr != nil {
 				// Ignore SSO if invalid configuration is found
 				if errors.Is(loginErr, apiv2.ErrSSOInvalidConfiguration) {
-					h.Logger.Warnf("Skipping login type (%s) as SSO configuration is invalid. err=%s", option.Type, loginErr)
+					h.Logger.Warnf("Skipping login type (%s) as SSO configuration is invalid. err=%s", option.Type, c8ystream.SDKErrorText(loginErr))
 					continue
 				}
 
-				h.Logger.Warnf("Skipping login type (%s) as SSO login failed. err=%s", option.Type, loginErr)
+				h.Logger.Warnf("Skipping login type (%s) as SSO login failed. err=%s", option.Type, c8ystream.SDKErrorText(loginErr))
 				continue
 			}
 
@@ -548,7 +549,7 @@ func (h *LoginHandlerV2) fetchVersion() string {
 		Key:      "version",
 	})
 	if result.Err != nil {
-		h.Logger.Warnf("Could not get Cumulocity System version. %s", result.Err)
+		h.Logger.Warnf("Could not get Cumulocity System version. %s", c8ystream.SDKErrorText(result.Err))
 		return h.version
 	}
 	return result.Data.Value()
@@ -622,7 +623,7 @@ func (h *LoginHandlerV2) verify() (LoginState, error) {
 		h.Logger.Infof("Getting the current user's information as the username is not set")
 		currentUser := h.V2Client.Users.Current.Get(h.ctx())
 		if currentUser.Err != nil {
-			h.Logger.Warnf("Could not get username. %s", currentUser.Err)
+			h.Logger.Warnf("Could not get username. %s", c8ystream.SDKErrorText(currentUser.Err))
 		} else {
 			h.Logger.Infof("Found current username. %s", currentUser.Data.UserName())
 			h.auth.Username = currentUser.Data.UserName()

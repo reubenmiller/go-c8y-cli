@@ -486,15 +486,32 @@ func TestSDKErrorText(t *testing.T) {
 	if !errors.As(wrapped, &apiErr) {
 		t.Error("errors.As does not find the SDK error")
 	}
+	// the JSON the SDK error had before it got the Info field (--withError)
 	got, err := json.Marshal(wrapped)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, _ := json.Marshal(notFound)
-	if string(got) != string(want) {
+	want := `{"Code":404,"Type":"inventory/notFound","Message":"No managedObject for id '1'! https://cumulocity.com/api/core/","MessageRaw":"{\"error\":\"inventory/notFound\"}","ReceivedAt":"0001-01-01T00:00:00Z","Duration":0}`
+	if string(got) != want {
+		t.Errorf("json = %s, want %s", got, want)
+	}
+	got, _ = json.Marshal(withSDKText(core.NewError(errors.New("connection refused"))))
+	if want := `{"Code":2,"Type":"","Message":"connection refused","MessageRaw":"","ReceivedAt":"0001-01-01T00:00:00Z","Duration":0}`; string(got) != want {
 		t.Errorf("json = %s, want %s", got, want)
 	}
 	if withSDKText(errors.New("x")).Error() != "x" {
 		t.Error("an error which is not an SDK error must not change")
+	}
+
+	// an error which wraps an SDK error keeps its own text around the SDK text
+	outer := fmt.Errorf("lookup device: %w", *core.NewError(errors.New("connection refused")))
+	if got, want := SDKErrorText(outer), "lookup device: [002]  : connection refused"; got != want {
+		t.Errorf("SDKErrorText(wrapped) = %q, want %q", got, want)
+	}
+	if got, want := withSDKText(outer).Error(), "lookup device: [002]  : connection refused"; got != want {
+		t.Errorf("withSDKText(wrapped) = %q, want %q", got, want)
+	}
+	if !errors.Is(withSDKText(outer), errors.Unwrap(outer)) {
+		t.Error("the wrapped SDK error must stay reachable")
 	}
 }
