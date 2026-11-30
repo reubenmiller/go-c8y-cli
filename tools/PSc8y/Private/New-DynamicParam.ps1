@@ -193,7 +193,7 @@ Function New-DynamicParam {
             {
                 $ParamAttr.Mandatory = $True
             }
-            if($Position -ne $null)
+            if($PSBoundParameters.ContainsKey('Position'))
             {
                 $ParamAttr.Position=$Position
             }

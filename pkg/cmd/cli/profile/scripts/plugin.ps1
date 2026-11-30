@@ -20,37 +20,43 @@ Set-PSReadLineOption -HistorySearchCursorMovesToEnd
 # c8y helpers
 ########################################################################
 
-Function set-session {
-<#
-.SYNOPSIS
-Switch Cumulocity session interactively
+# Note: PSc8y provides a richer Set-Session/Clear-Session (which supports all of the "c8y sessions login" options),
+# so only define the helpers when the commands are not already available (e.g. PSc8y is not installed)
+if (-Not (Get-Command "Set-Session" -ErrorAction SilentlyContinue)) {
+    Function global:set-session {
+        <#
+        .SYNOPSIS
+        Switch Cumulocity session interactively
 
-.EXAMPLE
-Set-Session myhost
+        .EXAMPLE
+        Set-Session myhost
 
-Set session and only show session matching "myhost"
-#>
-    Param()
+        Set session and only show session matching "myhost"
+        #>
+        Param()
 
-    $c8yenv = c8y sessions login --noColor=false $args
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warning "Set session failed"
-        return
+        $c8yenv = c8y sessions login --noColor=false $args
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Set session failed"
+            return
+        }
+        $c8yenv | Out-String | Invoke-Expression
     }
-    $c8yenv | Out-String | Invoke-Expression
 }
 
-Function clear-session {
-<#
-.SYNOPSIS
-Clear all cumulocity session variables
+if (-Not (Get-Command "Clear-Session" -ErrorAction SilentlyContinue)) {
+    Function global:clear-session {
+        <#
+        .SYNOPSIS
+        Clear all cumulocity session variables
 
-.EXAMPLE
-Clear-Session
+        .EXAMPLE
+        Clear-Session
 
-Clear session variables
-#>
-    [cmdletbinding()]
-    Param()
-    c8y sessions clear | Out-String | Invoke-Expression
+        Clear session variables
+        #>
+        [cmdletbinding()]
+        Param()
+        c8y sessions clear | Out-String | Invoke-Expression
+    }
 }
