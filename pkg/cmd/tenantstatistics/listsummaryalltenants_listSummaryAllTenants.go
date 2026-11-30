@@ -80,7 +80,7 @@ func (n *ListSummaryAllTenantsCmd) RunE(cmd *cobra.Command, args []string) error
 			DateTo:   in.TimeValue("dateTo"),
 		}
 		return func(ctx context.Context) any {
-			return client.Tenants.UsageStatistics.ListSummaryAllTenants(ctx, opt)
+			return client.Tenants.UsageStatistics.ListTenantSummaries(ctx, opt)
 		}, nil
 	})
 }

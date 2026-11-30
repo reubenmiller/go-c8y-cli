@@ -15,6 +15,8 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	appversions "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/spf13/cobra"
 )
 
@@ -97,7 +99,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := appversions.ListOptions{}
 		opt.PaginationOptions = paging
-		listAll := func(ctx context.Context, o appversions.ListOptions) *appversions.VersionIterator {
+		listAll := func(ctx context.Context, o appversions.ListOptions) *pagination.Iterator[jsonmodels.ApplicationVersion] {
 			return client.Applications.Versions.ListAll(ctx, appID, o)
 		}
 		return func(ctx context.Context) any {

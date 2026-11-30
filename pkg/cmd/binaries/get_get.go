@@ -90,7 +90,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		id := in.String("id")
 		return func(ctx context.Context) any {
-			return client.Binaries.Get(ctx, id)
+			return client.Binaries.Download(ctx, id)
 		}, nil
 	})
 }
