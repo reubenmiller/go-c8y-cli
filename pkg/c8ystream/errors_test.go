@@ -189,7 +189,7 @@ func TestToServerError_assertRequestIsCommandError(t *testing.T) {
 func transportError(t *testing.T) error {
 	t.Helper()
 	urlErr := &url.Error{Op: "Get", URL: "http://127.0.0.1:1/inventory/managedObjects/1", Err: errors.New("dial tcp 127.0.0.1:1: connect: connection refused")}
-	return &core.Error{Code: core.ErrorFromError, Message: urlErr.Error(), Err: urlErr}
+	return &core.Error{Message: urlErr.Error(), Err: urlErr}
 }
 
 func TestToServerError_transportError(t *testing.T) {
@@ -251,7 +251,7 @@ func TestTransportError_notATransportError(t *testing.T) {
 		"plain error":      errors.New("boom"),
 		"server error":     serverErr("GET", "http://host/x", 500, "{}"),
 		"cancelled":        &url.Error{Op: "Get", URL: "http://host/x", Err: context.Canceled},
-		"cancelled in sdk": &core.Error{Code: core.ErrorFromError, Err: &url.Error{Op: "Get", URL: "http://host/x", Err: context.Canceled}},
+		"cancelled in sdk": &core.Error{Err: &url.Error{Op: "Get", URL: "http://host/x", Err: context.Canceled}},
 	} {
 		if _, ok := TransportError(err); ok {
 			t.Errorf("%s must not be a transport error", name)
@@ -449,5 +449,52 @@ func TestToServerError_emptyReference(t *testing.T) {
 	sdkErr := core.WrapLookup("microservice", "foo:bar", errors.New(`unknown microservice resolver scheme: "foo"`))
 	if got := r.toServerError(sdkErr); got.Error() != sdkErr.Error() {
 		t.Errorf("non-empty reference: Error() = %q, want %q", got.Error(), sdkErr.Error())
+	}
+}
+
+func TestSDKErrorText(t *testing.T) {
+	notFound := &core.Error{Code: 404, Type: "inventory/notFound", Message: "No managedObject for id '1'!", Info: "https://cumulocity.com/api/core/", MessageRaw: `{"error":"inventory/notFound"}`}
+	html := &core.Error{Code: 502, Message: "Bad Gateway", MessageRaw: "<html></html>"}
+
+	cases := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"error response", notFound, "[404] inventory/notFound : No managedObject for id '1'! https://cumulocity.com/api/core/"},
+		{"error value", *notFound, "[404] inventory/notFound : No managedObject for id '1'! https://cumulocity.com/api/core/"},
+		// a body which is not an error document had the type "NoContent"
+		{"no document", html, "[502] NoContent : Bad Gateway"},
+		// a failure without a response had the sentinel code of the cause
+		{"cause", core.NewError(errors.New("connection refused")), "[002]  : connection refused"},
+		{"text", core.NewError("text"), "[001]  : text"},
+		{"plain", errors.New("plain"), "plain"},
+		{"nil", nil, ""},
+	}
+	for _, tc := range cases {
+		if got := SDKErrorText(tc.err); got != tc.want {
+			t.Errorf("%s: SDKErrorText = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+
+	// the wrapper keeps the text, errors.As and the JSON of the SDK error
+	wrapped := withSDKText(notFound)
+	if wrapped.Error() != SDKErrorText(notFound) {
+		t.Errorf("wrapped text = %q", wrapped.Error())
+	}
+	var apiErr *core.Error
+	if !errors.As(wrapped, &apiErr) {
+		t.Error("errors.As does not find the SDK error")
+	}
+	got, err := json.Marshal(wrapped)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, _ := json.Marshal(notFound)
+	if string(got) != string(want) {
+		t.Errorf("json = %s, want %s", got, want)
+	}
+	if withSDKText(errors.New("x")).Error() != "x" {
+		t.Error("an error which is not an SDK error must not change")
 	}
 }

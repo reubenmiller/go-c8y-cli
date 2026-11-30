@@ -16,6 +16,7 @@ import (
 	"github.com/gorilla/websocket"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
 )
 
 // newTLSWebsocketServer serves a websocket on /ws with a self-signed certificate
@@ -90,7 +91,7 @@ func Test_WebsocketConnector_ConnectsInDryRun(t *testing.T) {
 	}
 
 	// v2.59.0: --dry connected
-	for name, connector := range map[string]*WebsocketConnector{
+	for name, connector := range map[string]wsdial.Connector{
 		"realtime":      NewRealtimeConnector(client, false),
 		"notification2": NewNotification2Connector(client, true),
 	} {
@@ -141,9 +142,8 @@ func (f roundTripperFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 
 func Test_WebsocketConnector_RealtimeHandshakeTimeoutIsTenSeconds(t *testing.T) {
 	// v2.59.0: 10 seconds (the default of the SDK is 45)
-	connector := NewRealtimeConnector(nil, false)
-	if connector.HandshakeTimeout != 10*time.Second {
-		t.Fatalf("expected a handshake timeout of 10s, got %v", connector.HandshakeTimeout)
+	if got := realtimeWebsocketOptions(false).HandshakeTimeout; got != 10*time.Second {
+		t.Fatalf("expected a handshake timeout of 10s, got %v", got)
 	}
 }
 
@@ -182,8 +182,9 @@ func newBasicClient(t *testing.T) *apiv2.Client {
 func Test_WebsocketConnector_HandshakeTimeoutApplies(t *testing.T) {
 	url := newSilentServer(t)
 	client := newBasicClient(t)
-	connector := NewRealtimeConnector(client, false)
-	connector.HandshakeTimeout = 300 * time.Millisecond
+	opts := realtimeWebsocketOptions(false)
+	opts.HandshakeTimeout = 300 * time.Millisecond
+	connector := client.WebsocketConnector(opts)
 
 	start := time.Now()
 	_, _, err := connector.DialWebsocket(context.Background(), url, nil)

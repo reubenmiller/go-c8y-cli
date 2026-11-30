@@ -323,10 +323,10 @@ func logRegistrationError(log interface {
 }, err error) {
 	var apiErr *core.Error
 	if errors.As(err, &apiErr) && (apiErr.Code == http.StatusUnauthorized || apiErr.Code == http.StatusForbidden || apiErr.Code == http.StatusNotFound) {
-		log.Infof("Could not register the device. %s", err)
+		log.Infof("Could not register the device. %s", c8ystream.SDKErrorText(err))
 		return
 	}
-	log.Warnf("Could not register the device. %s", err)
+	log.Warnf("Could not register the device. %s", c8ystream.SDKErrorText(err))
 }
 
 func renderQRCode(url string) (string, error) {

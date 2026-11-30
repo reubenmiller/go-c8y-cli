@@ -28,6 +28,11 @@ type websocketLogHandler struct {
 	// hideTokens masks the credentials of the realtime handshake in the frames
 	// which are logged (see maskWebsocketTokens)
 	hideTokens bool
+
+	// debugAsInfo logs the debug records as info. The SDK logs the frames and
+	// the steps of the realtime protocol at debug level; v2.59.0 logged them at
+	// info level, which is what the --verbose log has to show.
+	debugAsInfo bool
 }
 
 // NewWebsocketLogHandler returns the slog handler which logs the websocket
@@ -45,6 +50,7 @@ func NewWebsocketLogHandler(log *logger.Logger, muted *atomic.Bool, drop ...stri
 // (see Factory.MuteWebsocketLog).
 func (f *Factory) NewRealtimeLogHandler(log *logger.Logger) slog.Handler {
 	h := NewWebsocketLogHandler(log, &f.wsLogMuted, "Subscription acknowledged successfully").(*websocketLogHandler)
+	h.debugAsInfo = true
 	if f.Config != nil {
 		if cfg, err := f.Config(); err == nil && cfg != nil {
 			h.hideTokens = cfg.HideSensitive()
@@ -101,6 +107,8 @@ func (h *websocketLogHandler) Handle(_ context.Context, r slog.Record) error {
 		h.log.Warn(message)
 	case r.Level >= slog.LevelInfo:
 		h.log.Info(message)
+	case h.debugAsInfo:
+		h.log.Info(message)
 	default:
 		h.log.Debug(message)
 	}
@@ -108,7 +116,7 @@ func (h *websocketLogHandler) Handle(_ context.Context, r slog.Record) error {
 }
 
 func (h *websocketLogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return &websocketLogHandler{log: h.log, attrs: append(append([]slog.Attr(nil), h.attrs...), attrs...), muted: h.muted, drop: h.drop, hideTokens: h.hideTokens}
+	return &websocketLogHandler{log: h.log, attrs: append(append([]slog.Attr(nil), h.attrs...), attrs...), muted: h.muted, drop: h.drop, hideTokens: h.hideTokens, debugAsInfo: h.debugAsInfo}
 }
 
 func (h *websocketLogHandler) WithGroup(string) slog.Handler { return h }

@@ -124,7 +124,7 @@ func (n *SubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 	cfg := r.Config
 
-	// The notification2 client logs through the default logger: show its
+	// The notification2 client logs through the logger of the options: show its
 	// messages (the token handling, the websocket frames) only with
 	// --verbose/--debug, like the logging of the SDK's client.
 	level := slog.LevelWarn
@@ -148,14 +148,15 @@ func (n *SubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 				DefaultSubscriber: "goc8ycli",
 			},
 			ConnectionOptions: realtime.ConnectionOptions{
-				PingInterval: 60 * time.Second,
-				PongWait:     180 * time.Second,
-				WriteWait:    60 * time.Second,
-				Insecure:     cfg.SkipSSLVerify(),
+				PingInterval:       60 * time.Second,
+				PongWait:           180 * time.Second,
+				WriteWait:          60 * time.Second,
+				InsecureSkipVerify: cfg.SkipSSLVerify(),
 			},
+			Logger: logger,
 		}
 		return func(ctx context.Context) any {
-			return n.messages(ctx, cfg, logger, client, clientOpts, streamOpts)
+			return n.messages(ctx, cfg, client, clientOpts, streamOpts)
 		}, nil
 	})
 }
@@ -164,12 +165,8 @@ func (n *SubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 // message is acknowledged after it was handled. The subscription is closed
 // when the duration passed, the context was cancelled, or the consumer stopped
 // reading.
-func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, logger *slog.Logger, client *apiv2.Client, clientOpts notification2.ClientOptions, streamOpts apirealtime.StreamOptions) output.Seq {
+func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client *apiv2.Client, clientOpts notification2.ClientOptions, streamOpts apirealtime.StreamOptions) output.Seq {
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
-		previous := slog.Default()
-		slog.SetDefault(logger)
-		defer slog.SetDefault(previous)
-
 		if streamOpts.Timeout > 0 {
 			var cancel context.CancelFunc
 			ctx, cancel = context.WithTimeout(ctx, streamOpts.Timeout)
@@ -296,7 +293,7 @@ func subscribeStream(ctx context.Context, client *apiv2.Client, opts notificatio
 	}, func() {
 		stopForwarding()
 		if err := nc.Unsubscribe(); err != nil {
-			slog.Warn("Failed to unsubscribe", "err", err)
+			opts.Logger.Warn("Failed to unsubscribe", "err", err)
 		}
 		_ = nc.Close()
 	}), nil
