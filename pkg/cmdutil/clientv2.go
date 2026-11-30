@@ -187,9 +187,6 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 		errOut = f.IOStreams.ErrOut
 	}
 	logger := slog.New(slog.NewTextHandler(errOut, &slog.HandlerOptions{Level: level}))
-	// The SDK's HTTP layer logs its warnings (e.g. credentials over plain HTTP) at info
-	// level: they are not part of the v2.59.0 log, so only warnings and errors are shown
-	httpLogger := slog.New(slog.NewTextHandler(errOut, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	// The cache logs like the rest of the CLI ("Using cached response. file: ..., age: ..., ttl: ...")
 	cacheLogger := logger
 	if f.Logger != nil {
@@ -256,10 +253,10 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 		}
 	}
 
-	opts.Logger = httpLogger
-	// Parts of the SDK log through the default slog logger instead of the client's logger,
-	// which would print info messages on stderr of every command.
-	slog.SetDefault(slog.New(&dropMessageHandler{Handler: logger.Handler(), drop: sdkNoise}))
+	// The SDK logs everything of the client (the HTTP layer, the token handling, the
+	// websocket clients) to this logger. The warnings of the HTTP layer are logged at
+	// info level and are not part of the v2.59.0 log, so they are only shown as warnings.
+	opts.Logger = slog.New(&httpComponentHandler{Handler: logger.Handler(), minLevel: slog.LevelWarn})
 
 	client, err := apiv2.NewClient(opts)
 	if err != nil {
@@ -324,31 +321,40 @@ func (g *gunzipReadCloser) Close() error {
 	return err
 }
 
-// sdkNoise are the SDK debug messages which are not part of the v2.59.0 --verbose log
-var sdkNoise = map[string]bool{
-	// the transport of the CLI is configured already
-	"Could not set TLS config on custom transport": true,
-}
-
-// dropMessageHandler is a slog handler which drops the records with the given messages
-type dropMessageHandler struct {
+// httpComponentHandler is a slog handler which only logs the records of the HTTP layer
+// of the SDK (component=http) from minLevel on. Everything else is logged as usual.
+type httpComponentHandler struct {
 	slog.Handler
-	drop map[string]bool
+	minLevel slog.Level
 }
 
-func (h *dropMessageHandler) Handle(ctx context.Context, r slog.Record) error {
-	if h.drop[r.Message] {
-		return nil
+func (h *httpComponentHandler) Enabled(ctx context.Context, level slog.Level) bool {
+	return h.Handler.Enabled(ctx, level)
+}
+
+func (h *httpComponentHandler) Handle(ctx context.Context, r slog.Record) error {
+	if r.Level < h.minLevel {
+		isHTTP := false
+		r.Attrs(func(a slog.Attr) bool {
+			if a.Key == "component" && a.Value.String() == "http" {
+				isHTTP = true
+				return false
+			}
+			return true
+		})
+		if isHTTP {
+			return nil
+		}
 	}
 	return h.Handler.Handle(ctx, r)
 }
 
-func (h *dropMessageHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return &dropMessageHandler{Handler: h.Handler.WithAttrs(attrs), drop: h.drop}
+func (h *httpComponentHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return &httpComponentHandler{Handler: h.Handler.WithAttrs(attrs), minLevel: h.minLevel}
 }
 
-func (h *dropMessageHandler) WithGroup(name string) slog.Handler {
-	return &dropMessageHandler{Handler: h.Handler.WithGroup(name), drop: h.drop}
+func (h *httpComponentHandler) WithGroup(name string) slog.Handler {
+	return &httpComponentHandler{Handler: h.Handler.WithGroup(name), minLevel: h.minLevel}
 }
 
 // cliLogHandler is a slog handler which writes the records to the CLI logger, as

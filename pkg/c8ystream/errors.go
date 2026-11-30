@@ -8,6 +8,7 @@ import (
 	"net/http"
 	neturl "net/url"
 	"strings"
+	"time"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -63,7 +64,7 @@ func (r *Runner) toServerError(err error) error {
 	}
 	var apiErr *core.Error
 	if !errors.As(err, &apiErr) || apiErr.StatusCode() < 100 {
-		// Not an HTTP error. Code < 100 is a sentinel (ErrorFromError/String/...),
+		// Not an HTTP error. Code 0 is an error without a response (a transport failure),
 		// not an HTTP status.
 		if transportErr, ok := TransportError(err); ok {
 			if r.assert != nil {
@@ -77,7 +78,7 @@ func (r *Runner) toServerError(err error) error {
 			}
 			return transportErr
 		}
-		return err
+		return withSDKText(err)
 	}
 	status := apiErr.StatusCode()
 
@@ -119,7 +120,7 @@ func (r *Runner) toServerError(err error) error {
 	// message, the error carries "METHOD url: status type message" and, as JSON
 	// (--withError), the {error, message, info} of the response. The raw body is
 	// printed below the message unless --withError sends it to stdout.
-	var wrapped error = apiErr
+	var wrapped error = withSDKText(apiErr)
 	if detail != nil {
 		wrapped = detail
 	}
@@ -434,7 +435,7 @@ func parseServerError(apiErr *core.Error) *ServerResponseError {
 	}
 	// no usable error body (e.g. an HTML page of a proxy): keep the text the SDK derived
 	e.ErrorType, e.Info = "", ""
-	e.Message = apiErr.Message
+	e.Message = sdkMessageWithInfo(apiErr)
 	return e
 }
 
@@ -524,4 +525,112 @@ func (r *Runner) collapseErrors(errs []error) error {
 		aggregate.Processed = r.assert != nil
 		return aggregate
 	}
+}
+
+// SDKErrorText is the text of an SDK error in the format which the CLI printed
+// before the error text of the SDK changed ("[404] inventory/notFound : message info").
+// The CLI keeps this text so its output does not change. Errors which are not SDK
+// errors give err.Error(); an error which wraps an SDK error keeps its own text
+// with the text of the SDK error replaced.
+//
+// The error of a failure without a response had a sentinel code instead of an
+// HTTP status ("[002]  : cause", 2 for an error, 1 for a text), and an error
+// response whose body was not an error document had the type "NoContent".
+func SDKErrorText(err error) string {
+	if err == nil {
+		return ""
+	}
+	var apiErr *core.Error
+	if !errors.As(err, &apiErr) {
+		return err.Error()
+	}
+	legacy := legacySDKError(apiErr)
+	text := fmt.Sprintf("[%03d] %v : %v", legacy.Code, legacy.Type, legacy.Message)
+	if inner := apiErr.Error(); inner != "" && err.Error() != inner {
+		return strings.Replace(err.Error(), inner, text, 1)
+	}
+	return text
+}
+
+// legacyError is the SDK error as it was before its text and fields changed: the
+// sentinel code of an error without a response, the type "NoContent" of a body
+// which is not an error document and the info link at the end of the message. It
+// has the JSON of the SDK error at that time (--withError).
+type legacyError struct {
+	Code       int
+	Type       string
+	Message    string
+	MessageRaw string
+	ReceivedAt time.Time
+	Duration   time.Duration
+}
+
+func legacySDKError(apiErr *core.Error) legacyError {
+	code, errType := apiErr.StatusCode(), apiErr.Type
+	switch {
+	case code == 0 && apiErr.Err != nil:
+		code = 2
+	case code == 0:
+		code = 1
+	case errType == "" && !isErrorDocument(apiErr.MessageRaw):
+		errType = "NoContent"
+	}
+	return legacyError{
+		Code:       code,
+		Type:       errType,
+		Message:    sdkMessageWithInfo(apiErr),
+		MessageRaw: apiErr.MessageRaw,
+		ReceivedAt: apiErr.ReceivedAt,
+		Duration:   apiErr.Duration,
+	}
+}
+
+// sdkTextError keeps the CLI text of an SDK error (see SDKErrorText) while the
+// error stays reachable with errors.As and errors.Is.
+type sdkTextError struct{ err error }
+
+func (e sdkTextError) Error() string { return SDKErrorText(e.err) }
+func (e sdkTextError) Unwrap() error { return e.err }
+
+// MarshalJSON keeps the JSON which the SDK error had before (--withError). An
+// error which wraps an SDK error has its own JSON.
+func (e sdkTextError) MarshalJSON() ([]byte, error) {
+	switch apiErr := e.err.(type) {
+	case *core.Error:
+		return json.Marshal(legacySDKError(apiErr))
+	case core.Error:
+		return json.Marshal(legacySDKError(&apiErr))
+	}
+	return json.Marshal(e.err)
+}
+
+// withSDKText returns err with the text of SDKErrorText when err is or wraps an
+// SDK error. A command error is returned as it is: it has a text of its own.
+func withSDKText(err error) error {
+	switch err.(type) {
+	case nil, cmderrors.CommandError, *cmderrors.CommandError:
+		return err
+	}
+	var apiErr *core.Error
+	if !errors.As(err, &apiErr) {
+		return err
+	}
+	return sdkTextError{err: err}
+}
+
+// isErrorDocument reports whether the body of an error response is a JSON object
+func isErrorDocument(body string) bool {
+	var doc map[string]json.RawMessage
+	return json.Unmarshal([]byte(body), &doc) == nil && doc != nil
+}
+
+// sdkMessageWithInfo is the message of the server followed by its info link
+func sdkMessageWithInfo(apiErr *core.Error) string {
+	if apiErr.Info == "" {
+		return apiErr.Message
+	}
+	if apiErr.Message == "" {
+		return apiErr.Info
+	}
+	return apiErr.Message + " " + apiErr.Info
 }

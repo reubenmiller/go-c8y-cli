@@ -81,7 +81,7 @@ func newTypesCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			res := client.SendRequest(cmd.Context(), api.RequestOptions{
+			res := client.Request(cmd.Context(), api.RequestOptions{
 				Method: http.MethodGet,
 				Path:   "/inventory/managedObjects",
 				Query: url.Values{
@@ -89,15 +89,15 @@ func newTypesCmd() *cobra.Command {
 					"pageSize": {"2000"},
 				},
 			})
-			if res.Error != nil {
-				return extsdk.CheckError(res.Error)
+			if res.Err != nil {
+				return extsdk.CheckError(res.Err)
 			}
 			var devices struct {
 				ManagedObjects []struct {
 					Type string `json:"type"`
 				} `json:"managedObjects"`
 			}
-			if err := json.Unmarshal(res.Body(), &devices); err != nil {
+			if err := json.Unmarshal(res.Response, &devices); err != nil {
 				return err
 			}
 

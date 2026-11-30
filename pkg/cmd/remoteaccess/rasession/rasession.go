@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -70,6 +71,10 @@ func New(client *apiv2.Client, opts Options, config jsonmodels.RemoteAccessConfi
 		ManagedObjectID: opts.DeviceID,
 		RemoteAccessID:  config.ID(),
 		Multiplex:       multiplex,
+		// The remote access client only logs its warnings and errors, also with
+		// --verbose or --debug (as before the SDK logged everything of a client
+		// to the logger of the client).
+		Logger: slog.New(minLevelHandler{Handler: client.Logger().Handler(), min: slog.LevelWarn}),
 	})
 	if err != nil {
 		return nil, err
@@ -109,4 +114,29 @@ func (s *Session) BrowserScheme(scheme string) string {
 // CumulocityURL is the tenant URL, for messages
 func CumulocityURL(client *apiv2.Client) string {
 	return strings.TrimRight(client.BaseURL().String(), "/")
+}
+
+// minLevelHandler is a slog handler which drops the records below min.
+type minLevelHandler struct {
+	slog.Handler
+	min slog.Level
+}
+
+func (h minLevelHandler) Enabled(ctx context.Context, level slog.Level) bool {
+	return level >= h.min && h.Handler.Enabled(ctx, level)
+}
+
+func (h minLevelHandler) Handle(ctx context.Context, r slog.Record) error {
+	if r.Level < h.min {
+		return nil
+	}
+	return h.Handler.Handle(ctx, r)
+}
+
+func (h minLevelHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return minLevelHandler{Handler: h.Handler.WithAttrs(attrs), min: h.min}
+}
+
+func (h minLevelHandler) WithGroup(name string) slog.Handler {
+	return minLevelHandler{Handler: h.Handler.WithGroup(name), min: h.min}
 }

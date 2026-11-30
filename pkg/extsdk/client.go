@@ -88,7 +88,7 @@ func (c *Context) Client() (*api.Client, error) {
 		Agent: "go-client",
 		// the tenant of the session is used, and it must not send any request when creating the client
 		SkipTenantLookup: true,
-	}), nil
+	})
 }
 
 // CheckError adds a hint how to fix authentication errors (401) returned by the Cumulocity client.
