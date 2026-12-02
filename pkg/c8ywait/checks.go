@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/currenttenant"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -40,7 +41,7 @@ func assertion(typ cmderrors.AssertionErrorContext, id string, wanted, got any) 
 // wait with an error.
 func OperationStatus(client *apiv2.Client, id string, statuses []string) Check {
 	return func(ctx context.Context) (State, error) {
-		res := client.Operations.Get(ctx, id)
+		res := client.Operations.Get(ctx, id, operations.GetOptions{})
 		if res.Err != nil {
 			return State{}, res.Err
 		}

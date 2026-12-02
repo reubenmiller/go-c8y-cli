@@ -86,7 +86,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if file == "" {
 			return nil, fmt.Errorf("--file is required")
 		}
-		opt := binaries.UploadFileOptions{FilePath: file}
+		opt := binaries.UpdateOptions{FilePath: file}
 		return func(ctx context.Context) any {
 			// SubmitUpload (not Submit): the upload body can't be prepared for the
 			// confirmation prompt without blocking.

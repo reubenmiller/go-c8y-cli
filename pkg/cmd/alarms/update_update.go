@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/spf13/cobra"
 )
 
@@ -108,7 +109,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Alarms.Update(ctx, id, body)
+			return client.Alarms.Update(ctx, id, alarms.UpdateOptions{Body: body})
 		}, nil
 	})
 }

@@ -96,7 +96,7 @@ func (n *CreateBinaryCmd) RunE(cmd *cobra.Command, args []string) error {
 		if file == "" {
 			return nil, fmt.Errorf("--file is required")
 		}
-		opt := eventbinaries.UploadFileOptions{
+		opt := eventbinaries.CreateOptions{
 			FilePath:    file,
 			Name:        in.String("name"),
 			ContentType: in.String("type"),

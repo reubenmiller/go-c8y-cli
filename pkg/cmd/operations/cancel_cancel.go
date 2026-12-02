@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/spf13/cobra"
 )
 
@@ -98,7 +99,7 @@ func (n *CancelCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Operations.Update(ctx, id, body)
+			return client.Operations.Update(ctx, id, operations.UpdateOptions{Body: body})
 		}, nil
 	})
 }
