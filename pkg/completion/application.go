@@ -9,6 +9,7 @@ import (
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/loggers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/gjson"
@@ -235,7 +236,7 @@ func WithMicroserviceLoggers(flagName string, flagNameMicroserviceName string, c
 			}
 
 			values := []string{}
-			result := client.Microservices.Loggers.List(context.Background(), microserviceName)
+			result := client.Microservices.Loggers.List(context.Background(), microserviceName, loggers.ListOptions{})
 			if result.Err != nil {
 				values := []string{fmt.Sprintf("error. %s", result.Err)}
 				return values, cobra.ShellCompDirectiveError

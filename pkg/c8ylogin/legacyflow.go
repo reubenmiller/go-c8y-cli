@@ -19,6 +19,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/loginoptions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/currenttenant"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/systemoptions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
 	"github.com/tidwall/gjson"
 )
 
@@ -544,10 +545,7 @@ func (h *LoginHandlerV2) loginInternal() error {
 
 // fetchVersion gets the Cumulocity version, but doesn't fail if it does not work
 func (h *LoginHandlerV2) fetchVersion() string {
-	result := h.V2Client.Tenants.SystemOptions.Get(h.ctx(), systemoptions.GetOptions{
-		Category: "system",
-		Key:      "version",
-	})
+	result := h.V2Client.Tenants.SystemOptions.Get(h.ctx(), "system", "version", systemoptions.GetOptions{})
 	if result.Err != nil {
 		h.Logger.Warnf("Could not get Cumulocity System version. %s", c8ystream.SDKErrorText(result.Err))
 		return h.version
@@ -621,7 +619,7 @@ func (h *LoginHandlerV2) verify() (LoginState, error) {
 	// Get user information if not set (e.g. external SSO tokens don't generally include the username in a known field)
 	if h.auth.Username == "" {
 		h.Logger.Infof("Getting the current user's information as the username is not set")
-		currentUser := h.V2Client.Users.Current.Get(h.ctx())
+		currentUser := h.V2Client.Users.Current.Get(h.ctx(), currentuser.GetOptions{})
 		if currentUser.Err != nil {
 			h.Logger.Warnf("Could not get username. %s", c8ystream.SDKErrorText(currentUser.Err))
 		} else {

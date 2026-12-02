@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/loggers"
 	"github.com/spf13/cobra"
 )
 
@@ -87,7 +88,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		name := in.String("name")
 		loggerName := in.String("loggerName")
 		return func(ctx context.Context) any {
-			return client.Microservices.Loggers.Get(ctx, name, loggerName)
+			return client.Microservices.Loggers.Get(ctx, name, loggerName, loggers.GetOptions{})
 		}, nil
 	})
 }

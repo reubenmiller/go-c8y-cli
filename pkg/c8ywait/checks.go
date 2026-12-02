@@ -12,6 +12,7 @@ import (
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/currenttenant"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -203,7 +204,7 @@ func TenantExists(client *apiv2.Client, id string, negate bool) Check {
 				return state, err
 			}
 		}
-		return exists(ctx, client.Tenants.Get(ctx, id), cmderrors.Tenant, id, negate)
+		return exists(ctx, client.Tenants.Get(ctx, id, tenants.GetOptions{}), cmderrors.Tenant, id, negate)
 	}
 }
 

@@ -76,12 +76,10 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := systemoptions.GetOptions{
-			Category: in.String("category"),
-			Key:      in.String("key"),
-		}
+		category := in.String("category")
+		key := in.String("key")
 		return func(ctx context.Context) any {
-			return client.Tenants.SystemOptions.Get(ctx, opt)
+			return client.Tenants.SystemOptions.Get(ctx, category, key, systemoptions.GetOptions{})
 		}, nil
 	})
 }

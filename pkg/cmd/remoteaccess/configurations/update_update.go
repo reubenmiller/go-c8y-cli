@@ -114,11 +114,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.RemoteAccess.Configurations.Update(ctx, racfg.UpdateOptions{
-				ManagedObjectID: deviceID,
-				ConfigurationID: configID,
-				Body:            body,
-			})
+			return client.RemoteAccess.Configurations.Update(ctx, deviceID, configID, racfg.UpdateOptions{Body: body})
 		}, nil
 	})
 }

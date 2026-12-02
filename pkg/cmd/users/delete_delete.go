@@ -94,12 +94,9 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := users.DeleteOptions{
-			Tenant: tenant,
-			ID:     userID,
-		}
+		opt := users.DeleteOptions{Tenant: tenant}
 		return func(ctx context.Context) any {
-			return client.Users.Delete(ctx, opt)
+			return client.Users.Delete(ctx, userID, opt)
 		}, nil
 	})
 }

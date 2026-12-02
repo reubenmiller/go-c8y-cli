@@ -119,7 +119,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Identity.Create(ctx, deviceID, opts)
+			return client.Identity.Create(ctx, deviceID, identity.CreateOptions{ExternalID: opts.ExternalID, Type: opts.Type})
 		}, nil
 	})
 }

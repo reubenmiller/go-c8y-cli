@@ -129,16 +129,13 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := users.UpdateOptions{
-			Tenant: tenant,
-			ID:     userID,
-		}
 		body, err := in.Body()
 		if err != nil {
 			return nil, err
 		}
+		opt := users.UpdateOptions{Tenant: tenant, Body: body}
 		return func(ctx context.Context) any {
-			return client.Users.Update(ctx, opt, body)
+			return client.Users.Update(ctx, userID, opt)
 		}, nil
 	})
 }

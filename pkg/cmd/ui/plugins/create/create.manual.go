@@ -355,7 +355,7 @@ func (p *uploadPlan) upload(ctx context.Context, client *apiv2.Client, progress 
 
 		appID := p.existing
 		if appID == "" {
-			created := client.UIPlugins.Create(ctx, p.plugin)
+			created := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: p.plugin})
 			if created.Err != nil {
 				fail(created.Err)
 				return
@@ -366,7 +366,7 @@ func (p *uploadPlan) upload(ctx context.Context, client *apiv2.Client, progress 
 			}
 		} else if p.plugin.Availability != "" {
 			// Update the existing plugin
-			updated := client.UIPlugins.Update(ctx, appID, map[string]any{"availability": p.plugin.Availability})
+			updated := client.UIPlugins.Update(ctx, appID, plugins.UpdateOptions{Body: map[string]any{"availability": p.plugin.Availability}})
 			if updated.Err != nil {
 				fail(updated.Err)
 				return

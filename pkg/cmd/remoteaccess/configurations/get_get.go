@@ -94,10 +94,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.RemoteAccess.Configurations.Get(ctx, racfg.GetOptions{
-				ManagedObjectID: deviceID,
-				ConfigurationID: configID,
-			})
+			return client.RemoteAccess.Configurations.Get(ctx, deviceID, configID, racfg.GetOptions{})
 		}, nil
 	})
 }

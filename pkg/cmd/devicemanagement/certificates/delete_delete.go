@@ -97,9 +97,9 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := trustedcertificates.DeleteOptions{Tenant: tenant, Fingerprint: fingerprint}
+		opt := trustedcertificates.DeleteOptions{Tenant: tenant}
 		return func(ctx context.Context) any {
-			return client.TrustedCertificates.Delete(ctx, opt)
+			return client.TrustedCertificates.Delete(ctx, fingerprint, opt)
 		}, nil
 	})
 }
