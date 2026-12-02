@@ -17,7 +17,7 @@ func WithFeature(flagName string, clientFunc ClientFunc) Option {
 			if err != nil {
 				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
 			}
-			features, err := client.Features.List(context.Background(), features.ListOptions{}).Collect()
+			items, err := client.Features.List(context.Background(), features.ListOptions{}).Collect()
 
 			if err != nil {
 				values := []string{fmt.Sprintf("error. %s", err)}
@@ -26,7 +26,7 @@ func WithFeature(flagName string, clientFunc ClientFunc) Option {
 
 			values := []string{}
 			pattern := "*" + toComplete + "*"
-			for _, item := range features {
+			for _, item := range items {
 				key := item.Key()
 				if toComplete == "" || MatchString(pattern, key) {
 					details := []string{}
