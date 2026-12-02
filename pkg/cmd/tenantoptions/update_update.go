@@ -95,16 +95,14 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := tenantoptions.UpdateOptions{
-			Category: in.String("category"),
-			// The SDK url.PathEscapes the key when it builds the path. v1 accepted
-			// an already-percent-encoded key and sent it through unchanged, so
-			// decode once here to avoid double-encoding (M%23123.%2A -> M%2523...).
-			Key:  decodePathSegment(in.String("key")),
-			Body: body,
-		}
+		category := in.String("category")
+		// The SDK url.PathEscapes the key when it builds the path. v1 accepted
+		// an already-percent-encoded key and sent it through unchanged, so
+		// decode once here to avoid double-encoding (M%23123.%2A -> M%2523...).
+		key := decodePathSegment(in.String("key"))
+		opt := tenantoptions.UpdateOptions{Body: body}
 		return func(ctx context.Context) any {
-			return client.Tenants.Options.Update(ctx, opt)
+			return client.Tenants.Options.Update(ctx, category, key, opt)
 		}, nil
 	})
 }

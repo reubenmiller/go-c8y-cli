@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/sjson"
 )
@@ -144,7 +145,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			}
 		}
 		return func(ctx context.Context) any {
-			return client.Notification2.CreateRaw(ctx, body)
+			return client.Notification2.Create(ctx, notification2.CreateOptions{Body: body})
 		}, nil
 	})
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/spf13/cobra"
 )
@@ -114,7 +115,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		return func(ctx context.Context) any {
 			return func(yield func(jsondoc.JSONDoc, error) bool) {
 				log.Info("Creating new application")
-				app := client.Applications.Create(ctx, body)
+				app := client.Applications.Create(ctx, applications.CreateOptions{Body: body})
 				if app.Err != nil {
 					yield(jsondoc.Empty(), fmt.Errorf("failed to create microservice. %w", app.Err))
 					return

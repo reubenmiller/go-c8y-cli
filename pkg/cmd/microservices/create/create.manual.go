@@ -96,7 +96,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := microservices.CreateOptions{
+		opt := microservices.DeployOptions{
 			File:             path,
 			Name:             n.name,
 			Key:              n.key,

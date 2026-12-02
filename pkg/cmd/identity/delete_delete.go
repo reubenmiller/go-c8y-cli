@@ -79,12 +79,10 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opts := identity.IdentityOptions{
-			Type:       in.String("type"),
-			ExternalID: in.String("name"),
-		}
+		externalType := in.String("type")
+		externalID := in.String("name")
 		return func(ctx context.Context) any {
-			return client.Identity.Delete(ctx, opts)
+			return client.Identity.Delete(ctx, externalType, externalID, identity.DeleteOptions{})
 		}, nil
 	})
 }

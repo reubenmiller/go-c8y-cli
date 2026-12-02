@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/features"
 	"github.com/spf13/cobra"
 )
 
@@ -16,7 +17,7 @@ func WithFeature(flagName string, clientFunc ClientFunc) Option {
 			if err != nil {
 				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
 			}
-			features, err := client.Features.List(context.Background()).Collect()
+			features, err := client.Features.List(context.Background(), features.ListOptions{}).Collect()
 
 			if err != nil {
 				values := []string{fmt.Sprintf("error. %s", err)}

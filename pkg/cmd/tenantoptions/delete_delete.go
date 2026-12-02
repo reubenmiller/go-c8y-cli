@@ -76,12 +76,10 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := tenantoptions.DeleteOptions{
-			Category: in.String("category"),
-			Key:      in.String("key"),
-		}
+		category := in.String("category")
+		key := in.String("key")
 		return func(ctx context.Context) any {
-			return client.Tenants.Options.Delete(ctx, opt)
+			return client.Tenants.Options.Delete(ctx, category, key, tenantoptions.DeleteOptions{})
 		}, nil
 	})
 }

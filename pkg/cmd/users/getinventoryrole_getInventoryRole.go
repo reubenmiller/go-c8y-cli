@@ -8,6 +8,8 @@ import (
 	"context"
 	"strconv"
 
+	inventoryroles "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventory"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -86,7 +88,7 @@ func (n *GetInventoryRoleCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, cmderrors.NewUserError("invalid inventory role id (must be numeric): ", in.String("id"))
 		}
 		return func(ctx context.Context) any {
-			return client.UserRoles.Inventory.Get(ctx, strconv.FormatInt(id, 10))
+			return client.UserRoles.Inventory.Get(ctx, strconv.FormatInt(id, 10), inventoryroles.GetOptions{})
 		}, nil
 	})
 }

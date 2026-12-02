@@ -12,6 +12,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants"
 	"github.com/spf13/cobra"
 )
 
@@ -79,7 +80,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 			id = n.factory.GetTenant()
 		}
 		return func(ctx context.Context) any {
-			return client.Tenants.Get(ctx, id)
+			return client.Tenants.Get(ctx, id, tenants.GetOptions{})
 		}, nil
 	})
 }
