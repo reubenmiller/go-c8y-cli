@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/child"
 	"github.com/spf13/cobra"
 )
 
@@ -112,7 +113,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return svc.Create(ctx, parentID, body)
+			return svc.Create(ctx, parentID, child.CreateOptions{Body: body})
 		}, nil
 	})
 }
