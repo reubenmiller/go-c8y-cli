@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# v2.59.0 records the requests of the REST client in the activity log, not the upgrade request of
+# the realtime websocket (the dial of /cep/realtime).
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  The websocket upgrade of a realtime command is not recorded in the activity log:
+    command: |
+      C8Y_SETTINGS_ACTIVITYLOG_PATH=$(mktemp -d)
+      export C8Y_SETTINGS_ACTIVITYLOG_PATH
+      id=$(c8y devices create --name activitylog-realtime-device --select id -o csv)
+      c8y events subscribe --device "$id" --duration 1s > /dev/null
+      c8y realtime subscribe --channel '/alarms/*' --duration 1s > /dev/null
+      c8y activitylog list --select method,path -o csv
+    config:
+      env:
+        C8Y_SETTINGS_ACTIVITYLOG_ENABLED: true
+        C8Y_SETTINGS_ACTIVITYLOG_METHODFILTER: ""
+    exit-code: 0
+    stdout:
+      contains:
+        - /inventory/managedObjects
+      not-contains:
+        - /cep/realtime

@@ -5,6 +5,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"strings"
 	"time"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -30,6 +31,11 @@ type observedResponse struct {
 func observeResponses(fn func(observedResponse)) apiv2.Middleware {
 	return func(next http.RoundTripper) http.RoundTripper {
 		return roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+			if isUpgradeRequest(req) {
+				// the realtime websocket handshake: v2.59.0 never recorded it, and
+				// the body of an upgraded connection is a stream, not a document
+				return next.RoundTrip(req)
+			}
 			start := time.Now()
 			resp, err := next.RoundTrip(req)
 			if err != nil || resp == nil {
@@ -66,4 +72,10 @@ func isTextual(contentType string) bool {
 		return true
 	}
 	return false
+}
+
+// isUpgradeRequest reports whether the request asks to switch protocols, as the
+// websocket dial of the realtime commands does.
+func isUpgradeRequest(req *http.Request) bool {
+	return strings.EqualFold(req.Header.Get("Upgrade"), "websocket")
 }
