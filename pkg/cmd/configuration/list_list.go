@@ -112,10 +112,6 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		orderByValue = ""
 	}
 
-	if orderByValue == "" && paginationStrategy == pagination.StrategyAuto {
-		// no order: the collection is walked by _id
-		paginationStrategy = pagination.StrategyIDKeyset
-	}
 	paging.Strategy = paginationStrategy
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
@@ -137,6 +133,9 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			DeviceType:        in.String("deviceType"),
 			Description:       in.String("description"),
 			OrderBy:           orderByValue,
+			// an empty --orderBy sends no $orderby (walked by _id unless the
+			// strategy is offset)
+			Unordered: orderByValue == "",
 		}
 		opt.SkipChildrenNames = in.Bool("skipChildrenNames")
 		opt.WithChildren = in.Bool("withChildren")
