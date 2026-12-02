@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -102,7 +103,7 @@ func (n *ListOperationsCmd) RunE(cmd *cobra.Command, args []string) error {
 			BulkOperationID: in.String("id"),
 			DateFrom:        in.TimeValue("dateFrom"),
 			DateTo:          in.TimeValue("dateTo"),
-			Status:          in.String("status"),
+			Status:          types.OperationStatus(in.String("status")),
 			Revert:          in.Bool("revert"),
 		}
 		opt.PaginationOptions = paging

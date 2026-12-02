@@ -120,7 +120,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		opt := devicestatistics.ListOptions{
-			TenantID:          tenant,
+			Tenant:            tenant,
 			Date:              in.TimeValue("date").Format("2006-01-02"),
 			DeviceID:          deviceID,
 			PaginationOptions: paging,

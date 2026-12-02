@@ -133,7 +133,7 @@ Caveat: fakeserver CQL/`q` filtering is a subset — some `--query` results may 
 - **`in.Body()` returns json.RawMessage**; `ResolveBodyRef` returns json.RawMessage
   (NOT []byte — passing []byte to CreateRaw base64-encodes it).
 - **Typed time fields**: use `in.TimeValue(flag)` (→ time.Time), not `in.Time` (string).
-- **Enum slices**: convert CLI strings, e.g. `[]model.AlarmSeverity{model.AlarmSeverity(s)}`,
+- **Enum slices**: convert CLI strings, e.g. `[]types.AlarmSeverity{types.AlarmSeverity(s)}`,
   `types.OperationStatus(s)`. Validation values come from `completion.WithValidateSet`.
 - **`*Iterator` must be a type alias** (`= pagination.Iterator[T]`) for `ListCall` to
   accept `client.Foo.ListAll`. They are, for the migrated services.

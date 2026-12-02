@@ -103,9 +103,9 @@ func (n *DeleteRoleFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		opt := roleusergroups.UnassignRoleOptions{
-			TenantID: tenant,
-			GroupID:  groupID,
-			RoleID:   client.UserRoles.RoleID(in.String("role")),
+			Tenant:  tenant,
+			GroupID: groupID,
+			RoleID:  client.UserRoles.RoleID(in.String("role")),
 		}
 		return func(ctx context.Context) any {
 			return client.UserRoles.Groups.UnassignRole(ctx, opt)

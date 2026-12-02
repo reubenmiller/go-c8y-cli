@@ -117,7 +117,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := trustedcertificates.UpdateOptions{TenantID: tenant, Fingerprint: fingerprint}
+		opt := trustedcertificates.UpdateOptions{Tenant: tenant, Fingerprint: fingerprint}
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

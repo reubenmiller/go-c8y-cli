@@ -10,6 +10,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificateauthority"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -93,7 +94,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		opt := certificateauthority.CreateOptions{
-			Status:                  in.String("status"),
+			Status:                  types.TrustedCertificateStatus(in.String("status")),
 			AutoRegistrationEnabled: in.BoolPtr("autoRegistrationEnabled"),
 		}
 		return func(ctx context.Context) any {

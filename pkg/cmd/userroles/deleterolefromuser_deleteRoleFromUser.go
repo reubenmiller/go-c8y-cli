@@ -96,9 +96,9 @@ func (n *DeleteRoleFromUserCmd) RunE(cmd *cobra.Command, args []string) error {
 			tenant = n.factory.GetTenant()
 		}
 		opt := roleusers.UnassignRoleOptions{
-			TenantID: tenant,
-			UserID:   in.FirstString("user"),
-			RoleID:   client.UserRoles.RoleID(in.String("role")),
+			Tenant: tenant,
+			UserID: in.FirstString("user"),
+			RoleID: client.UserRoles.RoleID(in.String("role")),
 		}
 		return func(ctx context.Context) any {
 			return client.UserRoles.Users.UnassignRole(ctx, opt)

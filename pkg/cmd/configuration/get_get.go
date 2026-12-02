@@ -13,7 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/configuration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/spf13/cobra"
 )
 
@@ -95,7 +95,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 			WithParents:       in.Bool("withParents"),
 		}
 		return func(ctx context.Context) any {
-			return client.Configuration.Get(ctx, ref, opt)
+			return client.Repository.Configuration.Get(ctx, ref, opt)
 		}, nil
 	})
 }

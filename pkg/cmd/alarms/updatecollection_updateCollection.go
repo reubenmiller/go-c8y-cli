@@ -15,7 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -115,10 +115,10 @@ func (n *UpdateCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			Resolved:    in.Bool("resolved"),
 		}
 		if s := in.String("severity"); s != "" {
-			opt.Severity = []model.AlarmSeverity{model.AlarmSeverity(s)}
+			opt.Severity = []types.AlarmSeverity{types.AlarmSeverity(s)}
 		}
 		if st := in.String("status"); st != "" {
-			opt.Status = []model.AlarmStatus{model.AlarmStatus(st)}
+			opt.Status = []types.AlarmStatus{types.AlarmStatus(st)}
 		}
 		if device := in.String("device"); device != "" {
 			opt.Source = c8ystream.NameOrID(device)

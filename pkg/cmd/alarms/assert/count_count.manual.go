@@ -15,7 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -93,11 +93,11 @@ func NewCmdCount(f *cmdutil.Factory) *CmdExists {
 			}
 			for _, v := range strings.Split(in.String("status"), ",") {
 				if v = strings.TrimSpace(v); v != "" {
-					opt.Status = append(opt.Status, model.AlarmStatus(v))
+					opt.Status = append(opt.Status, types.AlarmStatus(v))
 				}
 			}
 			if v := in.String("severity"); v != "" {
-				opt.Severity = []model.AlarmSeverity{model.AlarmSeverity(v)}
+				opt.Severity = []types.AlarmSeverity{types.AlarmSeverity(v)}
 			}
 			// GAP: --fragmentType has no field in alarms.ListOptions (the alarm API does not document it).
 			return c8ywait.Count(client, ref, cmderrors.AlarmCount, minimum, maximum, func(ctx context.Context, id string) (int64, error) {

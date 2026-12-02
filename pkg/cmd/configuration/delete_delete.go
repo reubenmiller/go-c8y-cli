@@ -14,7 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/configuration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/spf13/cobra"
 )
 
@@ -89,7 +89,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		ref := c8ystream.NameOrID(in.String("id"))
 		opt := configuration.DeleteOptions{ForceCascade: in.BoolPtr("forceCascade")}
 		return func(ctx context.Context) any {
-			return client.Configuration.Delete(ctx, ref, opt)
+			return client.Repository.Configuration.Delete(ctx, ref, opt)
 		}, nil
 	})
 }

@@ -19,7 +19,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/configuration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -149,7 +149,7 @@ func (n *SendCmd) RunE(cmd *cobra.Command, args []string) error {
 		// matching v1. Explicit --url / --configurationType are otherwise used as-is.
 		var configName string
 		if ref := in.FirstString("configuration"); ref != "" {
-			res := client.Configuration.Get(in.ResolveContext(), c8ystream.NameOrID(ref), configuration.GetOptions{})
+			res := client.Repository.Configuration.Get(in.ResolveContext(), c8ystream.NameOrID(ref), configuration.GetOptions{})
 			if res.Err != nil {
 				return nil, res.Err
 			}

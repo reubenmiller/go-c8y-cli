@@ -107,7 +107,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 			}
 		}
 		ref := deletePatchRef(id, parent)
-		opt := firmwarepatches.DeleteOptions{ForceCascade: in.Bool("forceCascade")}
+		opt := firmwarepatches.DeleteOptions{ForceCascade: in.BoolPtr("forceCascade")}
 		return func(ctx context.Context) any {
 			return client.Repository.Firmware.Patches.Delete(ctx, ref, opt)
 		}, nil

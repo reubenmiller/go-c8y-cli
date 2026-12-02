@@ -16,7 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/configuration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/spf13/cobra"
 )
 
@@ -117,14 +117,10 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			if file != "" {
-				return client.Configuration.Update(ctx, ref, configuration.UpdateOptions{
-					Body: body,
-					File: configuration.UploadFileOptions{FilePath: file},
-				})
-
-			}
-			return client.Configuration.UpdateRaw(ctx, ref, body)
+			return client.Repository.Configuration.Update(ctx, ref, configuration.UpdateOptions{
+				Body: body,
+				File: configuration.UploadFileOptions{FilePath: file},
+			})
 		}, nil
 	})
 }
