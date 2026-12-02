@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# v2.59.0 starts the --duration of notification2 subscriptions subscribe when the subscription is
+# connected: a server which never answers the websocket upgrade fails the command after the timeout
+# of the handshake (10 seconds, exit code 100), not after the duration.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  the duration does not cut the websocket handshake short:
+    command: |
+      portfile=$(mktemp)
+      python3 ./offline/notification2/handshake_hang_stub.py "$portfile" &
+      pid=$!
+      trap 'kill $pid 2>/dev/null' EXIT
+      for _ in $(seq 1 50); do [ -s "$portfile" ] && break; sleep 0.1; done
+      C8Y_HOST="http://127.0.0.1:$(cat "$portfile")" c8y notification2 subscriptions subscribe --name sub --duration 1s
+    exit-code: 100
+    stderr:
+      contains:
+        - 'commandError: '
+        - 'i/o timeout'
+      not-contains:
+        - 'timed out'
+        - 'context deadline exceeded'
+        - 'context canceled'
