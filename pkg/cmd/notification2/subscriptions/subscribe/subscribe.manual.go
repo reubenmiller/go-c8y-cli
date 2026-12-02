@@ -167,11 +167,11 @@ func (n *SubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 // reading.
 func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client *apiv2.Client, clientOpts notification2.ClientOptions, streamOpts apirealtime.StreamOptions) output.Seq {
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
-		if streamOpts.Timeout > 0 {
-			var cancel context.CancelFunc
-			ctx, cancel = context.WithTimeout(ctx, streamOpts.Timeout)
-			defer cancel()
-		}
+		// The duration starts when the subscription is connected, as in v2.59.0:
+		// the websocket handshake is not cut short by it, a server which does not
+		// answer the upgrade fails the command after the timeout of the handshake.
+		ctx, cancel := context.WithCancel(ctx)
+		defer cancel()
 
 		// Ctrl-C stops the subscription (v2.59.0 exited without an error), also
 		// while it connects
@@ -187,6 +187,11 @@ func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client 
 			return
 		}
 		defer stream.Close()
+
+		if streamOpts.Timeout > 0 {
+			timer := time.AfterFunc(streamOpts.Timeout, cancel)
+			defer timer.Stop()
+		}
 
 		for msg, err := range stream.Items() {
 			if err != nil {
