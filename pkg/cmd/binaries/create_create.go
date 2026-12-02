@@ -108,7 +108,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if body, err := in.Body(); err == nil && len(body) > 0 {
 			_ = json.Unmarshal(body, &properties)
 		}
-		opt := binaries.UploadFileOptions{
+		opt := binaries.CreateOptions{
 			FilePath:    file,
 			Name:        in.String("name"),
 			ContentType: in.String("type"),

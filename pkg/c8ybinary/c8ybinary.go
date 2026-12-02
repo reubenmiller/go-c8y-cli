@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/fileguard"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iostreams"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/spf13/cobra"
@@ -46,7 +47,7 @@ func UploadBinary(ctx context.Context, client *apiv2.Client, progress *iostreams
 		finish = done
 	}
 
-	result := client.Binaries.Create(ctx, opt)
+	result := client.Binaries.Create(ctx, binaries.CreateOptions(opt))
 	finish()
 	progress.Wait()
 	if result.Err != nil {

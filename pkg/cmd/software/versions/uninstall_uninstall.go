@@ -17,6 +17,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -130,7 +131,7 @@ func (n *UninstallCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		return func(ctx context.Context) any {
-			return client.Operations.CreateRaw(ctx, body)
+			return client.Operations.Create(ctx, operations.CreateOptions{Body: body})
 		}, nil
 	})
 }
