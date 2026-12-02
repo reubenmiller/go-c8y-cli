@@ -14,7 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -121,11 +121,11 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			opt.Type = []string{t}
 		}
 		if s := in.String("severity"); s != "" {
-			opt.Severity = []model.AlarmSeverity{model.AlarmSeverity(s)}
+			opt.Severity = []types.AlarmSeverity{types.AlarmSeverity(s)}
 		}
 		for _, status := range in.StringSlice("status") {
 			if status != "" {
-				opt.Status = append(opt.Status, model.AlarmStatus(status))
+				opt.Status = append(opt.Status, types.AlarmStatus(status))
 			}
 		}
 		if device := in.String("device"); device != "" {

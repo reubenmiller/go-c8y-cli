@@ -15,9 +15,8 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/configuration"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/spf13/cobra"
 )
 
@@ -113,27 +112,32 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		orderByValue = ""
 	}
 
+	if orderByValue == "" && paginationStrategy == pagination.StrategyAuto {
+		// no order: the collection is walked by _id
+		paginationStrategy = pagination.StrategyIDKeyset
+	}
 	paging.Strategy = paginationStrategy
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		q := model.NewInventoryQuery()
-
+		// The piped query (with --queryTemplate) is an extra filter; the SDK adds the
+		// filters of the flags and always scopes the query to configuration files
+		// (type c8y_ConfigurationDump), as a plain inventory query would also
+		// return unrelated managed objects.
+		var extraFilter string
 		if raw := in.String("query"); raw != "" {
-			q.AddFilterPart(applyQueryTemplate(queryTemplate, raw))
+			extraFilter = applyQueryTemplate(queryTemplate, raw)
 		} else if queryTemplate != "" {
-			q.AddFilterPart(queryTemplate)
+			extraFilter = queryTemplate
 		}
 
-		// Always scope to configuration files (type c8y_ConfigurationDump); a plain
-		// inventory query would also return unrelated managed objects.
-		q.AddFilterEqStr("type", configuration.TypeConfiguration).
-			AddFilterEqStr("configurationType", in.String("configurationType")).
-			AddFilterEqStr("name", in.String("name")).
-			AddFilterEqStr("deviceType", in.String("deviceType")).
-			AddFilterEqStr("description", in.String("description"))
-		q.AddOrderBy(orderByValue)
-
-		opt := configuration.ListOptions{Query: q.Build()}
+		opt := configuration.ListOptions{
+			Query:             extraFilter,
+			ConfigurationType: in.String("configurationType"),
+			Name:              in.String("name"),
+			DeviceType:        in.String("deviceType"),
+			Description:       in.String("description"),
+			OrderBy:           orderByValue,
+		}
 		opt.SkipChildrenNames = in.Bool("skipChildrenNames")
 		opt.WithChildren = in.Bool("withChildren")
 		opt.WithChildrenCount = in.Bool("withChildrenCount")
@@ -141,7 +145,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt.WithParents = in.Bool("withParents")
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.Configuration.ListAll(ctx, opt)
+			return client.Repository.Configuration.ListAll(ctx, opt)
 		}, nil
 	})
 }

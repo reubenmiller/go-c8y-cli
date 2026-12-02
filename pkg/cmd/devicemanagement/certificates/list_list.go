@@ -88,7 +88,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		opt := trustedcertificates.ListOptions{TenantID: tenant}
+		opt := trustedcertificates.ListOptions{Tenant: tenant}
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
 			return client.TrustedCertificates.ListAll(ctx, opt)

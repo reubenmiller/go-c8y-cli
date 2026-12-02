@@ -130,8 +130,8 @@ func (n *AddRoleToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 			}
 		}
 		opt := roleusergroups.AssignRoleOptions{
-			TenantID: tenant,
-			GroupID:  groupID,
+			Tenant:  tenant,
+			GroupID: groupID,
 		}
 		return func(ctx context.Context) any {
 			return client.UserRoles.Groups.AssignRole(ctx, opt, body)

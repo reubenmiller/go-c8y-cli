@@ -98,7 +98,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := trustedcertificates.GetOptions{TenantID: tenant, Fingerprint: fingerprint}
+		opt := trustedcertificates.GetOptions{Tenant: tenant, Fingerprint: fingerprint}
 		return func(ctx context.Context) any {
 			return client.TrustedCertificates.Get(ctx, opt)
 		}, nil

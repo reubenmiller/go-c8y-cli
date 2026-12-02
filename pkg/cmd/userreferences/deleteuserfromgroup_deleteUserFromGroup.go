@@ -110,9 +110,9 @@ func (n *DeleteUserFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		opt := groupusers.UnassignUserOptions{
-			TenantID: tenant,
-			GroupID:  groupID,
-			UserID:   client.Users.UserID(userName),
+			Tenant:  tenant,
+			GroupID: groupID,
+			UserID:  client.Users.UserID(userName),
 		}
 		return func(ctx context.Context) any {
 			return client.UserGroups.Users.UnassignUser(ctx, opt)

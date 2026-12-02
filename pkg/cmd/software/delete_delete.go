@@ -87,7 +87,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		ref := c8ystream.NameOrID(in.String("id"))
-		opt := softwareitems.DeleteOptions{SkipCascade: !in.Bool("forceCascade")}
+		opt := softwareitems.DeleteOptions{ForceCascade: in.BoolPtr("forceCascade")}
 		return func(ctx context.Context) any {
 			return client.Repository.Software.Items.Delete(ctx, ref, opt)
 		}, nil

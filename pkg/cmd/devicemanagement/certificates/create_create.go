@@ -118,7 +118,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := trustedcertificates.CreateOptions{TenantID: tenant}
+		opt := trustedcertificates.CreateOptions{Tenant: tenant}
 		return func(ctx context.Context) any {
 			return client.TrustedCertificates.Create(ctx, opt, body)
 		}, nil
