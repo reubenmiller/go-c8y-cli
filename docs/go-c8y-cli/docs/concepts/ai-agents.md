@@ -20,6 +20,7 @@ Your MCP client starts `c8y mcp serve` and communicates with it over stdin and s
     Without a pin entry command, the page asks for the passphrase of encrypted sessions and checks it before logging in. This also applies to a session given with `--session`.
 * **Two-factor authentication**: If the login needs a code, the page asks for the code from your authenticator app, unless the session contains a TOTP secret. Setting up two-factor authentication for the first time needs a terminal, so run `c8y sessions login` once in a terminal first.
 * **Switching sessions**: Run the server's `switch_session` prompt, for example `/mcp__c8y__switch_session` in Claude Code. Only you can run it, not the agent. The session picker opens in the browser, and the agent's tool calls wait until you have selected and logged in to a session. Commands which are already running finish with the previous session.
+* **Which agent is asking**: When several agents work at the same time, the picker shows which one asks for the session: the MCP client (for example `claude-code`), the agent's folder (the working directory the agent started the server in, usually its project or worktree), and what opened the picker (a tool call and its command, or the `switch_session` prompt). The browser tab title and the desktop notification start with the folder's name, so you can tell the pickers of several agents apart.
 * **Keyboard shortcuts in the picker**: press `?` on the page to see them all.
 
     | Keys | Action |
