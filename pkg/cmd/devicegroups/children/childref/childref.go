@@ -34,8 +34,8 @@ const (
 type Service interface {
 	Get(ctx context.Context, parentID, childID string, opt child.GetOptions) op.Result[jsonmodels.ManagedObject]
 	Create(ctx context.Context, parentID string, opt child.CreateOptions) op.Result[jsonmodels.ManagedObject]
-	Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]
-	Unassign(ctx context.Context, parentID, childID string) op.Result[core.NoContent]
+	Assign(ctx context.Context, parentID string, opt child.AssignOptions) op.Result[core.NoContent]
+	Unassign(ctx context.Context, parentID, childID string, opt child.UnassignOptions) op.Result[core.NoContent]
 }
 
 // First returns the first non-empty entry of a slice flag — the parent-id path

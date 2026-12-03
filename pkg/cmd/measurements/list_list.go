@@ -147,7 +147,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			// the payload to --outputFileRaw (or stdout), yielding nothing — the
 			// runner's raw file wrapper must not overwrite the file with rendered docs.
 			return func(ctx context.Context) any {
-				return client.Measurements.Export(withParams(ctx), opt, exportAccept)
+				return client.Measurements.Export(withParams(ctx), exportAccept, measurements.ExportOptions(opt))
 			}, nil
 		}
 

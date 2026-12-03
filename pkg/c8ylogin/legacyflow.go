@@ -226,7 +226,7 @@ func (h *LoginHandlerV2) initLoginOptions() error {
 		return nil
 	}
 
-	result := h.V2Client.LoginOptions.ListNoAuth(h.ctx(), loginoptions.ListOptions{})
+	result := h.V2Client.LoginOptions.ListNoAuth(h.ctx(), loginoptions.ListNoAuthOptions{})
 	if result.Err != nil {
 		if apiv2.IsUnauthorized(result.Err) {
 			h.Logger.Infof("Login options returned 401. This may happen when your c8y hostname is not setup correctly")

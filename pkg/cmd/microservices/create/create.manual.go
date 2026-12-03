@@ -98,8 +98,6 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := microservices.DeployOptions{
 			File:             path,
-			Name:             n.name,
-			Key:              n.key,
 			Availability:     n.availability,
 			ContextPath:      n.contextPath,
 			ResourceURL:      n.resourceURL,
@@ -107,7 +105,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 			SkipUpload:       n.skipUpload,
 		}
 		return func(ctx context.Context) any {
-			return client.Microservices.Deploy(ctx, opt)
+			return client.Microservices.Deploy(ctx, n.key, n.name, opt)
 		}, nil
 	})
 }

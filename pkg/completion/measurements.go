@@ -7,6 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/spf13/cobra"
 )
 
@@ -37,7 +38,7 @@ func getSupportedSeries(cmd *cobra.Command, flagNameDevice string, client *apiv2
 	}
 
 	pattern := "*" + toComplete + "*"
-	series, err := client.ManagedObjects.ListSupportedSeries(context.Background(), deviceID).Unwrap()
+	series, err := client.ManagedObjects.ListSupportedSeries(context.Background(), deviceID, managedobjects.ListSupportedSeriesOptions{}).Unwrap()
 	if err != nil {
 		return nil, err
 	}

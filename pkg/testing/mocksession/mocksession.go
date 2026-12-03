@@ -97,7 +97,7 @@ func CreateSessionWithOAuth2Internal() (*c8ysession.CumulocitySession, error) {
 		Password: getPassword(),
 	})
 
-	loginOptions := client.LoginOptions.ListNoAuth(ctx, loginoptions.ListOptions{})
+	loginOptions := client.LoginOptions.ListNoAuth(ctx, loginoptions.ListNoAuthOptions{})
 	if loginOptions.Err != nil {
 		return nil, loginOptions.Err
 	}
