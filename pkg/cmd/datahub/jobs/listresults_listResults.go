@@ -88,7 +88,7 @@ func (n *ListResultsCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		id := in.String("id")
-		opt := jobs.ResultsOptions{Offset: offset}
+		opt := jobs.GetResultsOptions{Offset: offset}
 		return func(ctx context.Context) any {
 			if limit > 0 {
 				ctx = c8ystream.WithQueryParam(ctx, "limit", strconv.Itoa(limit))

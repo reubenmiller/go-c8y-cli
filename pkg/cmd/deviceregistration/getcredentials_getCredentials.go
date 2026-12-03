@@ -103,11 +103,12 @@ func (n *GetCredentialsCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		// The id flag is the iterating driver (a string slice), so carry its
 		// resolved value onto the body here rather than via a body getter.
-		if body, err = sjson.SetBytes(body, "id", in.String("id")); err != nil {
+		id := in.String("id")
+		if body, err = sjson.SetBytes(body, "id", id); err != nil {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Devices.Registration.CreateCredentials(ctx, registration.CreateCredentialsOptions{Body: body})
+			return client.Devices.Registration.CreateCredentials(ctx, id, registration.CreateCredentialsOptions{Body: body})
 		}, nil
 	})
 }

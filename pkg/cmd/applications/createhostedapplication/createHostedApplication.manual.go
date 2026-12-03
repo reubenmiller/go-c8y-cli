@@ -114,8 +114,6 @@ func (n *CmdCreateHostedApplication) RunE(cmd *cobra.Command, args []string) err
 			// subscribed one with the same name (e.g. cockpit).
 			Owner:          client.Auth().Tenant,
 			Path:           path,
-			Name:           n.name,
-			Key:            n.key,
 			ContextPath:    n.contextPath,
 			Availability:   n.availability,
 			ResourcesURL:   n.resourcesURL,
@@ -123,7 +121,7 @@ func (n *CmdCreateHostedApplication) RunE(cmd *cobra.Command, args []string) err
 			SkipActivation: n.skipActivation,
 		}
 		return func(ctx context.Context) any {
-			return client.Applications.DeployHosted(ctx, opt)
+			return client.Applications.DeployHosted(ctx, n.key, n.name, opt)
 		}, nil
 	})
 }

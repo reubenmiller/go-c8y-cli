@@ -107,7 +107,7 @@ func (n *UpdateCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := alarms.BulkUpdateOptions{
+		opt := alarms.UpdateListOptions{
 			DateFrom:    in.TimeValue("dateFrom"),
 			DateTo:      in.TimeValue("dateTo"),
 			CreatedFrom: in.TimeValue("createdFrom"),
@@ -127,8 +127,9 @@ func (n *UpdateCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		opt.Body = body
 		return func(ctx context.Context) any {
-			return client.Alarms.UpdateList(ctx, opt, body)
+			return client.Alarms.UpdateList(ctx, opt)
 		}, nil
 	})
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
@@ -100,9 +101,9 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		return func(ctx context.Context) any {
 			var res op.Result[jsonmodels.ApplicationVersion]
 			if tag != "" {
-				res = client.Applications.Versions.ListByTag(ctx, pluginID, tag)
+				res = client.Applications.Versions.ListByTag(ctx, pluginID, tag, versions.ListByTagOptions{})
 			} else {
-				res = client.Applications.Versions.ListByVersion(ctx, pluginID, version)
+				res = client.Applications.Versions.ListByVersion(ctx, pluginID, version, versions.ListByVersionOptions{})
 			}
 			// The SDK requests the single-version representation (the version/tag
 			// filter only works with that Accept header), so this renders exactly

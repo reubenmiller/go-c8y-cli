@@ -112,7 +112,7 @@ func (n *CreateBinaryCmd) RunE(cmd *cobra.Command, args []string) error {
 		if body, err := in.Body(); err == nil && len(body) > 0 {
 			_ = json.Unmarshal(body, &properties)
 		}
-		opt := applications.UploadFileOptions{FilePath: file, Properties: properties}
+		opt := applications.UploadOptions{FilePath: file, Properties: properties}
 		return func(ctx context.Context) any {
 			return client.Applications.Upload(ctx, ref, opt)
 		}, nil

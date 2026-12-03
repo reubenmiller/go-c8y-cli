@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"github.com/spf13/cobra"
 )
 
@@ -97,9 +98,9 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		tag := in.String("tag")
 		return func(ctx context.Context) any {
 			if tag != "" {
-				return client.Applications.Versions.DeleteByTag(ctx, pluginID, tag)
+				return client.Applications.Versions.DeleteByTag(ctx, pluginID, tag, versions.DeleteByTagOptions{})
 			}
-			return client.Applications.Versions.DeleteByVersion(ctx, pluginID, version)
+			return client.Applications.Versions.DeleteByVersion(ctx, pluginID, version, versions.DeleteByVersionOptions{})
 		}, nil
 	})
 }
