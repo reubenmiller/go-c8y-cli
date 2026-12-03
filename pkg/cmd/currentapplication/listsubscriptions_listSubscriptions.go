@@ -7,6 +7,7 @@ package currentapplication
 
 import (
 	"context"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/currentapplication"
 
 	"github.com/MakeNowJust/heredoc/v2"

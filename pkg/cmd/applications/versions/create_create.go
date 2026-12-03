@@ -9,6 +9,7 @@ package versions
 import (
 	"context"
 	"fmt"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 
 	"github.com/MakeNowJust/heredoc/v2"
