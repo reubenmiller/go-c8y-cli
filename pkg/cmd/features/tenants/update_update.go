@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/features/tenantoverrides"
 	"github.com/spf13/cobra"
 )
 
@@ -87,7 +88,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		tenant := in.String("tenant")
 		active := in.Bool("active")
 		return func(ctx context.Context) any {
-			return client.Features.Tenants.SetForTenant(ctx, key, tenant, active)
+			return client.Features.Tenants.SetForTenant(ctx, key, tenant, tenantoverrides.SetForTenantOptions{Active: active})
 		}, nil
 	})
 }

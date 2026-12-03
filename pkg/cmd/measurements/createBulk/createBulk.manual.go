@@ -10,6 +10,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/spf13/cobra"
 )
 
@@ -119,9 +120,9 @@ func (n *CreateBulkCmd) RunE(cmd *cobra.Command, args []string) error {
 		},
 		func(items []json.RawMessage) c8ystream.Call {
 			return func(ctx context.Context) any {
-				return client.Measurements.CreateList(ctx, map[string]any{
+				return client.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: map[string]any{
 					"measurements": items,
-				})
+				}})
 			}
 		},
 	)

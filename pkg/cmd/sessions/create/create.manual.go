@@ -221,7 +221,7 @@ func (n *CmdCreate) promptArgs(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return err
 		}
-		loginOptions := localClient.LoginOptions.ListNoAuth(context.Background(), loginoptions.ListOptions{})
+		loginOptions := localClient.LoginOptions.ListNoAuth(context.Background(), loginoptions.ListNoAuthOptions{})
 		if loginOptions.Err != nil {
 			return loginOptions.Err
 		}

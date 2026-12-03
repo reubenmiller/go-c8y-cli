@@ -129,7 +129,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			}
 		}
 		return func(ctx context.Context) any {
-			return client.Notification2.CreateToken(ctx, notification2.TokenOptions{Body: body})
+			return client.Notification2.CreateToken(ctx, notification2.CreateTokenOptions{Body: body})
 		}, nil
 	})
 }

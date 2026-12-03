@@ -141,7 +141,7 @@ func (n *SubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 		clientOpts := notification2.ClientOptions{
 			Consumer: n.Consumer,
 			Token:    n.Token,
-			Options: notification2.TokenOptions{
+			Options: notification2.CreateTokenOptions{
 				Subscriber:        n.Subscriber,
 				Subscription:      n.Subscription,
 				ExpiresInMinutes:  n.ExpiresInMinutes,
