@@ -56,31 +56,30 @@ func run(cmd *cobra.Command, f *cmdutil.Factory, authType string, password secre
 		if externalID == "" {
 			externalID = item.Get("id").String()
 		}
+		externalIDType := item.Get("external-type").String()
+		name := item.Get("name").String()
 		opt := registration.RegisterOptions{
-			ExternalID:     externalID,
-			ExternalIDType: item.Get("external-type").String(),
-			Name:           item.Get("name").String(),
-			Type:           item.Get("type").String(),
-			AuthType:       authType,
-			ICCID:          item.Get("iccid").String(),
-			Tenant:         item.Get("tenant").String(),
-			GroupPath:      item.Get("group").String(),
-			IsAgent:        item.Get("isAgent").String() == "true",
+			Type:      item.Get("type").String(),
+			AuthType:  authType,
+			ICCID:     item.Get("iccid").String(),
+			Tenant:    item.Get("tenant").String(),
+			GroupPath: item.Get("group").String(),
+			IsAgent:   item.Get("isAgent").String() == "true",
 		}
-		if opt.Name == "" {
-			opt.Name = opt.ExternalID
+		if name == "" {
+			name = externalID
 		}
-		if opt.ExternalIDType == "" {
-			opt.ExternalIDType = registration.DefaultExternalIDType
+		if externalIDType == "" {
+			externalIDType = registration.DefaultExternalIDType
 		}
 
 		// The output shows the password, as it is needed to connect the device.
 		output := map[string]any{
-			"externalId":   opt.ExternalID,
+			"externalId":   externalID,
 			"authType":     opt.AuthType,
-			"name":         opt.Name,
+			"name":         name,
 			"type":         opt.Type,
-			"externalType": opt.ExternalIDType,
+			"externalType": externalIDType,
 			"tenant":       opt.Tenant,
 		}
 		if password != noSecret {
@@ -101,10 +100,10 @@ func run(cmd *cobra.Command, f *cmdutil.Factory, authType string, password secre
 		if tenant == "" {
 			tenant = client.Auth().Tenant
 		}
-		output["username"] = fmt.Sprintf("%s/device_%s", tenant, opt.ExternalID)
+		output["username"] = fmt.Sprintf("%s/device_%s", tenant, externalID)
 
 		return func(ctx context.Context) any {
-			return reg.Register(ctx, opt).Map[json.RawMessage](func(device jsonmodels.Identity) json.RawMessage {
+			return reg.Register(ctx, externalIDType, externalID, name, opt).Map[json.RawMessage](func(device jsonmodels.Identity) json.RawMessage {
 				output["id"] = device.ManagedObjectID()
 				b, _ := json.Marshal(output)
 				return b

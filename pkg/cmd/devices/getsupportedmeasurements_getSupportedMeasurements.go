@@ -7,6 +7,7 @@ package devices
 
 import (
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -88,7 +89,7 @@ func (n *GetSupportedMeasurementsCmd) RunE(cmd *cobra.Command, args []string) er
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Devices.ListSupportedMeasurements(ctx, id)
+			return client.Devices.ListSupportedMeasurements(ctx, id, devices.ListSupportedMeasurementsOptions{})
 		}, nil
 	})
 }

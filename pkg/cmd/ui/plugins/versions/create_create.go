@@ -8,6 +8,7 @@ package versions
 import (
 	"context"
 	"fmt"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -113,7 +114,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			// SubmitUpload (not Submit): the multipart body can't be prepared for
 			// the confirmation prompt without blocking. CreateFromFile opens the
 			// local path / downloads the URL when the call runs.
-			return client.Applications.Versions.CreateFromFile(ctx, pluginID, file, version, tags)
+			return client.Applications.Versions.CreateFromFile(ctx, pluginID, file, version, versions.CreateFromFileOptions{Tags: tags})
 		}, nil
 	})
 }

@@ -6,6 +6,7 @@ package datahub
 
 import (
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/datahub"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -102,7 +103,7 @@ func (n *QueryCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.DataHub.Query(ctx, version, body)
+			return client.DataHub.Query(ctx, version, datahub.QueryOptions{Body: body})
 		}, nil
 	})
 }

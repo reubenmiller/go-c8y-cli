@@ -7,6 +7,7 @@ package applications
 
 import (
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -87,7 +88,7 @@ func (n *DeleteApplicationBinaryCmd) RunE(cmd *cobra.Command, args []string) err
 		appRef := c8ystream.NameOrID(in.String("application"))
 		binaryID := in.String("binaryId")
 		return func(ctx context.Context) any {
-			return client.Applications.DeleteBinary(ctx, appRef, binaryID)
+			return client.Applications.DeleteBinary(ctx, appRef, binaryID, applications.DeleteBinaryOptions{})
 		}, nil
 	})
 }

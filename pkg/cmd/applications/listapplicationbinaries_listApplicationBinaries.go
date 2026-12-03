@@ -7,6 +7,7 @@ package applications
 
 import (
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -85,7 +86,7 @@ func (n *ListApplicationBinariesCmd) RunE(cmd *cobra.Command, args []string) err
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		ref := c8ystream.NameOrID(in.String("id"))
 		return func(ctx context.Context) any {
-			return client.Applications.ListBinaries(ctx, ref)
+			return client.Applications.ListBinaries(ctx, ref, applications.ListBinariesOptions{})
 		}, nil
 	})
 }

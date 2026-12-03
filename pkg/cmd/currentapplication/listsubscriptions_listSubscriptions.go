@@ -7,6 +7,7 @@ package currentapplication
 
 import (
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/currentapplication"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -71,7 +72,7 @@ func (n *ListSubscriptionsCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		return func(ctx context.Context) any {
-			return client.Applications.Current.ListSubscriptions(ctx)
+			return client.Applications.Current.ListSubscriptions(ctx, currentapplication.ListSubscriptionsOptions{})
 		}, nil
 	})
 }

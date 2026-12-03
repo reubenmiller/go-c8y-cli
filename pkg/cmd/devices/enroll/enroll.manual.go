@@ -251,7 +251,7 @@ func (n *DeviceEnrollCmd) RunE(cmd *cobra.Command, args []string) error {
 
 		return func(ctx context.Context) any {
 			cfg.Logger.Infof("Starting device enrollment. externalID=%s", deviceID)
-			result := client.Devices.Enroll(ctx, enrollOpt)
+			result := client.Devices.Enroll(ctx, deviceID, enrollOpt)
 			if result.Err != nil || result.Data.Certificate == nil {
 				// an error, or a dry run
 				return result
@@ -281,7 +281,6 @@ func (n *DeviceEnrollCmd) RunE(cmd *cobra.Command, args []string) error {
 // remove an old device request and, in auto mode, register the device.
 func enrollOptions(session *apiv2.Client, hasSession bool, deviceID string, options gjson.Result, timeout time.Duration) (*apiv2.Client, devices.EnrollOptions, error) {
 	opt := devices.EnrollOptions{
-		ExternalID:      deviceID,
 		Type:            options.Get("type").String(),
 		OneTimePassword: options.Get("one-time-password").String(),
 		Interval:        time.Duration(options.Get("retry-every").Int()),

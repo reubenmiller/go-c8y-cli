@@ -5,6 +5,7 @@ package jobs
 
 import (
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/datahub/jobs"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -79,7 +80,7 @@ func (n *CancelCmd) RunE(cmd *cobra.Command, args []string) error {
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		id := in.String("id")
 		return func(ctx context.Context) any {
-			return client.DataHub.Jobs.Cancel(ctx, id)
+			return client.DataHub.Jobs.Cancel(ctx, id, jobs.CancelOptions{})
 		}, nil
 	})
 }
