@@ -131,9 +131,10 @@ func (n *AddRoleToUserCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt := roleusers.AssignRoleOptions{
 			Tenant: tenant,
 			UserID: user,
+			Body:   body,
 		}
 		return func(ctx context.Context) any {
-			return client.UserRoles.Users.AssignRole(apiv2.WithTenant(ctx, tenant), opt, body)
+			return client.UserRoles.Users.AssignRole(apiv2.WithTenant(ctx, tenant), opt)
 		}, nil
 	})
 }

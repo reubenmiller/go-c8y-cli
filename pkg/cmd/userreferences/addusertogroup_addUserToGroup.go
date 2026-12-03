@@ -143,9 +143,10 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt := groupusers.AssignUserOptions{
 			Tenant:  tenant,
 			GroupID: groupID,
+			Body:    body,
 		}
 		return func(ctx context.Context) any {
-			return client.UserGroups.Users.AssignUser(ctx, opt, body)
+			return client.UserGroups.Users.AssignUser(ctx, opt)
 		}, nil
 	})
 }

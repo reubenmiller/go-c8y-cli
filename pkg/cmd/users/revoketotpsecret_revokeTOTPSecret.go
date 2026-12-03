@@ -98,10 +98,9 @@ func (n *RevokeTOTPSecretCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := users.RevokeTOTPSecretOptions{
 			Tenant: tenant,
-			ID:     userID,
 		}
 		return func(ctx context.Context) any {
-			return client.Users.RevokeTOTPSecret(ctx, opt)
+			return client.Users.RevokeTOTPSecret(ctx, userID, opt)
 		}, nil
 	})
 }

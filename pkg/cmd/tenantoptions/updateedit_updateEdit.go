@@ -86,13 +86,13 @@ func (n *UpdateEditCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		category := in.String("category")
+		key := in.String("key")
 		opt := tenantoptions.UpdateEditableFlagOptions{
-			Category: in.String("category"),
-			Key:      in.String("key"),
 			Editable: in.String("editable") == "true",
 		}
 		return func(ctx context.Context) any {
-			return client.Tenants.Options.UpdateEditableFlag(ctx, opt)
+			return client.Tenants.Options.UpdateEditableFlag(ctx, category, key, opt)
 		}, nil
 	})
 }

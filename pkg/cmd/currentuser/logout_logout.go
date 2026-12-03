@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/spf13/cobra"
 )
 
@@ -68,7 +69,7 @@ func (n *LogoutCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		return func(ctx context.Context) any {
-			return client.Users.Logout(ctx)
+			return client.Users.Logout(ctx, users.LogoutOptions{})
 		}, nil
 	})
 }

@@ -99,12 +99,12 @@ func (n *UpdateBulkCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		category := in.String("category")
 		opt := tenantoptions.UpdateByCategoryOptions{
-			Category: in.String("category"),
-			Body:     options,
+			Body: options,
 		}
 		return func(ctx context.Context) any {
-			return client.Tenants.Options.UpdateByCategory(ctx, opt)
+			return client.Tenants.Options.UpdateByCategory(ctx, category, opt)
 		}, nil
 	})
 }

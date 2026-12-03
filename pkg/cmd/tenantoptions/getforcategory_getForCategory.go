@@ -78,11 +78,10 @@ func (n *GetForCategoryCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := tenantoptions.ListByCategoryOptions{
-			Category: in.String("category"),
-		}
+		category := in.String("category")
+		opt := tenantoptions.ListByCategoryOptions{}
 		return func(ctx context.Context) any {
-			return client.Tenants.Options.ListByCategory(ctx, opt)
+			return client.Tenants.Options.ListByCategory(ctx, category, opt)
 		}, nil
 	})
 }
