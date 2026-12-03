@@ -405,7 +405,7 @@ func (p *uploadPlan) upload(ctx context.Context, client *apiv2.Client, progress 
 
 		// Activate the version
 		if binaryID := version.Data.BinaryID(); p.activate && binaryID != "" {
-			if activated := client.UIPlugins.Activate(ctx, appID, binaryID); activated.Err != nil {
+			if activated := client.UIPlugins.Activate(ctx, appID, binaryID, plugins.ActivateOptions{}); activated.Err != nil {
 				fail(activated.Err)
 				return
 			}

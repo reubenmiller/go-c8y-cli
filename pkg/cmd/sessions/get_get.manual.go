@@ -10,6 +10,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/currenttenant"
 	"github.com/spf13/cobra"
 )
 
@@ -93,7 +94,7 @@ func (n *CmdGetSession) RunE(cmd *cobra.Command, args []string) error {
 			if err != nil {
 				return err
 			}
-			res := client.Tenants.Current.GetVersion(context.Background())
+			res := client.Tenants.Current.GetVersion(context.Background(), currenttenant.GetVersionOptions{})
 			if res.Err != nil {
 				return res.Err
 			}

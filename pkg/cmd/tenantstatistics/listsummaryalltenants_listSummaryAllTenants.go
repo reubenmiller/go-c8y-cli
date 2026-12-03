@@ -75,7 +75,7 @@ func (n *ListSummaryAllTenantsCmd) RunE(cmd *cobra.Command, args []string) error
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := usagestatistics.ListSummaryAllTenantsOptions{
+		opt := usagestatistics.ListTenantSummariesOptions{
 			DateFrom: in.TimeValue("dateFrom"),
 			DateTo:   in.TimeValue("dateTo"),
 		}

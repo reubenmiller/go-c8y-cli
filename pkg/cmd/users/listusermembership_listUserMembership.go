@@ -94,7 +94,7 @@ func (n *ListUserMembershipCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		opt := users.ListGroupsOptions{
+		opt := users.ListGroupsWithUserOptions{
 			Tenant: tenant,
 			UserID: in.String("id"),
 		}

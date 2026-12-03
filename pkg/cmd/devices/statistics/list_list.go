@@ -119,19 +119,19 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			tenant = n.factory.GetTenant()
 		}
 
-		opt := devicestatistics.ListOptions{
+		opt := devicestatistics.ListMonthlyOptions{
 			Tenant:            tenant,
 			Date:              in.TimeValue("date").Format("2006-01-02"),
 			DeviceID:          deviceID,
 			PaginationOptions: paging,
 		}
 
-		listAll := client.Tenants.DeviceStatistics.ListAllDaily
-		if in.String("type") == "monthly" {
-			listAll = client.Tenants.DeviceStatistics.ListAllMonthly
-		}
+		monthly := in.String("type") == "monthly"
 		return func(ctx context.Context) any {
-			return listAll(ctx, opt)
+			if monthly {
+				return client.Tenants.DeviceStatistics.ListAllMonthly(ctx, opt)
+			}
+			return client.Tenants.DeviceStatistics.ListAllDaily(ctx, devicestatistics.ListDailyOptions(opt))
 		}, nil
 	})
 }
