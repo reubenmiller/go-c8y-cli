@@ -22,7 +22,7 @@ For every extension command (script or binary, including passthrough mounts), th
 - **AND** script commands keep their existing behavior of requiring an active session
 
 ### Requirement: Extension variables
-The system SHALL set `C8Y_EXTENSION_NAME` (name without `c8y-`), `C8Y_EXTENSION_DIR` (extension folder), `C8Y_BIN` (absolute path of the running c8y executable), and `C8Y_EXTENSION_CONTEXT_VERSION` (`2`) for every extension command.
+The system SHALL set `C8Y_EXTENSION_NAME` (name without `c8y-`), `C8Y_EXTENSION_DIR` (extension folder), `C8Y_BIN` (absolute path of the running c8y executable), and `C8Y_EXTENSION_CONTEXT_VERSION` (`1`) for every extension command.
 
 #### Scenario: Access to extension files
 - **WHEN** an extension command reads `$C8Y_EXTENSION_DIR/templates/x.jsonnet`

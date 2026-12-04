@@ -69,4 +69,4 @@ Builds without the tag, such as `go install` or a plain `go build`, use `default
 
 ### When c8y changes the runtime context
 
-This is the only case where an SDK release needs a code change. The runtime context version (`extsdk.ContextVersion`) must match the newest version that c8y sends (`C8Y_EXTENSION_CONTEXT_VERSION`). When c8y adds or changes environment variables, increase the version in both places and release the SDK together with the CLI.
+This is the only case where an SDK release needs a code change. The runtime context version (`extsdk.ContextVersion`) must match the newest version that c8y sends (`C8Y_EXTENSION_CONTEXT_VERSION`). When c8y changes or removes environment variables in a way which older extensions can't ignore, increase the version in both places and release the SDK together with the CLI. Optional new variables, such as `C8Y_SETTINGS_DEFAULTS_WORKERS`, keep the version, because an extension built with an older SDK refuses to run with a newer version.

@@ -8,9 +8,10 @@ import (
 
 const (
 	// ContextVersion is the version of the runtime context (environment variables) which is
-	// passed to extensions. Increase it when variables are added or changed, together with
-	// extsdk.ContextVersion
-	ContextVersion = "2"
+	// passed to extensions. Increase it, together with extsdk.ContextVersion, when variables are
+	// changed or removed in a way which older extensions can't ignore. Optional new variables
+	// don't need a new version, as extensions built with an older SDK reject newer versions
+	ContextVersion = "1"
 
 	// Environment variables passed to extensions
 	EnvExtensionName    = "C8Y_EXTENSION_NAME"
@@ -23,11 +24,11 @@ const (
 
 	// EnvSettingsWorkers is the number of workers (--workers), already capped to the maximum
 	// workers. It is only set when the value was set explicitly (flag, environment variable or
-	// settings file), so an extension can use its own default otherwise. Added in version 2
+	// settings file), so an extension can use its own default otherwise
 	EnvSettingsWorkers = "C8Y_SETTINGS_DEFAULTS_WORKERS"
 
 	// EnvSettingsMaxWorkers is the maximum number of workers. It is set together with
-	// EnvSettingsWorkers. Added in version 2
+	// EnvSettingsWorkers
 	EnvSettingsMaxWorkers = "C8Y_SETTINGS_DEFAULTS_MAXWORKERS"
 
 	// EnvNullInput is "true" when the extension should not read stdin, e.g. to detect piped

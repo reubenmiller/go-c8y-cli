@@ -104,7 +104,7 @@ c8y passes the following environment variables to all extension commands (binari
 | `C8Y_SETTINGS_DEFAULTS_MAXWORKERS` | Maximum number of workers (`settings.defaults.maxWorkers`). Set together with `C8Y_SETTINGS_DEFAULTS_WORKERS` |
 | `C8Y_EXTENSION_NULL_INPUT` | `true` when the extension should not read stdin (`--nullInput` or `-n`). See [Detecting piped input](#detecting-piped-input) |
 | `C8Y_SETTINGS_MODE`, `C8Y_MODE` | Session mode, for example `dev` or `prod` (respects `--sessionMode`) |
-| `C8Y_EXTENSION_CONTEXT_VERSION` | Version of this list of variables (currently `2`) |
+| `C8Y_EXTENSION_CONTEXT_VERSION` | Version of this list of variables (currently `1`) |
 
 c8y flags placed before the extension name are applied by c8y and are not passed to the extension:
 

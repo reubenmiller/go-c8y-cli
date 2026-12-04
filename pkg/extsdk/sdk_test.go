@@ -18,7 +18,7 @@ import (
 
 func testEnv(extra ...string) []string {
 	return append([]string{
-		"C8Y_EXTENSION_CONTEXT_VERSION=2",
+		"C8Y_EXTENSION_CONTEXT_VERSION=1",
 		"C8Y_EXTENSION_NAME=hello",
 		"C8Y_EXTENSION_DIR=/data/c8y-hello",
 		"C8Y_BIN=/usr/bin/c8y",
@@ -68,9 +68,6 @@ func TestFromEnvironment(t *testing.T) {
 	} else if _, ok := ctx.Workers(); ok {
 		t.Error("expected an invalid workers value to be ignored")
 	}
-	if ctx, err := FromEnvironment(testEnv("C8Y_EXTENSION_CONTEXT_VERSION=1")); err != nil || ctx.Version != 1 {
-		t.Errorf("expected the older context version to be supported. err=%v", err)
-	}
 	if !ctx.HasSession() {
 		t.Error("expected a session")
 	}
@@ -90,7 +87,7 @@ func TestFromEnvironmentNotRunByC8y(t *testing.T) {
 }
 
 func TestFromEnvironmentNewerVersion(t *testing.T) {
-	_, err := FromEnvironment([]string{"C8Y_EXTENSION_CONTEXT_VERSION=3"})
+	_, err := FromEnvironment([]string{"C8Y_EXTENSION_CONTEXT_VERSION=2"})
 	if !errors.Is(err, ErrUnsupportedContextVersion) {
 		t.Fatalf("expected ErrUnsupportedContextVersion, got %v", err)
 	}

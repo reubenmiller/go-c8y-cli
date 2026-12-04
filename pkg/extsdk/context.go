@@ -10,7 +10,7 @@ import (
 )
 
 // ContextVersion is the newest runtime context version which this SDK supports
-const ContextVersion = 2
+const ContextVersion = 1
 
 // Environment variables set by c8y for extension commands
 const (
