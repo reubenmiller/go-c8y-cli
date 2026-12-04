@@ -90,6 +90,16 @@ func realtimeConnectError(err error) error {
 	}
 }
 
+// interruptedConnect maps the cancellation of the connect by Ctrl-C (the caller's
+// context is still alive) to the silent exit 130 of v2.59.0, which had no handler
+// before the connection was made, so the signal ended the process.
+func interruptedConnect(err error, ctx context.Context) error {
+	if errors.Is(err, context.Canceled) && ctx.Err() == nil {
+		return cmderrors.NewInterruptedError()
+	}
+	return err
+}
+
 func subscribeStream[T any](r *Runner, ctx context.Context, opts realtime.StreamOptions, subscribe func(context.Context) op.Result[*realtime.Stream[T]]) any {
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt)
@@ -127,11 +137,7 @@ func subscribeStream[T any](r *Runner, ctx context.Context, opts realtime.Stream
 	res := subscribe(streamCtx)
 	if res.Err != nil || res.Data == nil {
 		finish()
-		if errors.Is(res.Err, context.Canceled) && ctx.Err() == nil {
-			// Ctrl-C while connecting
-			res.Err = cmderrors.NewUserErrorWithExitCode(cmderrors.ExitCancel, "Interrupted")
-		}
-		res.Err = realtimeConnectError(res.Err)
+		res.Err = realtimeConnectError(interruptedConnect(res.Err, ctx))
 		return Subscribed(res, opts)
 	}
 	connected.Store(true)
