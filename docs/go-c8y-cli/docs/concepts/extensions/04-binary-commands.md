@@ -100,6 +100,8 @@ c8y passes the following environment variables to all extension commands (binari
 | `C8Y_BIN` | Path to the c8y executable which started the command. Use it to call other c8y commands |
 | `C8Y_SETTINGS_DEFAULTS_DRY` | `true` when dry run is active (`--dry`) |
 | `C8Y_SETTINGS_DEFAULTS_INSECURE` | `true` when TLS verification is turned off (`--insecure`) |
+| `C8Y_SETTINGS_DEFAULTS_WORKERS` | Number of workers (`--workers`), capped to the maximum workers. Only set when the user set it explicitly. See [Workers](#workers) |
+| `C8Y_SETTINGS_DEFAULTS_MAXWORKERS` | Maximum number of workers (`settings.defaults.maxWorkers`). Set together with `C8Y_SETTINGS_DEFAULTS_WORKERS` |
 | `C8Y_EXTENSION_NULL_INPUT` | `true` when the extension should not read stdin (`--nullInput` or `-n`). See [Detecting piped input](#detecting-piped-input) |
 | `C8Y_SETTINGS_MODE`, `C8Y_MODE` | Session mode, for example `dev` or `prod` (respects `--sessionMode`) |
 | `C8Y_EXTENSION_CONTEXT_VERSION` | Version of this list of variables (currently `1`) |
@@ -120,6 +122,21 @@ The password of the session is not passed to extensions. Use the token, the auth
 :::caution
 Extensions run with your session's credentials, the same as any command you run in your shell after `set-session`. Only install extensions that you trust.
 :::
+
+### Workers
+
+An extension which can do work in parallel, for example on several devices or tenants, can use the c8y `--workers` setting. c8y only sets `C8Y_SETTINGS_DEFAULTS_WORKERS` when the user set the workers explicitly: with `--workers` before the extension name, the `C8Y_SETTINGS_DEFAULTS_WORKERS` environment variable, or `settings.defaults.workers` in a settings file. It is not set when only the built-in default of 1 applies, so the extension can use its own default instead. The value is already capped to `settings.defaults.maxWorkers`.
+
+<CodeExample>
+
+```sh
+# Run the extension with 4 workers
+c8y --workers 4 myext sync
+```
+
+</CodeExample>
+
+Go extensions which use the extension SDK can read the values with `ctx.Workers()` and `ctx.MaxWorkers()`.
 
 ### Detecting piped input
 

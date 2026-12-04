@@ -47,6 +47,27 @@ func TestFromEnvironment(t *testing.T) {
 	if ctx, err := FromEnvironment(testEnv("C8Y_EXTENSION_NULL_INPUT=true")); err != nil || !ctx.NullInput() {
 		t.Errorf("expected null input. err=%v", err)
 	}
+	if _, ok := ctx.Workers(); ok {
+		t.Error("expected workers to be unset")
+	}
+	if _, ok := ctx.MaxWorkers(); ok {
+		t.Error("expected max workers to be unset")
+	}
+	if ctx, err := FromEnvironment(testEnv("C8Y_SETTINGS_DEFAULTS_WORKERS=4", "C8Y_SETTINGS_DEFAULTS_MAXWORKERS=50")); err != nil {
+		t.Error(err)
+	} else {
+		if workers, ok := ctx.Workers(); !ok || workers != 4 {
+			t.Errorf("unexpected workers: %d (ok=%v)", workers, ok)
+		}
+		if maxWorkers, ok := ctx.MaxWorkers(); !ok || maxWorkers != 50 {
+			t.Errorf("unexpected max workers: %d (ok=%v)", maxWorkers, ok)
+		}
+	}
+	if ctx, err := FromEnvironment(testEnv("C8Y_SETTINGS_DEFAULTS_WORKERS=abc")); err != nil {
+		t.Error(err)
+	} else if _, ok := ctx.Workers(); ok {
+		t.Error("expected an invalid workers value to be ignored")
+	}
 	if !ctx.HasSession() {
 		t.Error("expected a session")
 	}

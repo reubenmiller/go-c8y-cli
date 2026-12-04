@@ -105,6 +105,12 @@ func extensionEnv(f *cmdutil.Factory, ext extensions.Extension) []string {
 		if cfg.SkipSSLVerify() {
 			set[extensions.EnvSettingsInsecure] = "true"
 		}
+		// Only pass an explicit value, so the built-in default does not override the
+		// extension's own default
+		if cfg.WorkersIsSet() {
+			set[extensions.EnvSettingsWorkers] = strconv.Itoa(cfg.GetWorkers())
+			set[extensions.EnvSettingsMaxWorkers] = strconv.Itoa(cfg.GetMaxWorkers())
+		}
 		if cfg.DisableStdin() {
 			set[extensions.EnvNullInput] = "true"
 		}

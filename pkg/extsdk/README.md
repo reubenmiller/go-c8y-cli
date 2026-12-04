@@ -19,6 +19,7 @@ The module only depends on [go-c8y](https://github.com/reubenmiller/go-c8y) and 
 | `extsdk.Exec(ctx, args...)` | Runs a c8y command with the same c8y executable and session. |
 | `ctx.ExtensionFile(path)` | Returns the path of a file in the installed extension, for example a template. |
 | `ctx.DryRun()` | True when c8y runs in dry run mode (`--dry`). |
+| `ctx.Workers()` | Number of workers which the user set for c8y (`--workers`, an environment variable or a settings file), capped to the maximum workers. `ok` is false when the user did not set it, so the extension can use its own default. |
 | `extsdk.NewRootCommand(name)` | Creates a cobra root command that works with `binary.completion: cobra`. |
 | `extsdk.Execute(root)` | Runs the root command and sets the exit code. |
 
@@ -68,4 +69,4 @@ Builds without the tag, such as `go install` or a plain `go build`, use `default
 
 ### When c8y changes the runtime context
 
-This is the only case where an SDK release needs a code change. The runtime context version (`extsdk.ContextVersion`) must match the newest version that c8y sends (`C8Y_EXTENSION_CONTEXT_VERSION`). When c8y adds or changes environment variables, increase the version in both places and release the SDK together with the CLI.
+This is the only case where an SDK release needs a code change. The runtime context version (`extsdk.ContextVersion`) must match the newest version that c8y sends (`C8Y_EXTENSION_CONTEXT_VERSION`). When c8y changes or removes environment variables in a way which older extensions can't ignore, increase the version in both places and release the SDK together with the CLI. Optional new variables, such as `C8Y_SETTINGS_DEFAULTS_WORKERS`, keep the version, because an extension built with an older SDK refuses to run with a newer version.

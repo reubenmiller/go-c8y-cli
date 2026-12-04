@@ -67,6 +67,11 @@ func newTestLogin(t *testing.T, v *viper.Viper, exts ...extensions.Extension) *C
 	if v == nil {
 		v = viper.New()
 	}
+	// Don't run the user's pin entry command (C8Y_SETTINGS_PINENTRY) for missing secrets, as it
+	// can prompt for input. Tests which need a pin entry command set their own
+	if !v.IsSet(config.SettingsPinEntry) {
+		v.Set(config.SettingsPinEntry, "")
+	}
 	cfg := config.NewConfig(v)
 	ios, _, _, _ := iostreams.Test()
 	f := &cmdutil.Factory{
