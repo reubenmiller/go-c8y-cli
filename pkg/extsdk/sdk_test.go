@@ -18,7 +18,7 @@ import (
 
 func testEnv(extra ...string) []string {
 	return append([]string{
-		"C8Y_EXTENSION_CONTEXT_VERSION=1",
+		"C8Y_EXTENSION_CONTEXT_VERSION=2",
 		"C8Y_EXTENSION_NAME=hello",
 		"C8Y_EXTENSION_DIR=/data/c8y-hello",
 		"C8Y_BIN=/usr/bin/c8y",
@@ -47,6 +47,30 @@ func TestFromEnvironment(t *testing.T) {
 	if ctx, err := FromEnvironment(testEnv("C8Y_EXTENSION_NULL_INPUT=true")); err != nil || !ctx.NullInput() {
 		t.Errorf("expected null input. err=%v", err)
 	}
+	if _, ok := ctx.Workers(); ok {
+		t.Error("expected workers to be unset")
+	}
+	if _, ok := ctx.MaxWorkers(); ok {
+		t.Error("expected max workers to be unset")
+	}
+	if ctx, err := FromEnvironment(testEnv("C8Y_SETTINGS_DEFAULTS_WORKERS=4", "C8Y_SETTINGS_DEFAULTS_MAXWORKERS=50")); err != nil {
+		t.Error(err)
+	} else {
+		if workers, ok := ctx.Workers(); !ok || workers != 4 {
+			t.Errorf("unexpected workers: %d (ok=%v)", workers, ok)
+		}
+		if maxWorkers, ok := ctx.MaxWorkers(); !ok || maxWorkers != 50 {
+			t.Errorf("unexpected max workers: %d (ok=%v)", maxWorkers, ok)
+		}
+	}
+	if ctx, err := FromEnvironment(testEnv("C8Y_SETTINGS_DEFAULTS_WORKERS=abc")); err != nil {
+		t.Error(err)
+	} else if _, ok := ctx.Workers(); ok {
+		t.Error("expected an invalid workers value to be ignored")
+	}
+	if ctx, err := FromEnvironment(testEnv("C8Y_EXTENSION_CONTEXT_VERSION=1")); err != nil || ctx.Version != 1 {
+		t.Errorf("expected the older context version to be supported. err=%v", err)
+	}
 	if !ctx.HasSession() {
 		t.Error("expected a session")
 	}
@@ -66,7 +90,7 @@ func TestFromEnvironmentNotRunByC8y(t *testing.T) {
 }
 
 func TestFromEnvironmentNewerVersion(t *testing.T) {
-	_, err := FromEnvironment([]string{"C8Y_EXTENSION_CONTEXT_VERSION=2"})
+	_, err := FromEnvironment([]string{"C8Y_EXTENSION_CONTEXT_VERSION=3"})
 	if !errors.Is(err, ErrUnsupportedContextVersion) {
 		t.Fatalf("expected ErrUnsupportedContextVersion, got %v", err)
 	}

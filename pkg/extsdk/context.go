@@ -10,7 +10,7 @@ import (
 )
 
 // ContextVersion is the newest runtime context version which this SDK supports
-const ContextVersion = 1
+const ContextVersion = 2
 
 // Environment variables set by c8y for extension commands
 const (
@@ -27,6 +27,8 @@ const (
 	EnvSettingsMode         = "C8Y_SETTINGS_MODE"
 	EnvSettingsDryRun       = "C8Y_SETTINGS_DEFAULTS_DRY"
 	EnvSettingsInsecure     = "C8Y_SETTINGS_DEFAULTS_INSECURE"
+	EnvSettingsWorkers      = "C8Y_SETTINGS_DEFAULTS_WORKERS"
+	EnvSettingsMaxWorkers   = "C8Y_SETTINGS_DEFAULTS_MAXWORKERS"
 	EnvNullInput            = "C8Y_EXTENSION_NULL_INPUT"
 	EnvCertificate          = "C8Y_CERTIFICATE"
 	EnvCertificateKey       = "C8Y_CERTIFICATE_KEY"
@@ -72,9 +74,11 @@ type Context struct {
 	// Insecure is true if TLS certificates should not be verified
 	Insecure bool
 
-	dryRun    bool
-	nullInput bool
-	env       []string
+	dryRun     bool
+	nullInput  bool
+	workers    int
+	maxWorkers int
+	env        []string
 }
 
 // FromEnv reads the runtime context from the environment variables set by c8y
@@ -121,6 +125,8 @@ func FromEnvironment(environ []string) (*Context, error) {
 		Insecure:            parseBool(env[EnvSettingsInsecure]),
 		dryRun:              parseBool(env[EnvSettingsDryRun]),
 		nullInput:           parseBool(env[EnvNullInput]),
+		workers:             parsePositiveInt(env[EnvSettingsWorkers]),
+		maxWorkers:          parsePositiveInt(env[EnvSettingsMaxWorkers]),
 		env:                 append([]string{}, environ...),
 	}, nil
 }
@@ -128,6 +134,28 @@ func FromEnvironment(environ []string) (*Context, error) {
 func parseBool(v string) bool {
 	b, _ := strconv.ParseBool(strings.TrimSpace(v))
 	return b
+}
+
+// parsePositiveInt returns the value as an int, or 0 if it is not a positive number
+func parsePositiveInt(v string) int {
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil || n < 1 {
+		return 0
+	}
+	return n
+}
+
+// Workers returns the number of workers which the user set for c8y (--workers, an environment
+// variable or a settings file), already capped to MaxWorkers. ok is false when the user did not
+// set it, so the extension can use its own default
+func (c *Context) Workers() (workers int, ok bool) {
+	return c.workers, c.workers > 0
+}
+
+// MaxWorkers returns the maximum number of workers (settings.defaults.maxWorkers). c8y only
+// passes it together with Workers, so ok is false when Workers was not set
+func (c *Context) MaxWorkers() (maxWorkers int, ok bool) {
+	return c.maxWorkers, c.maxWorkers > 0
 }
 
 // DryRun returns true if c8y was run in dry run mode (--dry). Extensions should not

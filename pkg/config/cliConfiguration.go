@@ -432,6 +432,9 @@ func GetSettingsNameWithoutPrefix(name string) string {
 type Config struct {
 	viper *viper.Viper
 
+	// boundFlags are the flags bound to settings (see BindPFlag), by settings name
+	boundFlags map[string]*pflag.Flag
+
 	// Persistent settings (stored to file)
 	Persistent *viper.Viper
 
@@ -1206,6 +1209,25 @@ func (c *Config) SetAliases(v map[string]string) {
 // GetMaxWorkers maximum number of workers allowed. If the number of works is larger than this value then an error will be raised
 func (c *Config) GetMaxWorkers() int {
 	return c.viper.GetInt(SettingsMaxWorkers)
+}
+
+// WorkersIsSet returns true if the number of workers was set explicitly, i.e. by the --workers
+// flag, an environment variable or a settings file, and not only by the built-in default
+func (c *Config) WorkersIsSet() bool {
+	return c.isSetExplicitly(SettingsWorkers)
+}
+
+// isSetExplicitly returns true if the setting was set by its flag, its environment variable
+// or a settings file. Unlike viper's IsSet, the default value of the setting does not count
+func (c *Config) isSetExplicitly(name string) bool {
+	if flag, ok := c.boundFlags[name]; ok && flag.Changed {
+		return true
+	}
+	envName := strings.ToUpper(EnvSettingsPrefix + "_" + strings.ReplaceAll(name, ".", "_"))
+	if value := os.Getenv(envName); value != "" {
+		return true
+	}
+	return c.viper.InConfig(name)
 }
 
 // GetWorkers number of workers to use. If the total workers exceeds the maximum allowed workers then a warning will be logged and the maximum value will be used instead.
@@ -2223,6 +2245,10 @@ func (c *Config) BindPFlag(flags *pflag.FlagSet) error {
 			c.Logger.Warnf("Could not set flag. name=%s, err=%s", settingsName, err)
 			lastError = err
 		}
+		if c.boundFlags == nil {
+			c.boundFlags = map[string]*pflag.Flag{}
+		}
+		c.boundFlags[settingsName] = f
 	})
 	return lastError
 }

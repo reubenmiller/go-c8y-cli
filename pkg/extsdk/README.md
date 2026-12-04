@@ -19,6 +19,7 @@ The module only depends on [go-c8y](https://github.com/reubenmiller/go-c8y) and 
 | `extsdk.Exec(ctx, args...)` | Runs a c8y command with the same c8y executable and session. |
 | `ctx.ExtensionFile(path)` | Returns the path of a file in the installed extension, for example a template. |
 | `ctx.DryRun()` | True when c8y runs in dry run mode (`--dry`). |
+| `ctx.Workers()` | Number of workers which the user set for c8y (`--workers`, an environment variable or a settings file), capped to the maximum workers. `ok` is false when the user did not set it, so the extension can use its own default. |
 | `extsdk.NewRootCommand(name)` | Creates a cobra root command that works with `binary.completion: cobra`. |
 | `extsdk.Execute(root)` | Runs the root command and sets the exit code. |
 
