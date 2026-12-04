@@ -2,6 +2,7 @@ package cmdutil
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"regexp"
@@ -72,7 +73,7 @@ func maskWebsocketTokens(text string) string {
 func (h *websocketLogHandler) Enabled(context.Context, slog.Level) bool { return true }
 
 func (h *websocketLogHandler) Handle(_ context.Context, r slog.Record) error {
-	if (h.muted != nil && h.muted.Load()) || h.drop[r.Message] {
+	if (h.muted != nil && h.muted.Load()) || h.drop[r.Message] || isInterruptedDial(r) {
 		return nil
 	}
 	attrs := map[string]slog.Value{}
@@ -113,6 +114,23 @@ func (h *websocketLogHandler) Handle(_ context.Context, r slog.Record) error {
 		h.log.Debug(message)
 	}
 	return nil
+}
+
+// isInterruptedDial reports whether the record is the warning of a websocket dial
+// which Ctrl-C cancelled. v2.59.0 had no handler while it dialed (the signal
+// ended the process), so it printed nothing.
+func isInterruptedDial(r slog.Record) bool {
+	if r.Message != "Failed to establish connection" {
+		return false
+	}
+	interrupted := false
+	r.Attrs(func(a slog.Attr) bool {
+		if err, ok := a.Value.Resolve().Any().(error); ok && a.Key == "err" {
+			interrupted = errors.Is(err, context.Canceled)
+		}
+		return true
+	})
+	return interrupted
 }
 
 func (h *websocketLogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {

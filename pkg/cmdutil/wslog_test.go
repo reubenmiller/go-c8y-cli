@@ -1,7 +1,11 @@
 package cmdutil
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log/slog"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -62,6 +66,20 @@ func TestWebsocketLogHandlerListensBeforeSubscribingAndCanBeMuted(t *testing.T) 
 
 	out := logPrefix.ReplaceAllString(read(), "")
 	assert.Equal(t, "Listening to subscriptions: /alarms/1\nSubscribing to /alarms/1\nReceived message 3\n", out)
+}
+
+// a websocket dial which Ctrl-C cancelled is not logged (v2.59.0 was ended by the
+// signal), other dial errors are
+func TestWebsocketLogHandlerHidesTheInterruptedDial(t *testing.T) {
+	log, read := captureLog(t)
+	l := slog.New(NewWebsocketLogHandler(log, nil))
+
+	l.Warn("Failed to establish connection", "err", fmt.Errorf("websocket dial: %w", context.Canceled))
+	l.Warn("Failed to establish connection", "err", errors.New("connection refused"))
+
+	out := read()
+	assert.Equal(t, 1, strings.Count(out, "\n"), out)
+	assert.Contains(t, out, "WARN\tFailed to establish connection. connection refused\n")
 }
 
 // the credentials of the realtime handshake are hidden like the ones of the requests
