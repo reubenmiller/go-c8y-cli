@@ -1,6 +1,7 @@
 package c8ystream
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -45,5 +46,25 @@ func TestHTTPCommandError(t *testing.T) {
 	}
 	if _, ok := HTTPCommandError(errors.New("plain")); ok {
 		t.Error("a plain error is not an HTTP error")
+	}
+}
+
+func TestInterruptedConnect(t *testing.T) {
+	// Ctrl-C while connecting cancels the connect, the caller's context stays alive
+	err := interruptedConnect(context.Canceled, context.Background())
+	var ce cmderrors.CommandError
+	if !errors.As(err, &ce) || ce.ExitCode != 130 || !ce.IsSilent() {
+		t.Errorf("want the silent exit 130, got %#v", err)
+	}
+
+	// a cancelled caller is not an interrupt
+	done, cancel := context.WithCancel(context.Background())
+	cancel()
+	if got := interruptedConnect(context.Canceled, done); got != context.Canceled {
+		t.Errorf("want the error unchanged, got %v", got)
+	}
+	other := errors.New("other")
+	if got := interruptedConnect(other, context.Background()); got != other {
+		t.Errorf("want the error unchanged, got %v", got)
 	}
 }

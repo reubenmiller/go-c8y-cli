@@ -173,15 +173,15 @@ func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client 
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
 
-		// Ctrl-C stops the subscription (v2.59.0 exited without an error), also
-		// while it connects
+		// Ctrl-C stops the subscription (v2.59.0 exited without an error). While
+		// it connects, v2.59.0 had no handler yet: the signal ended it (exit code 130)
 		ctx, stopInterrupt := signal.NotifyContext(ctx, os.Interrupt)
 		defer stopInterrupt()
 
 		stream, err := subscribeStream(ctx, client, clientOpts, cmdutil.NewNotification2Connector(client, cfg.SkipSSLVerify()))
 		if err != nil {
 			if errors.Is(err, context.Canceled) {
-				err = cmderrors.NewUserErrorWithExitCode(cmderrors.ExitCancel, "Interrupted")
+				err = cmderrors.NewInterruptedError()
 			}
 			yield(jsondoc.Empty(), err)
 			return

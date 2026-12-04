@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# Ctrl-C of notification2 subscriptions subscribe, as on v2.59.0: while the websocket connects,
+# v2.59.0 had no handler, the signal ended the process (exit code 130, nothing printed); an
+# established subscription stops without an error.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  Ctrl-C while the websocket connects exits 130 and prints nothing:
+    command: |
+      portfile=$(mktemp)
+      python3 ./offline/notification2/handshake_hang_stub.py "$portfile" &
+      pid=$!
+      trap 'kill $pid 2>/dev/null; rm -f "$portfile"' EXIT
+      for _ in $(seq 1 50); do [ -s "$portfile" ] && break; sleep 0.1; done
+      C8Y_HOST="http://127.0.0.1:$(cat "$portfile")" python3 ./offline/realtime/sigint.py 1.5 c8y notification2 subscriptions subscribe --name sub --duration 60s --withError
+    exit-code: 0
+    stdout:
+      exactly: |
+        exit=130
+
+  Ctrl-C of an established subscription exits 0 and prints nothing:
+    command: |
+      c8y devices create --name notification2-interrupt-device --select id -o csv > /dev/null &&
+      c8y notification2 subscriptions create --name interrupt-subscription --context mo --apiFilter managedobjects --device notification2-interrupt-device > /dev/null &&
+      python3 ./offline/realtime/sigint.py 2 c8y notification2 subscriptions subscribe --name interrupt-subscription --duration 60s --withError
+    exit-code: 0
+    stdout:
+      exactly: |
+        exit=0

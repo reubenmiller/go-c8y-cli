@@ -63,6 +63,10 @@ const (
 	ExitInvalidAlias        ExitCode = 107
 	ExitDecryption          ExitCode = 108
 	ExitAssertionError      ExitCode = 112
+
+	// ExitInterrupted is the exit code of a process which was ended by Ctrl-C
+	// (128 + SIGINT), as a shell reports it.
+	ExitInterrupted ExitCode = 130
 )
 
 // CommandError is an error used to signal different error situations in command handling.
@@ -186,6 +190,13 @@ func NewSilentErrorWithExitCode(exitCode ExitCode, err error) CommandError {
 		Err:      err,
 		ExitCode: exitCode,
 	}
+}
+
+// NewInterruptedError is the error of a command which Ctrl-C ended before it did
+// its work (e.g. while a subscription connected). Like a process which the signal
+// killed, it prints nothing and exits with code 130.
+func NewInterruptedError() CommandError {
+	return NewSilentErrorWithExitCode(ExitInterrupted, nil)
 }
 
 func NewAssertionError(e *AssertionError) error {
