@@ -14,20 +14,30 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 )
+
+// StreamOptions are the options of a subscribe command: the options of the SDK
+// stream (--count and --actionTypes), given to SubscribeStream, and the
+// duration (--duration) which the runner keeps itself, to log its end.
+type StreamOptions struct {
+	stream.Options
+	// Duration ends the stream after this long. 0 is unlimited.
+	Duration time.Duration
+}
 
 // StreamOptions reads the common realtime flags of a subscribe command:
 // --duration (default unit seconds), --count and --actionTypes.
-func (r *Runner) StreamOptions() (realtime.StreamOptions, error) {
+func (r *Runner) StreamOptions() (StreamOptions, error) {
 	// a command which streams logs as v2.59.0 did: no jobs, no response details
 	r.Factory.SetStreaming()
-	opts := realtime.StreamOptions{}
+	opts := StreamOptions{}
 	if r.Cmd.Flags().Lookup("duration") != nil {
 		d, err := flags.GetDurationFlag(r.Cmd, "duration", true, time.Second)
 		if err != nil {
 			return opts, err
 		}
-		opts.Timeout = d
+		opts.Duration = d
 	}
 	if f := r.Cmd.Flags().Lookup("count"); f != nil {
 		if n, err := r.Cmd.Flags().GetInt64("count"); err == nil {
@@ -42,17 +52,8 @@ func (r *Runner) StreamOptions() (realtime.StreamOptions, error) {
 	return opts, nil
 }
 
-// Subscribed applies the stream options to a realtime subscription result, so
-// a subscribe command's Call can return it like any other SDK result.
-func Subscribed[T any](res op.Result[*realtime.Stream[T]], opts realtime.StreamOptions) op.Result[*realtime.Stream[T]] {
-	if res.Err == nil && res.Data != nil {
-		res.Data.WithOptions(opts)
-	}
-	return res
-}
-
-// Subscribe runs the subscribe call of a realtime command: it applies the stream
-// options (see Subscribed) and, as v2.59.0 did:
+// Subscribe runs the subscribe call of a realtime command: it passes the stream
+// options to the subscription and, as v2.59.0 did:
 //
 //   - Ctrl-C cancels the connection while it is made (the handshake of the
 //     websocket and of the realtime protocol), instead of waiting for it;
@@ -61,16 +62,16 @@ func Subscribed[T any](res op.Result[*realtime.Stream[T]], opts realtime.StreamO
 //     clean up of the connection is logged after it.
 //
 // A result which is not a stream (an error, a dry run) is returned as it is.
-func Subscribe[T, A any](r *Runner, ctx context.Context, opts realtime.StreamOptions, subscribe func(context.Context, A) op.Result[*realtime.Stream[T]], arg A) any {
-	return subscribeStream(r, ctx, opts, func(ctx context.Context) op.Result[*realtime.Stream[T]] {
-		return subscribe(ctx, arg)
+func Subscribe[T, A any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context, A, stream.Options) op.Result[*stream.Stream[T]], arg A) any {
+	return subscribeStream(r, ctx, opts, func(ctx context.Context) op.Result[*stream.Stream[T]] {
+		return subscribe(ctx, arg, opts.Options)
 	})
 }
 
 // SubscribePatterns is Subscribe for a subscription to channel patterns.
-func SubscribePatterns[T any](r *Runner, ctx context.Context, opts realtime.StreamOptions, subscribe func(context.Context, ...string) op.Result[*realtime.Stream[T]], patterns ...string) any {
-	return subscribeStream(r, ctx, opts, func(ctx context.Context) op.Result[*realtime.Stream[T]] {
-		return subscribe(ctx, patterns...)
+func SubscribePatterns[T any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context, []string, stream.Options) op.Result[*stream.Stream[T]], patterns ...string) any {
+	return subscribeStream(r, ctx, opts, func(ctx context.Context) op.Result[*stream.Stream[T]] {
+		return subscribe(ctx, patterns, opts.Options)
 	})
 }
 
@@ -100,7 +101,7 @@ func interruptedConnect(err error, ctx context.Context) error {
 	return err
 }
 
-func subscribeStream[T any](r *Runner, ctx context.Context, opts realtime.StreamOptions, subscribe func(context.Context) op.Result[*realtime.Stream[T]]) any {
+func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context) op.Result[*stream.Stream[T]]) any {
 	r.configureRealtime()
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt)
@@ -139,13 +140,11 @@ func subscribeStream[T any](r *Runner, ctx context.Context, opts realtime.Stream
 	if res.Err != nil || res.Data == nil {
 		finish()
 		res.Err = realtimeConnectError(interruptedConnect(res.Err, ctx))
-		return Subscribed(res, opts)
+		return res
 	}
 	connected.Store(true)
 	// the duration is applied here, to log it
-	duration := opts.Timeout
-	opts.Timeout = 0
-	res = Subscribed(res, opts)
+	duration := opts.Duration
 
 	return output.Seq(func(yield func(jsondoc.JSONDoc, error) bool) {
 		defer finish()
