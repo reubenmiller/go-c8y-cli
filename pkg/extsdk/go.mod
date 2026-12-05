@@ -3,7 +3,7 @@ module github.com/reubenmiller/go-c8y-cli/pkg/extsdk
 go 1.27.0
 
 require (
-	github.com/reubenmiller/go-c8y/v2 v2.0.0-20261205063003-ac8ed1d04948
+	github.com/reubenmiller/go-c8y/v2 v2.0.0-20261205080447-8821597535e7
 	github.com/spf13/cobra v1.10.2
 )
 
