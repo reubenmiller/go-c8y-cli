@@ -176,17 +176,7 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 		opts.Auth = authentication.AuthOptions{Tenant: opts.Auth.Tenant, AuthType: opts.Auth.AuthType}
 	}
 
-	// The SDK's realtime client logs every websocket frame at info level: show them only
-	// with --verbose/--debug.
-	level := slog.LevelWarn
-	if verbose {
-		level = slog.LevelDebug
-	}
-	var errOut io.Writer = io.Discard
-	if f.IOStreams != nil && f.IOStreams.ErrOut != nil {
-		errOut = f.IOStreams.ErrOut
-	}
-	logger := slog.New(slog.NewTextHandler(errOut, &slog.HandlerOptions{Level: level}))
+	logger := f.clientSlogLogger(cfg)
 	// The cache logs like the rest of the CLI ("Using cached response. file: ..., age: ..., ttl: ...")
 	cacheLogger := logger
 	if f.Logger != nil {
@@ -262,16 +252,44 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	return client, nil
+}
+
+// ConfigureRealtime gives the realtime client of client the connector and the
+// log format of v2.59.0. The SDK creates the realtime client on the first call
+// of Realtime(), so only the commands which subscribe call this, and every other
+// command starts no realtime client.
+func (f *Factory) ConfigureRealtime(client *apiv2.Client) error {
+	cfg, err := f.Config()
+	if err != nil {
+		return err
+	}
 	client.Realtime().SetConnector(NewRealtimeConnector(client, cfg.IgnoreProxy()))
 	// The websocket frames are logged in the format of v2.59.0 (see websocketLogHandler)
-	realtimeLogger := logger.With("component", "realtime")
+	realtimeLogger := f.clientSlogLogger(cfg).With("component", "realtime")
 	if f.Logger != nil {
 		if logg, logErr := f.Logger(); logErr == nil && logg != nil {
 			realtimeLogger = slog.New(f.NewRealtimeLogHandler(logg))
 		}
 	}
 	client.Realtime().SetLogger(realtimeLogger)
-	return client, nil
+	return nil
+}
+
+// clientSlogLogger is the logger of the SDK client when the CLI log is not
+// available: it writes to stderr, at debug level with --verbose/--debug and
+// warnings otherwise. The SDK's realtime client logs every websocket frame at
+// info level: they are only shown with --verbose/--debug.
+func (f *Factory) clientSlogLogger(cfg *config.Config) *slog.Logger {
+	level := slog.LevelWarn
+	if cfg.Verbose() || cfg.Debug() {
+		level = slog.LevelDebug
+	}
+	var errOut io.Writer = io.Discard
+	if f.IOStreams != nil && f.IOStreams.ErrOut != nil {
+		errOut = f.IOStreams.ErrOut
+	}
+	return slog.New(slog.NewTextHandler(errOut, &slog.HandlerOptions{Level: level}))
 }
 
 // decompressTransport gunzips gzip-encoded response bodies (removing the
