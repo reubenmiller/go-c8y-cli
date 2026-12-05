@@ -59,7 +59,7 @@ v3 had not yet taken these v2.59.0 changes. They were merged into v3 (go-c8y-cli
 
 ### 1. Idempotent delete (missing id is not an error)
 
-- **Today**: deleting an id that does not exist exits 4 (one item) or 104 (several items), on `v2.59.0` and on v3. Scripts silence it with `--silentStatusCodes 404` and `--silentExit`. The go-c8y v2 SDK treats a 404 on delete, unassign and unsubscribe as success (`IgnoreNotFound`); the CLI turns it back into an error with `api.WithNotFoundAsError` so v3 keeps the v2 exit codes.
+- **Today**: deleting an id that does not exist exits 4 (one item) or 104 (several items), on `v2.59.0` and on v3. Scripts silence it with `--silentStatusCodes 404` and `--silentExit`. The go-c8y v2 SDK returns the 404 on delete, unassign and unsubscribe as an error (rule R10), so v3 keeps the v2 exit codes without a switch; a caller opts in with `.IgnoreNotFound()`.
 - **Proposed**: "make sure it is gone" semantics. A missing id is success, as in the SDK, Terraform and most declarative tools. Cleanup scripts need no extra flags.
 - **Breaks**: scripts that check exit 4/104 after a delete, or use the 404 as a signal that the object was already removed.
 - **Ways to ship**: an opt-in setting (for example `settings.defaults.idempotentDelete` or a `--ignoreNotFound` flag), then a later default flip with `--failOnNotFound` as the opt-out. `--silentStatusCodes 404` keeps working either way.
@@ -67,7 +67,7 @@ v3 had not yet taken these v2.59.0 changes. They were merged into v3 (go-c8y-cli
 
 ### 2. Idempotent create and subscribe (409 conflict is not an error)
 
-- **Today**: creating something that already exists (external id, child assignment, application subscription, notification2 subscription) fails with exit 9, on `v2.59.0` and on v3 (CLI#809, `tests/manual/common/errors/conflict_not_ignored.yaml`). The SDK treats these as success (`IgnoreConflict`, status Duplicate); the CLI turns it back into an error with `api.WithConflictAsError`.
+- **Today**: creating something that already exists (external id, child assignment, application subscription, notification2 subscription) fails with exit 9, on `v2.59.0` and on v3 (CLI#809, `tests/manual/common/errors/conflict_not_ignored.yaml`). The SDK returns the 409 as an error too (rule R10); a caller opts in with `.IgnoreConflict()` (status Duplicate). `c8y microservices serviceusers create` does so for the tenant subscription, as `v2.59.0` did.
 - **Proposed**: a 409 on these "ensure" operations is success, with the existing object in the output.
 - **Breaks**: scripts that use the 409 to detect "already exists".
 - **Ways to ship**: same options as topic 1, ideally one shared setting for both (for example `--idempotent`).
@@ -331,9 +331,9 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 
 ### Go SDK behavior (go-c8y v2, relative to the go-c8y v1 client that `v2.59.0` uses and to earlier v2 pre-releases)
 
-- Deletes, unassigns and unsubscribes ignore a 404 by default (`api.WithNotFoundAsError` opts out) (#234). The CLI opts out, so the CLI keeps exit 4.
+- Deletes, unassigns and unsubscribes returned a success for a 404 by default, and `api.WithNotFoundAsError` opted out (#234). Since go-c8y round 4 (PR 3a) a response which is not 2xx is always an error and the callers opt in with `.IgnoreNotFound()` or `.IgnoreConflict()`; the two switches are gone. The CLI keeps exit 4 and 9 without them.
 - Tokens are fetched lazily; `SetAuth` replaces credentials; `AuthType` applies per request; RSA client certificates use the HTTPS exchange by default (#233).
-- A pure dry run returns status Skipped; `IsSuccess()` is true for no-content and skipped results (#235).
+- A pure dry run returns status Skipped (since round 4 this is what `WithDryRun` alone does: mock responses need `WithMockResponses`); `IsSuccess()` is true for no-content and skipped results (#235).
 - Websocket subscriptions do not connect under dry run (#230). The CLI connector overrides this (topic 4a).
 - Paging stops with a "pagination made no progress" error instead of hanging (#232).
 - `agents.ListOptions.Query` is sent as `q` (#235).
@@ -341,8 +341,7 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 - `remoteaccess_configurations.Detect` returns the sentinel errors `ErrPassthroughNotFound` and `ErrNoPassthrough` (#244). The messages are unchanged.
 - Typed lookup errors (#249): `core.ErrNameNotFound`, `*core.NameNotFoundError` (`Resource`, `Name`; still a 404), `core.NameNotFound(err)`, `*core.LookupError` (wraps every error while a reference is resolved; `api.IsLookupError`) and `remoteaccess_configurations.ErrConfigurationNotFound` / `*ConfigurationNotFoundError` (matches `core.ErrNameNotFound` but is not a 404, following `ErrPassthroughNotFound`; making it a 404 would be more consistent). `ResolveID` of agents, device and smart groups, device profiles, configurations, user roles and trusted certificates now returns a 404 `NameNotFoundError` for an unknown name (before: a plain error). The name lookups of applications, microservices, UI plugins and the plugin catalog no longer hide a failed list request as "not found with name". `UIApplicationPlugins.Update` with an id does one GET by id. Messages are unchanged.
 - `RetryOptions.Exponential` and additive identity headers (a custom `User-Agent` or `X-Application` is kept) are new (#245). `PaginationOptions.SinglePage` sends the plain request (#243); its doc says the request is "unchanged", but `PageSize` still goes through `OptimalPageSize` (with `PageSize` 0 it becomes `MaxItems` or 2000, and the CLI relies on this to send `pageSize=20`).
-- `api.WithNotFoundAsError` and `api.WithConflictAsError` only change the SDK's own `IgnoreNotFound`/`IgnoreConflict` calls. A caller's explicit `.IgnoreStatusCodes(404)` still clears the error, which is intended (the caller asked for it) but worth documenting next to the options.
-- `Microservices.Delete` with a name that does not resolve returns Skipped ("not found") even with `api.WithNotFoundAsError`, because the not-found comes from the name lookup, not from a 404 on the delete. The CLI resolves the name itself to keep exit 4 (CLI#811). Making the SDK honor the option here is a fix for callers who set it, and a change for callers who rely on Skipped. With the typed `core.ErrNameNotFound` this no longer needs a text match.
+- `Microservices.Delete` and the other deletes with a name that does not resolve returned Skipped ("not found") even with `api.WithNotFoundAsError`. They return the lookup error now (go-c8y round 4, PR 3a), so a missing name is an error like a missing id; `.IgnoreNotFound()` accepts it. The CLI still resolves the name of `microservices delete` itself (CLI#811) so that the item error keeps its v2.59.0 text.
 - `Registration.Register` on an existing external id used to fail against the fake server ("already exists"). With a new password it now succeeds and updates the credentials, like the platform (the response lists the id in `credentialUpdatedList`); with the same password the row still fails ("Error during password validation."). Callers that relied on the error must check `credentialUpdatedList` instead. The CLI test `tests/manual/deviceregistration/register_bulk.yaml` covers this.
 - The fake server's 404 error type changed from `<resource>/notFound` to the platform style `<resource>/Not Found` for managed objects, alarms, events, measurements and operations. Code that matches the old type string breaks.
 - Round 1 of the SDK cleanups (go-c8y#251, #252, #253; see topics 9 to 11) removed the deprecated aliases and `SendRequest`, made the constructors return errors, made `BaseURL`, `Auth` and `UserAgent` accessors, and made ids strings. The CLI output is unchanged (the offline suites pass without changed expectations).

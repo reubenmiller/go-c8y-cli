@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
 )
 
@@ -124,10 +125,14 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 				// Subscribe the tenants (in a dry run too, to show the requests)
 				for _, tenant := range n.tenants {
 					log.Infof("Subscribing to application in tenant %s", tenant)
-					// An existing subscription (409) is not an error
-					if sub := client.Applications.Subscribe(ctx, tenant, app.Data.Self()); sub.Err != nil {
+					// An existing subscription (409) is not an error, as in v2.59.0
+					sub := client.Applications.Subscribe(ctx, tenant, app.Data.Self()).IgnoreConflict()
+					if sub.Err != nil {
 						yield(jsondoc.Empty(), fmt.Errorf("Failed to subscribe to application. %w", sub.Err))
 						return
+					}
+					if sub.Status == op.StatusDuplicate {
+						log.Info("microservice is already enabled")
 					}
 				}
 

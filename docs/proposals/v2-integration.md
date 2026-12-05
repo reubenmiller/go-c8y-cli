@@ -208,7 +208,7 @@ Notes:
   `N × pageSize`, default → one page (`pageSize`) to match v1.
 - **Cross-cutting request options** travel via context: `apiv2.WithDryRun`,
   `c8ystream.WithProcessingMode` (reads `--processingMode`).
-- **Dry run** disables the v2 mock responses (`WithMockResponses(ctx, false)`)
+- **Dry run** is `WithDryRun(ctx, true)`: the v2 SDK sends nothing and mocks nothing
   so it only reports the calls that would be made, like v1. The pinned v2
   version then sends the real request (transport bug, fixed upstream in the
   dry-run middleware: dry run without mocks must return an empty 204, never

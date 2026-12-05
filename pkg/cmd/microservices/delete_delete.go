@@ -87,8 +87,9 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		// Resolve a name here so a missing name is a "not found" error (exit code 4) as it
-		// always was. Microservices.Delete skips a missing name (even with WithNotFoundAsError)
+		// Resolve a name here so a missing name is a "not found" error (exit code 4) of the
+		// item, as it always was. Microservices.Delete returns a not-found error for a
+		// missing name too (it no longer skips it), but then no item error is built.
 		id, err := client.Microservices.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("id")), nil)
 		if err != nil {
 			return nil, err
