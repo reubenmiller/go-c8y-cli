@@ -44,7 +44,7 @@ func notification2Completion(clientFunc ClientFunc, format func(item jsonmodels.
 					if typeFilter := item.SubscriptionFilterTypeFilter(); typeFilter != "" {
 						description += " type=" + typeFilter
 					}
-					if apis := item.SubscriptionFilterApis(); len(apis) > 0 {
+					if apis := item.SubscriptionFilterAPIs(); len(apis) > 0 {
 						description += " apis=" + strings.Join(apis, ",")
 					}
 					if fragments := item.FragmentsToCopy(); len(fragments) > 0 {
