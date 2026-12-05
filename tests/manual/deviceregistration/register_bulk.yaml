@@ -27,7 +27,7 @@ tests:
     command: |
       id="ca_$(c8y template execute --template "_.Char(10)")"
       c8y deviceregistration register-ca --id "$id" --one-time-password "LookHowSecretThisIs1337" --name "My device" --select authType,password,name,id
-      c8y devices delete --id "$id" --silentStatusCodes 404 >/dev/null
+      c8y identity get --name "$id" --select managedObject.id -o csv | c8y devices delete --silentStatusCodes 404 >/dev/null
     exit-code: 0
     stdout:
       json:
