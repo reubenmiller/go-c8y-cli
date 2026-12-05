@@ -65,6 +65,9 @@ type Runner struct {
 	Config         *config.Config
 	InputIterators *flags.RequestInputIterators
 
+	client         *apiv2.Client // the client built by Client, for the realtime commands
+	realtimeConfig sync.Once     // see configureRealtime
+
 	cursor       *iterator.InputCursor
 	driver       iterator.Iterator // pipe or primary-flag iterator; nil = run once
 	primaryName  string            // flag the driver resolves (e.g. "id"); "" for a plain pipe
@@ -417,7 +420,19 @@ func (r *Runner) Client() (*apiv2.Client, error) {
 	r.installOutputFileCapture(client)
 	r.installViewCapture(client)
 	r.installSilentSuccessMessage(client)
+	r.client = client
 	return client, nil
+}
+
+// configureRealtime gives the realtime client of the command's client the
+// connector and the log format of the CLI. The SDK creates the realtime client
+// on first use, so only the commands which subscribe create it.
+func (r *Runner) configureRealtime() {
+	r.realtimeConfig.Do(func() {
+		if r.client != nil {
+			_ = r.Factory.ConfigureRealtime(r.client)
+		}
+	})
 }
 
 // Run drains the input one item at a time, calls build to assemble each

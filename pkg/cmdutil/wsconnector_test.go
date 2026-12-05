@@ -45,7 +45,6 @@ func newWrappedClient(t *testing.T, server *httptest.Server) *apiv2.Client {
 		BaseURL:            server.URL,
 		Auth:               authentication.AuthOptions{Tenant: "t1", Username: "u", Password: "p"},
 		InsecureSkipVerify: true,
-		SkipTenantLookup:   true,
 		Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
 			return base.RoundTrip(req)
 		}),
@@ -173,9 +172,8 @@ func newBasicClient(t *testing.T) *apiv2.Client {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	t.Cleanup(server.Close)
 	return testclient.Must(apiv2.ClientOptions{
-		BaseURL:          server.URL,
-		Auth:             authentication.AuthOptions{Tenant: "t1", Username: "u", Password: "p"},
-		SkipTenantLookup: true,
+		BaseURL: server.URL,
+		Auth:    authentication.AuthOptions{Tenant: "t1", Username: "u", Password: "p"},
 	})
 }
 

@@ -212,7 +212,6 @@ func NewLoginHandlerV2(
 	h.auth = opts.Auth
 	h.authType = opts.Auth.GetAuthTypes()[0]
 
-	opts.SkipTenantLookup = true
 	if opts.Agent == "" {
 		// v2.59.0 sent "go-client" as the User-Agent
 		opts.Agent = "go-client"
