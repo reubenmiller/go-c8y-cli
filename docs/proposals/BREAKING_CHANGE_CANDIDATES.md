@@ -300,6 +300,13 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **Proposed**: use `withTotalElements` for the count (cheaper, clearer).
 - **Breaks**: nothing visible, only the request shape.
 
+### 25. `devices list` without a filter and an order
+
+- **Today**: `devices list --orderBy ""` with no filter sends no `q` (as `v2.59.0`, also with `--includeAll`), so the platform returns every managed object, not only devices. v3 keeps this by listing the managed objects for that case, because go-c8y `Devices.List` now sends `q=$filter=(has(c8y_IsDevice))` for an empty query (go-c8y#276).
+- **Proposed**: let the SDK send its device query, so the command lists devices only.
+- **Breaks**: scripts that use `devices list --orderBy ""` to read every managed object (unlikely; `inventory list` does that).
+- **Ways to ship**: 3.
+
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.

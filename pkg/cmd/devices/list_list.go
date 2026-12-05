@@ -17,6 +17,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/spf13/cobra"
@@ -195,7 +196,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 
 		// The _id keyset cursor is now applied inside the SDK's ListAll (driven by
 		// the strategy below); the command only builds the filter and order.
-		opt := devices.ListOptions{Query: listQuery(q.Build(), paginationStrategy)}
+		opt := devices.ListOptions{Query: q.Build()}
 		opt.SkipChildrenNames = in.Bool("skipChildrenNames")
 		opt.WithChildren = in.Bool("withChildren")
 		opt.WithChildrenCount = in.Bool("withChildrenCount")
@@ -203,6 +204,16 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt.WithParents = in.Bool("withParents")
 		opt.WithLatestValues = in.Bool("withLatestValues")
 		opt.PaginationOptions = paging
+		if sendsNoDeviceQuery(opt.Query, paginationStrategy) {
+			// v2.59.0 sent no q at all here; Devices.ListAll would send its own
+			// device query for an empty Query, so list the managed objects
+			// without one, page by page as v2.59.0 did
+			all := managedobjects.ListOptions{GetOptions: opt.GetOptions, PaginationOptions: opt.PaginationOptions}
+			all.Strategy = pagination.StrategyOffset
+			return func(ctx context.Context) any {
+				return client.ManagedObjects.ListAll(ctx, all)
+			}, nil
+		}
 		// Shared --raw / default (and transparent dry-run) routing from a
 		// single paginating method, identical across all list commands.
 		return func(ctx context.Context) any {
@@ -211,21 +222,12 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	})
 }
 
-// emptyListQuery is the device query v2.59.0 sent when there was no filter and
-// no order (--orderBy ""): the empty filter.
-const emptyListQuery = "$filter="
-
-// listQuery returns the device query of the request. The query is never
-// empty: the SDK would replace an empty one with its own device query
-// ($filter=(has(c8y_IsDevice))), which is not the request v2.59.0 sent. The
-// _id keyset is the exception: its first request is the cursor query, which
-// the SDK builds from an empty one (a filter would also make the SDK refuse
-// the keyset).
-func listQuery(built string, strategy pagination.StrategyKind) string {
-	if built == "" && strategy != pagination.StrategyIDKeyset {
-		return emptyListQuery
-	}
-	return built
+// sendsNoDeviceQuery reports whether the request has no device query (q): no
+// filter and no order (--orderBy ""), as v2.59.0 sent it. The _id keyset is
+// the exception: its requests carry the cursor query, which the SDK builds
+// from the empty one.
+func sendsNoDeviceQuery(query string, strategy pagination.StrategyKind) bool {
+	return query == "" && strategy != pagination.StrategyIDKeyset
 }
 
 // applyQueryTemplate formats a raw query value with the --queryTemplate (a
