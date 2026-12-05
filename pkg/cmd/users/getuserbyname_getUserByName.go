@@ -87,12 +87,10 @@ func (n *GetUserByNameCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		opt := users.GetByUsernameOptions{
-			Tenant:   tenant,
-			Username: in.String("name"),
-		}
+		opt := users.GetByUsernameOptions{Tenant: tenant}
+		username := in.String("name")
 		return func(ctx context.Context) any {
-			return client.Users.GetByUsername(ctx, opt)
+			return client.Users.GetByUsername(ctx, username, opt)
 		}, nil
 	})
 }

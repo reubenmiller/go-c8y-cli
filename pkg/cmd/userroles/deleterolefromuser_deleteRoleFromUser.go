@@ -11,6 +11,7 @@ import (
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdparser"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
@@ -95,13 +96,11 @@ func (n *DeleteRoleFromUserCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		opt := roleusers.UnassignRoleOptions{
-			Tenant: tenant,
-			UserID: in.FirstString("user"),
-			RoleID: client.UserRoles.RoleID(in.String("role")),
-		}
+		opt := roleusers.UnassignRoleOptions{Tenant: tenant}
+		user := in.FirstString("user")
+		roleID := cmdparser.RoleID(in.String("role"))
 		return func(ctx context.Context) any {
-			return client.UserRoles.Users.UnassignRole(ctx, opt)
+			return client.UserRoles.Users.UnassignRole(ctx, user, roleID, opt)
 		}, nil
 	})
 }

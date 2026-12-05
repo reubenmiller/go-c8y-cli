@@ -105,7 +105,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		for _, id := range in.StringSlice("ids") {
 			if id != "" {
-				opt.Ids = append(opt.Ids, id)
+				opt.IDs = append(opt.IDs, id)
 			}
 		}
 		// childDeviceId is a device reference: resolve a name to its id.

@@ -623,8 +623,8 @@ func (h *LoginHandlerV2) verify() (LoginState, error) {
 		if currentUser.Err != nil {
 			h.Logger.Warnf("Could not get username. %s", c8ystream.SDKErrorText(currentUser.Err))
 		} else {
-			h.Logger.Infof("Found current username. %s", currentUser.Data.UserName())
-			h.auth.Username = currentUser.Data.UserName()
+			h.Logger.Infof("Found current username. %s", currentUser.Data.Username())
+			h.auth.Username = currentUser.Data.Username()
 			h.syncAuth()
 		}
 	}

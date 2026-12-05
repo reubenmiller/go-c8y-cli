@@ -90,12 +90,10 @@ func (n *GetByNameCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		opt := usergroups.GetByNameOptions{
-			Tenant:    tenant,
-			GroupName: in.String("name"),
-		}
+		opt := usergroups.GetByNameOptions{Tenant: tenant}
+		name := in.String("name")
 		return func(ctx context.Context) any {
-			return client.UserGroups.GetByName(ctx, opt)
+			return client.UserGroups.GetByName(ctx, name, opt)
 		}, nil
 	})
 }

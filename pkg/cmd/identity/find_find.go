@@ -83,7 +83,7 @@ func (n *FindCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		opts := identity.SearchOptions{
-			ExternalIds: []identity.IdentityOptions{
+			ExternalIDs: []identity.IdentityOptions{
 				{
 					Type:       in.String("type"),
 					ExternalID: in.String("name"),

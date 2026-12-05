@@ -20,7 +20,7 @@ func PasswordURLSafe(total int) string {
 	}
 	res, _ := password.NewRandomPassword(
 		password.WithLengthConstraints(8, 32),
-		password.WithUrlCompatibleSymbols(2),
+		password.WithURLCompatibleSymbols(2),
 		password.WithLength(total),
 	)
 	return res

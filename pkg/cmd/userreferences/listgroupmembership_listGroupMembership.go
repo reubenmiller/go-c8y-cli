@@ -106,13 +106,10 @@ func (n *ListGroupMembershipCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := groupusers.ListOptions{
-			Tenant:  tenant,
-			GroupID: groupID,
-		}
+		opt := groupusers.ListOptions{Tenant: tenant}
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.UserGroups.Users.ListAll(ctx, opt)
+			return client.UserGroups.Users.ListAll(ctx, groupID, opt)
 		}, nil
 	})
 }

@@ -33,7 +33,7 @@ func WithUser(flagName string, clientFunc ClientFunc) Option {
 			pattern := "*" + toComplete + "*"
 			for _, item := range items {
 				firstName, lastName := item.FirstName(), item.LastName()
-				if toComplete == "" || MatchString(pattern, item.UserName()) || MatchString(pattern, firstName) || MatchString(pattern, lastName) {
+				if toComplete == "" || MatchString(pattern, item.Username()) || MatchString(pattern, firstName) || MatchString(pattern, lastName) {
 					details := []string{}
 					if email := item.Email(); email != "" {
 						details = append(details, "email: "+email)
