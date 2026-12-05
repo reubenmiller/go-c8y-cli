@@ -70,7 +70,10 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		return func(ctx context.Context) any {
-			return client.TrustedCertificates.CertificateAuthority.Delete(ctx, certificateauthority.DeleteOptions{})
+			// A tenant without a certificate authority has nothing to delete,
+			// which is not an error (v2.59.0 exited 0). The SDK reports it as
+			// the not-found error of the lookup (rule R10).
+			return client.TrustedCertificates.CertificateAuthority.Delete(ctx, certificateauthority.DeleteOptions{}).IgnoreNotFound()
 		}, nil
 	})
 }

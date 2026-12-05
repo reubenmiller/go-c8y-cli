@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+#
+# Deletes the certificate authority of the tenant (not part of the live suite)
+# and creates it again. A tenant without a certificate authority has nothing
+# to delete, which is not an error (v2.59.0 exits 0 too).
+tests:
+  It deletes the certificate authority, then a delete without one exits 0:
+    command: |
+      c8y devicemanagement certificate-authority delete --force &&
+        c8y devicemanagement certificate-authority delete --force &&
+        c8y devicemanagement certificate-authority delete --force --dry --dryFormat json &&
+        c8y devicemanagement certificate-authority create --select tenantCertificateAuthority -o csv
+    exit-code: 0
+    stdout:
+      exactly: "true"
+    stderr:
+      not-contains:
+        - ERROR
