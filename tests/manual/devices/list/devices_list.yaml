@@ -16,6 +16,19 @@ tests:
       exactly: |
         q=$filter=type eq 'type1' $orderby=name
 
+  It never sends an empty device query (no filter and no order sends the empty filter of v2.59.0):
+    command: |
+      c8y devices list --orderBy "" --dry |
+        c8y util show --select method,pathEncoded,query --compact=false
+    exit-code: 0
+    stdout:
+      exactly: |
+        {
+          "method": "GET",
+          "pathEncoded": "/inventory/managedObjects?q=%24filter%3D",
+          "query": "q=$filter="
+        }
+
   It finds devices by name:
     command: |
       c8y devices list --name "*My Custom Device*" --pageSize 5 --dry |

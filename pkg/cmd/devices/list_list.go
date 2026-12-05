@@ -195,7 +195,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 
 		// The _id keyset cursor is now applied inside the SDK's ListAll (driven by
 		// the strategy below); the command only builds the filter and order.
-		opt := devices.ListOptions{Query: q.Build()}
+		opt := devices.ListOptions{Query: listQuery(q.Build(), paginationStrategy)}
 		opt.SkipChildrenNames = in.Bool("skipChildrenNames")
 		opt.WithChildren = in.Bool("withChildren")
 		opt.WithChildrenCount = in.Bool("withChildrenCount")
@@ -209,6 +209,23 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			return client.Devices.ListAll(ctx, opt)
 		}, nil
 	})
+}
+
+// emptyListQuery is the device query v2.59.0 sent when there was no filter and
+// no order (--orderBy ""): the empty filter.
+const emptyListQuery = "$filter="
+
+// listQuery returns the device query of the request. The query is never
+// empty: the SDK would replace an empty one with its own device query
+// ($filter=(has(c8y_IsDevice))), which is not the request v2.59.0 sent. The
+// _id keyset is the exception: its first request is the cursor query, which
+// the SDK builds from an empty one (a filter would also make the SDK refuse
+// the keyset).
+func listQuery(built string, strategy pagination.StrategyKind) string {
+	if built == "" && strategy != pagination.StrategyIDKeyset {
+		return emptyListQuery
+	}
+	return built
 }
 
 // applyQueryTemplate formats a raw query value with the --queryTemplate (a
