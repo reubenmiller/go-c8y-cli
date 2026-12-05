@@ -21,10 +21,10 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
-	apirealtime "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	realtime "github.com/reubenmiller/go-c8y/v2/pkg/c8y/notification2"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
 	"github.com/spf13/cobra"
 )
@@ -165,7 +165,7 @@ func (n *SubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 // message is acknowledged after it was handled. The subscription is closed
 // when the duration passed, the context was cancelled, or the consumer stopped
 // reading.
-func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client *apiv2.Client, clientOpts notification2.ClientOptions, streamOpts apirealtime.StreamOptions) output.Seq {
+func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client *apiv2.Client, clientOpts notification2.ClientOptions, streamOpts c8ystream.StreamOptions) output.Seq {
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
 		// The duration starts when the subscription is connected, as in v2.59.0:
 		// the websocket handshake is not cut short by it, a server which does not
@@ -188,8 +188,8 @@ func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client 
 		}
 		defer stream.Close()
 
-		if streamOpts.Timeout > 0 {
-			timer := time.AfterFunc(streamOpts.Timeout, cancel)
+		if streamOpts.Duration > 0 {
+			timer := time.AfterFunc(streamOpts.Duration, cancel)
 			defer timer.Stop()
 		}
 
@@ -301,7 +301,7 @@ func subscribeStream(ctx context.Context, client *apiv2.Client, opts notificatio
 			opts.Logger.Warn("Failed to unsubscribe", "err", err)
 		}
 		_ = nc.Close()
-	}), nil
+	}, stream.Options{}), nil
 }
 
 // matchesAction reports whether the action matches the action types (every
