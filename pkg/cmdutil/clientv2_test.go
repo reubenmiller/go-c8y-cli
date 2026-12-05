@@ -131,7 +131,7 @@ func TestClientOptionsV2RequestSettings(t *testing.T) {
 	})
 	opts, err := f.ClientOptionsV2(false)
 	require.NoError(t, err)
-	assert.Equal(t, "go-client", opts.Agent)
+	assert.Equal(t, "go-client", opts.UserAgent)
 	require.NotNil(t, opts.Retry)
 	assert.Equal(t, 0, opts.Retry.Count, "no retries unless --retries is given")
 	assert.False(t, opts.Transport.(*http.Transport).DisableCompression)

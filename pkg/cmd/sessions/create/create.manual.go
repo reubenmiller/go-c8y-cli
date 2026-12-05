@@ -215,7 +215,7 @@ func (n *CmdCreate) promptArgs(cmd *cobra.Command, args []string) error {
 		localClient, err := apiv2.NewClient(apiv2.ClientOptions{
 			BaseURL:            n.host,
 			InsecureSkipVerify: true,
-			Agent:              "go-client",
+			UserAgent:          "go-client",
 		})
 		if err != nil {
 			return err

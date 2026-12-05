@@ -126,7 +126,7 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 		Transport:          newBaseTransport(cfg),
 		Timeout:            cfg.RequestTimeout(),
 		// v2.59.0 sent "go-client" as the X-Application and the User-Agent
-		Agent: "go-client",
+		UserAgent: "go-client",
 		// v2.59.0 sent every request once, unless --retries was given
 		// and waited WaitMin, 2*WaitMin, 4*WaitMin, ... between the retries
 		Retry: &apiv2.RetryOptions{
@@ -134,6 +134,11 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 			WaitMin:     cfg.HTTPRetryWaitMin(),
 			WaitMax:     cfg.HTTPRetryWaitMax(),
 			Exponential: true,
+			// v2.59.0 retried every method (POST included) through
+			// go-retryablehttp when settings.defaults.retries > 0, so the SDK
+			// default (POST and PATCH only on 429 and 503 with Retry-After)
+			// would be a change
+			RetryNonIdempotent: true,
 		},
 	}, session, nil
 }

@@ -85,7 +85,7 @@ func (c *Context) Client() (*api.Client, error) {
 		Transport: httpClient.Transport,
 		Timeout:   httpClient.Timeout,
 		// v2.59.0 sent "go-client" as the User-Agent
-		Agent: "go-client",
+		UserAgent: "go-client",
 	})
 }
 
