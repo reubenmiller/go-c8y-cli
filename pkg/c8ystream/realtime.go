@@ -101,6 +101,7 @@ func interruptedConnect(err error, ctx context.Context) error {
 }
 
 func subscribeStream[T any](r *Runner, ctx context.Context, opts realtime.StreamOptions, subscribe func(context.Context) op.Result[*realtime.Stream[T]]) any {
+	r.configureRealtime()
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt)
 

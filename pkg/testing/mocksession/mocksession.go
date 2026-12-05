@@ -87,7 +87,6 @@ func CreateSessionWithOAuth2Internal() (*c8ysession.CumulocitySession, error) {
 	client, err := apiv2.NewClient(apiv2.ClientOptions{
 		BaseURL:            getHost(),
 		InsecureSkipVerify: true,
-		SkipTenantLookup:   true,
 	})
 	if err != nil {
 		return nil, err
