@@ -452,11 +452,10 @@ func (r *Runner) run(newProducer func() Producer) error {
 
 	ctx := r.Cmd.Context()
 	if cfg.ShouldUseDryRun(r.Cmd.CommandPath()) {
-		// Report the calls that would be made without the library's mocked
-		// responses (which are aimed at tests). The handler renders each
-		// prepared request to stdout in the --dryFormat format.
+		// Report the calls that would be made: the library's dry run sends
+		// nothing and returns no data. The handler renders each prepared
+		// request to stdout in the --dryFormat format.
 		ctx = apiv2.WithDryRun(ctx, true)
-		ctx = apiv2.WithMockResponses(ctx, false)
 		handler, err := r.dryRunHandler()
 		if err != nil {
 			return err
@@ -675,9 +674,9 @@ func (r *Runner) producer(build Build) Producer {
 			// several requests (upload then update, ...) is confirmed once.
 			// Deleting an id that does not exist is reported as a 404 error
 			// (exit code 4) and creating or assigning one that exists as a 409
-			// error, as go-c8y-cli always did. The SDK would skip both.
+			// error, as go-c8y-cli always did: the SDK returns both as errors.
 			// Resolver lookups use runCtx and keep their own behavior.
-			callCtx := apiv2.WithConflictAsError(apiv2.WithNotFoundAsError(apiv2.WithApprovalScope(ctx, true), true), true)
+			callCtx := apiv2.WithApprovalScope(ctx, true)
 			if r.getPageSize > 0 {
 				callCtx = apiv2.WithRequestHook(callCtx, defaultPageSizeHook(r.getPageSize))
 			}
