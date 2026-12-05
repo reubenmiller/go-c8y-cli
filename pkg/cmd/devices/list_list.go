@@ -17,6 +17,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/spf13/cobra"
@@ -203,12 +204,30 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt.WithParents = in.Bool("withParents")
 		opt.WithLatestValues = in.Bool("withLatestValues")
 		opt.PaginationOptions = paging
+		if sendsNoDeviceQuery(opt.Query, paginationStrategy) {
+			// v2.59.0 sent no q at all here; Devices.ListAll would send its own
+			// device query for an empty Query, so list the managed objects
+			// without one, page by page as v2.59.0 did
+			all := managedobjects.ListOptions{GetOptions: opt.GetOptions, PaginationOptions: opt.PaginationOptions}
+			all.Strategy = pagination.StrategyOffset
+			return func(ctx context.Context) any {
+				return client.ManagedObjects.ListAll(ctx, all)
+			}, nil
+		}
 		// Shared --raw / default (and transparent dry-run) routing from a
 		// single paginating method, identical across all list commands.
 		return func(ctx context.Context) any {
 			return client.Devices.ListAll(ctx, opt)
 		}, nil
 	})
+}
+
+// sendsNoDeviceQuery reports whether the request has no device query (q): no
+// filter and no order (--orderBy ""), as v2.59.0 sent it. The _id keyset is
+// the exception: its requests carry the cursor query, which the SDK builds
+// from the empty one.
+func sendsNoDeviceQuery(query string, strategy pagination.StrategyKind) bool {
+	return query == "" && strategy != pagination.StrategyIDKeyset
 }
 
 // applyQueryTemplate formats a raw query value with the --queryTemplate (a
