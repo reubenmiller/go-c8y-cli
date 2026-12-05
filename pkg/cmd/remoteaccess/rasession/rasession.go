@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	racfg "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/remoteaccess_configurations"
+	racfg "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/remoteaccess"
 )

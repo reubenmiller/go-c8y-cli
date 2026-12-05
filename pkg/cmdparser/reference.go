@@ -308,7 +308,7 @@ func resolveCertificate(ctx context.Context, r *references, _ *cobra.Command, va
 // matches.
 func resolveUser(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
 	if !strings.Contains(value, "*") {
-		return r.client.Users.UserID(value), nil
+		return UserID(value), nil
 	}
 	user, found, err := c8ystream.FirstUserMatch(ctx, r.client, value)
 	if err != nil || !found {
@@ -321,7 +321,7 @@ func resolveUser(ctx context.Context, r *references, _ *cobra.Command, value str
 // looked up like in resolveUser.
 func resolveUserSelf(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
 	if !strings.Contains(value, "*") {
-		return r.client.Users.UserSelfLink(r.tenant, r.client.Users.UserID(value)), nil
+		return UserSelfLink(r.client.BaseURL().String(), r.tenant, UserID(value)), nil
 	}
 	user, found, err := c8ystream.FirstUserMatch(ctx, r.client, value)
 	if err != nil || !found {
@@ -330,7 +330,7 @@ func resolveUserSelf(ctx context.Context, r *references, _ *cobra.Command, value
 	if self := user.Self(); self != "" {
 		return self, nil
 	}
-	return r.client.Users.UserSelfLink(r.tenant, user.ID()), nil
+	return UserSelfLink(r.client.BaseURL().String(), r.tenant, user.ID()), nil
 }
 
 // resolveHostedApplication resolves the name of a hosted application (an id
@@ -352,7 +352,7 @@ func resolveRoleSelf(ctx context.Context, r *references, _ *cobra.Command, value
 	if err != nil {
 		return "", err
 	}
-	return r.client.UserRoles.RoleSelfLink(id), nil
+	return RoleSelfLink(r.client.BaseURL().String(), id), nil
 }
 
 // resolveRemoteAccessConfiguration resolves a remote access configuration of

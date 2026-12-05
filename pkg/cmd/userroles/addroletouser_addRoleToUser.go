@@ -2,7 +2,7 @@
 // collection or pass --role), and each role is assigned to the user via
 // UserRoles.Users.AssignRole. The assignment body is { role: { self } }; the
 // role's self link is taken from a piped role's self/id or built from the role
-// name via UserRoles.RoleSelfLink. The user id is the username (passed through).
+// name (cmdparser.RoleSelfLink); the SDK writes it over the body. The user id is the username (passed through).
 
 package userroles
 
@@ -13,13 +13,13 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdparser"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	roleusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
 	"github.com/spf13/cobra"
-	"github.com/tidwall/sjson"
 )
 
 // AddRoleToUserCmd command
@@ -122,19 +122,15 @@ func (n *AddRoleToUserCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		// Carry the role's self link on the reference body. A piped role supplies
-		// its self/id; a role name is turned into its canonical self link.
-		if roleRef := in.String("role"); roleRef != "" {
-			if body, err = sjson.SetBytes(body, "role.self", client.UserRoles.RoleSelfLink(roleRef)); err != nil {
-				return nil, err
-			}
-		}
+		// its self/id; a role name is turned into its canonical self link. The
+		// SDK sends a self link unchanged and writes it over the body.
+		roleSelf := cmdparser.RoleSelfLink(client.BaseURL().String(), in.String("role"))
 		opt := roleusers.AssignRoleOptions{
 			Tenant: tenant,
-			UserID: user,
 			Body:   body,
 		}
 		return func(ctx context.Context) any {
-			return client.UserRoles.Users.AssignRole(apiv2.WithTenant(ctx, tenant), opt)
+			return client.UserRoles.Users.AssignRole(apiv2.WithTenant(ctx, tenant), user, roleSelf, opt)
 		}, nil
 	})
 }

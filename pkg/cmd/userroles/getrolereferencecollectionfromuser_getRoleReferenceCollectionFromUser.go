@@ -96,13 +96,11 @@ func (n *GetRoleReferenceCollectionFromUserCmd) RunE(cmd *cobra.Command, args []
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		opt := roleusers.ListOptions{
-			Tenant: tenant,
-			UserID: in.String("user"),
-		}
+		opt := roleusers.ListOptions{Tenant: tenant}
+		user := in.String("user")
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.UserRoles.Users.ListAll(ctx, opt)
+			return client.UserRoles.Users.ListAll(ctx, user, opt)
 		}, nil
 	})
 }

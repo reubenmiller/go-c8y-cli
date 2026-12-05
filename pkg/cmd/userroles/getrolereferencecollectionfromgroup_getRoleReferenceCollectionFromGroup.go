@@ -102,13 +102,10 @@ func (n *GetRoleReferenceCollectionFromGroupCmd) RunE(cmd *cobra.Command, args [
 		if err != nil {
 			return nil, err
 		}
-		opt := roleusergroups.ListOptions{
-			Tenant:  tenant,
-			GroupID: groupID,
-		}
+		opt := roleusergroups.ListOptions{Tenant: tenant}
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.UserRoles.Groups.ListAll(ctx, opt)
+			return client.UserRoles.Groups.ListAll(ctx, groupID, opt)
 		}, nil
 	})
 }

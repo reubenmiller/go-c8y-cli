@@ -14,7 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -91,7 +91,7 @@ func (n *GetSeriesCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt := measurements.ListSeriesOptions{
 			DateFrom:        in.TimeValue("dateFrom"),
 			DateTo:          in.TimeValue("dateTo"),
-			AggregationType: model.MeasurementAggregationType(in.String("aggregationType")),
+			AggregationType: types.MeasurementAggregationType(in.String("aggregationType")),
 		}
 		for _, s := range in.StringSlice("series") {
 			if s != "" {

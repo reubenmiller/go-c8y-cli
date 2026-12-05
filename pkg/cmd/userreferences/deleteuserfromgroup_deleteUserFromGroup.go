@@ -12,6 +12,7 @@ import (
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdparser"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
@@ -109,13 +110,10 @@ func (n *DeleteUserFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := groupusers.UnassignUserOptions{
-			Tenant:  tenant,
-			GroupID: groupID,
-			UserID:  client.Users.UserID(userName),
-		}
+		opt := groupusers.UnassignUserOptions{Tenant: tenant}
+		userID := cmdparser.UserID(userName)
 		return func(ctx context.Context) any {
-			return client.UserGroups.Users.UnassignUser(ctx, opt)
+			return client.UserGroups.Users.UnassignUser(ctx, groupID, userID, opt)
 		}, nil
 	})
 }

@@ -121,7 +121,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		opt := managedobjects.ListOptions{
-			Ids:             listNonEmpty(in.StringSlice("ids")),
+			IDs:             listNonEmpty(in.StringSlice("ids")),
 			Type:            in.String("type"),
 			FragmentType:    in.String("fragmentType"),
 			Owner:           in.String("owner"),

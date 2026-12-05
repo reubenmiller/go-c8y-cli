@@ -7,7 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/matcher"
-	racfg "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/remoteaccess_configurations"
+	racfg "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
 	"github.com/spf13/cobra"
 )
 
@@ -66,7 +66,8 @@ func findRemoteAccessConfigurations(flagConfiguration string, flagDevice string,
 			// but it is more correct to get the list of connections from the service
 			configs, err := client.RemoteAccess.Configurations.List(
 				context.Background(),
-				racfg.ListOptions{ManagedObjectID: deviceID},
+				deviceID,
+				racfg.ListOptions{},
 			).Collect()
 			if err != nil {
 				values := []string{fmt.Sprintf("error. %s", err)}

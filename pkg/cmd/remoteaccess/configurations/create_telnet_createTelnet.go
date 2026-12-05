@@ -14,7 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	racfg "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/remoteaccess_configurations"
+	racfg "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
 	"github.com/spf13/cobra"
 )
 
@@ -121,10 +121,7 @@ func (n *CreateTelnetCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.RemoteAccess.Configurations.Create(ctx, racfg.CreateOptions{
-				ManagedObjectID: deviceID,
-				Body:            body,
-			})
+			return client.RemoteAccess.Configurations.Create(ctx, deviceID, racfg.CreateOptions{Body: body})
 		}, nil
 	})
 }

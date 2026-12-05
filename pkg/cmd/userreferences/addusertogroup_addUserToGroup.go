@@ -2,7 +2,8 @@
 // collection or pass --user), and each user is added to the user group via
 // UserGroups.Users.AssignUser. The membership body is { user: { self } }; the
 // user's self link is taken from a piped user's self/id or built from the user
-// name via Users.UserSelfLink. A group name reference is resolved to its id via
+// name (cmdparser.UserSelfLink); the SDK writes it over the body. A group name
+// reference is resolved to its id via
 // the groupByName endpoint (under ResolveContext so it works under --dry).
 
 package userreferences
@@ -13,13 +14,13 @@ import (
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdparser"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	groupusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users"
 	"github.com/spf13/cobra"
-	"github.com/tidwall/sjson"
 )
 
 // AddUserToGroupCmd command
@@ -129,24 +130,20 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		// Carry the user's self link on the reference body. A piped user supplies
-		// its self/id; a user name is turned into its canonical self link.
+		// its self/id; a user name is turned into its canonical self link. The
+		// SDK sends a self link unchanged and writes it over the body.
 		// as v2.59.0 a user name with a wildcard resolves to the first user which matches
 		userRef, err := c8ystream.UserWithWildcards(in.ResolveContext(), client, in.String("user"))
 		if err != nil {
 			return nil, err
 		}
-		if userRef != "" {
-			if body, err = sjson.SetBytes(body, "user.self", client.Users.UserSelfLink(tenant, userRef)); err != nil {
-				return nil, err
-			}
-		}
+		userSelf := cmdparser.UserSelfLink(client.BaseURL().String(), tenant, userRef)
 		opt := groupusers.AssignUserOptions{
-			Tenant:  tenant,
-			GroupID: groupID,
-			Body:    body,
+			Tenant: tenant,
+			Body:   body,
 		}
 		return func(ctx context.Context) any {
-			return client.UserGroups.Users.AssignUser(ctx, opt)
+			return client.UserGroups.Users.AssignUser(ctx, groupID, userSelf, opt)
 		}, nil
 	})
 }

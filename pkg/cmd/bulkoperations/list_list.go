@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -98,7 +99,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		for _, status := range in.StringSlice("status") {
 			if status != "" {
-				opt.GeneralStatus = append(opt.GeneralStatus, status)
+				opt.GeneralStatus = append(opt.GeneralStatus, types.BulkOperationGeneralStatus(status))
 			}
 		}
 		opt.PaginationOptions = paging
