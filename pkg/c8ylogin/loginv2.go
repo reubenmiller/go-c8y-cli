@@ -212,9 +212,9 @@ func NewLoginHandlerV2(
 	h.auth = opts.Auth
 	h.authType = opts.Auth.GetAuthTypes()[0]
 
-	if opts.Agent == "" {
+	if opts.UserAgent == "" {
 		// v2.59.0 sent "go-client" as the User-Agent
-		opts.Agent = "go-client"
+		opts.UserAgent = "go-client"
 	}
 	if opts.Timeout == 0 {
 		opts.Timeout = time.Duration(Timeout) * time.Millisecond
