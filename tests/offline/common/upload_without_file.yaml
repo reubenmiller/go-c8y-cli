@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# An upload command without --file is a usage error (exit code 101) which stops
+# before the SDK is called: the host below does not answer, so a request would
+# end with a server error (exit code 99) instead. The SDK fails an upload without
+# a source on its own (core.ErrNoUploadSource), but the CLI never gets that far.
+# v2.59.0 had no such check (it sent the request without the file, or panicked
+# for the updates); the difference is listed in
+# docs/proposals/BREAKING_CHANGE_CANDIDATES.md (Part 2, exit codes and errors).
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+
+tests:
+  It stops binaries create without --file before a request:
+    command: |
+      C8Y_HOST=http://127.0.0.1:1 c8y binaries create
+    exit-code: 101
+    stdout:
+      exactly: ""
+    stderr:
+      contains:
+        - "--file is required"
+      not-contains:
+        - serverError
+
+  It stops binaries update without --file before a request:
+    command: |
+      C8Y_HOST=http://127.0.0.1:1 c8y binaries update --id 1
+    exit-code: 101
+    stdout:
+      exactly: ""
+    stderr:
+      contains:
+        - "--file is required"
+      not-contains:
+        - serverError
+
+  It stops events createbinary without --file before a request:
+    command: |
+      C8Y_HOST=http://127.0.0.1:1 c8y events createBinary --id 1
+    exit-code: 101
+    stdout:
+      exactly: ""
+    stderr:
+      contains:
+        - "--file is required"
+      not-contains:
+        - serverError
+
+  It stops events updatebinary without --file before a request:
+    command: |
+      C8Y_HOST=http://127.0.0.1:1 c8y events updateBinary --id 1
+    exit-code: 101
+    stdout:
+      exactly: ""
+    stderr:
+      contains:
+        - "--file is required"
+      not-contains:
+        - serverError
+
+  It stops applications createbinary without --file before a request:
+    command: |
+      C8Y_HOST=http://127.0.0.1:1 c8y applications createBinary --id 1
+    exit-code: 101
+    stdout:
+      exactly: ""
+    stderr:
+      contains:
+        - "--file is required"
+      not-contains:
+        - serverError
+
+  It stops microservices createbinary without --file before a request:
+    command: |
+      C8Y_HOST=http://127.0.0.1:1 c8y microservices createBinary --id 1
+    exit-code: 101
+    stdout:
+      exactly: ""
+    stderr:
+      contains:
+        - "--file is required"
+      not-contains:
+        - serverError
+
+  It stops applications versions create without --file before a request:
+    command: |
+      C8Y_HOST=http://127.0.0.1:1 c8y applications versions create --application 1 --version 1.0.0
+    exit-code: 101
+    stdout:
+      exactly: ""
+    stderr:
+      contains:
+        - "--file is required"
+      not-contains:
+        - serverError
+
