@@ -152,7 +152,7 @@ func parents(res op.Result[jsonmodels.ManagedObject], path string) func(yield fu
 			yield(jsondoc.Empty(), res.Err)
 			return
 		}
-		if res.Request != nil || res.IsDeferred() {
+		if res.Request != nil || op.IsDeferred(res) {
 			return
 		}
 		value := res.Data.GetJSONDoc().Get(path)
