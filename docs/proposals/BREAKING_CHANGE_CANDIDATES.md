@@ -319,6 +319,7 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 | `operations wait --id 1,2` with several failing ids | exit 100, only the last error | exit 104, one error per id and `jobs completed with 2 errors` | CLI#828 |
 | `--withError` with a failing request | prints the error document twice | prints it once | CLI#828 |
 | `ui applications plugins list --application <unknown name>` | exit 0, no output (exit 100 for an unknown numeric id) | exit 4 `referenceByName` (the name is looked up among hosted applications, owner first, as `v2.59.0`); a server error for an unknown numeric id | CLI#836, CLI#842 |
+| A running `subscribe` command whose server rejects the handshake after a reconnect (`realtime.ErrHandshakeFailed`) or advises not to reconnect (`realtime.ErrServerNoReconnect`) | not reproduced on `v2.59.0`, whose go-c8y v1 realtime client has no such end of a stream | exit 100 (commandError, text of the SDK error, for example `realtime: handshake failed (check the tenant, username and password)`); before round 5 the error ended the command with exit 101 | go-c8y-cli round 5 (decision Q2, answer a), `tests/offline/realtime/handshake_errors.yaml` |
 
 ### Behavior
 
