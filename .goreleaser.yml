@@ -18,6 +18,10 @@ builds:
       main: ./cmd/c8y/main.go
       flags:
         - -trimpath
+        # no DWARF: the ldflags below strip it anyway (-s -w), so do not spend compile time on it.
+        # Only releases pass this; go build, go test and debuggers keep DWARF. Panics print file and
+        # line from pclntab, not DWARF.
+        - -gcflags=all=-dwarf=false
       ldflags:
         - -s -w -X github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd.buildVersion={{.Version}} -X github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd.buildBranch={{.Branch}} -X github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/extension.extSDKVersion={{ envOrDefault "C8Y_EXTSDK_VERSION" "" }}
       hooks:

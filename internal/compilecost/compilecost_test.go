@@ -1,0 +1,59 @@
+// Package compilecost guards the compile cost of the command packages.
+//
+// Every command package names *api.Client through the factory, and the Go
+// compiler compiles every method of every generic type reachable from it
+// again in the package that uses it (see pkg/c8y/internal/compilecost in
+// go-c8y). The SDK has a test for that, but it cannot see CLI code which names
+// more SDK generics, or a CLI pin which skips the SDK test. This test counts
+// the functions of one representative command package and fails when the count
+// is over the budget.
+package compilecost
+
+import (
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+// budget is the most functions pkg/cmd/alarms may contain: the count measured
+// when it was set plus 5%. Raise it only for a deliberate change and say why in
+// the pull request, in a line below.
+//
+// History: 3,098 functions with Go 1.27.0 and go-c8y round 5 PR 5a (thin generic
+// methods); budget 3,253 (the count plus 5%). Before PR 5a the package had
+// 4,168 functions.
+const budget = 3253
+
+// package under test: names *api.Client through the factory like every
+// command package.
+const pkg = "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/alarms"
+
+func TestCommandPackageFunctionBudget(t *testing.T) {
+	if testing.Short() {
+		t.Skip("compiles a command package and the SDK")
+	}
+	out, err := exec.Command("go", "list", "-export", "-f", "{{.Export}}", pkg).Output()
+	if err != nil {
+		t.Fatalf("go list: %v", err)
+	}
+	export := strings.TrimSpace(string(out))
+	nm, err := exec.Command("go", "tool", "nm", export).Output()
+	if err != nil {
+		t.Fatalf("go tool nm: %v", err)
+	}
+	count := 0
+	for line := range strings.Lines(string(nm)) {
+		fields := strings.Fields(line)
+		if len(fields) >= 3 && (fields[1] == "T" || fields[1] == "t") {
+			count++
+		}
+	}
+	t.Logf("functions compiled into %s: %d (budget %d)", pkg, count, budget)
+	if count > budget {
+		t.Errorf("%s now compiles %d functions, over the budget of %d.\n"+
+			"A command package pays for every method of every SDK generic type it can reach "+
+			"(op.Result, pagination.Iterator, stream.Stream): see pkg/c8y/op/doc.go in go-c8y and "+
+			"its TestCompiledFunctionBudget. Check the go-c8y pin and what the package newly names, "+
+			"or raise the budget if the addition is deliberate.", pkg, count, budget)
+	}
+}
