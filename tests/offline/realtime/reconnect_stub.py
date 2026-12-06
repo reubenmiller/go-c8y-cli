@@ -1,9 +1,10 @@
 """A realtime (Bayeux over websocket) server which accepts the first connection, drops
 it once the client subscribed, and answers the handshake of every later connection with
 successful=false (what a wrong tenant or password does), so that a running stream ends
-with the handshake error of a reconnect.
+with the handshake error of a reconnect. With the mode "first" it rejects the handshake
+of the first connection too.
 
-usage: reconnect_stub.py <portfile>
+usage: reconnect_stub.py <portfile> [reconnect|first]
 """
 import base64
 import hashlib
@@ -14,6 +15,7 @@ import sys
 import threading
 
 portfile = sys.argv[1]
+reject_first = len(sys.argv) > 2 and sys.argv[2] == "first"
 server = socket.socket()
 server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 server.bind(("127.0.0.1", 0))
@@ -64,7 +66,7 @@ def handle(conn):
     global connections
     with lock:
         connections += 1
-        first = connections == 1
+        first = connections == 1 and not reject_first
     try:
         data = b""
         while b"\r\n\r\n" not in data:
