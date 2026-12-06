@@ -78,8 +78,21 @@ func SubscribePatterns[T any](r *Runner, ctx context.Context, opts StreamOptions
 // realtimeConnectError gives the error of a realtime websocket which could not
 // be opened (connection refused, a rejected upgrade, ...) the text and the exit
 // code of v2.59.0: a command error "could not create realtime client. <error>"
-// with exit code 100. Any other error is returned as it is.
+// with exit code 100. The two errors which stop the realtime client for good, a
+// handshake the server rejects (realtime.ErrHandshakeFailed, on the first
+// connection or after a reconnect) and the advice of the server not to
+// reconnect (realtime.ErrServerNoReconnect), become a command error with their
+// own text and the same exit code 100 (a deliberate difference to v2.59.0, see
+// docs/proposals/BREAKING_CHANGE_CANDIDATES.md).
+// Any other error is returned as it is.
 func realtimeConnectError(err error) error {
+	if errors.Is(err, realtime.ErrHandshakeFailed) || errors.Is(err, realtime.ErrServerNoReconnect) {
+		return cmderrors.CommandError{
+			Message:   err.Error(),
+			ErrorType: cmderrors.ErrTypeCommand,
+			ExitCode:  cmderrors.ExitError,
+		}
+	}
 	var connErr *realtime.ConnectError
 	if !errors.As(err, &connErr) || connErr.Err == nil {
 		return err
@@ -161,6 +174,9 @@ func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, 
 			if err == nil && opts.MaxMessages > 0 && count+1 >= opts.MaxMessages {
 				// the stream ends with this message: nothing of the clean up is logged
 				r.Factory.MuteWebsocketLog()
+			}
+			if err != nil {
+				err = realtimeConnectError(err)
 			}
 			if !yield(doc, err) {
 				return
