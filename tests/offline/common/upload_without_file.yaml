@@ -3,6 +3,9 @@
 # before the SDK is called: the host below does not answer, so a request would
 # end with a server error (exit code 99) instead. The SDK fails an upload without
 # a source on its own (core.ErrNoUploadSource), but the CLI never gets that far.
+# v2.59.0 had no such check (it sent the request without the file, or panicked
+# for the updates); the difference is listed in
+# docs/proposals/BREAKING_CHANGE_CANDIDATES.md (Part 2, exit codes and errors).
 config:
   env:
     C8Y_SETTINGS_DEFAULTS_CACHE: false

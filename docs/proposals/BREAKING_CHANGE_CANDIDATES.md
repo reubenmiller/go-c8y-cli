@@ -319,6 +319,7 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 | `operations wait --id 1,2` with several failing ids | exit 100, only the last error | exit 104, one error per id and `jobs completed with 2 errors` | CLI#828 |
 | `--withError` with a failing request | prints the error document twice | prints it once | CLI#828 |
 | `ui applications plugins list --application <unknown name>` | exit 0, no output (exit 100 for an unknown numeric id) | exit 4 `referenceByName` (the name is looked up among hosted applications, owner first, as `v2.59.0`); a server error for an unknown numeric id | CLI#836, CLI#842 |
+| An upload without `--file`: `binaries create`, `binaries update`, `events createBinary`, `events updateBinary`, `applications createBinary`, `microservices createBinary`, `applications versions create` | no usage error: the create commands send the request without the file (a JSON `{}` POST; `applications versions create` a multipart POST without a file part) and exit with the server's answer (99 when the host is unreachable); `binaries update` and `events updateBinary` panic (exit 2) | exit 101, `commandError: --file is required`, no request | CLI#882 (`tests/offline/common/upload_without_file.yaml`) |
 
 ### Behavior
 
