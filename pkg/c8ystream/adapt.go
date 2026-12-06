@@ -249,7 +249,7 @@ func (r *Runner) binary(res op.Result[core.BinaryResponse], item string) output.
 			yield(jsondoc.Empty(), res.Err)
 			return
 		}
-		if res.Request != nil || res.IsDeferred() {
+		if res.Request != nil || op.IsDeferred(res) {
 			return
 		}
 		resp := res.Data

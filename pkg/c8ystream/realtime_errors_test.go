@@ -3,6 +3,7 @@ package c8ystream
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
@@ -32,6 +33,22 @@ func TestRealtimeConnectError(t *testing.T) {
 	}
 	if got := realtimeConnectError(nil); got != nil {
 		t.Errorf("nil stays nil, got %v", got)
+	}
+}
+
+// A stream which ends because the server rejects the handshake after a reconnect, or
+// advises not to reconnect, exits 100 like a connect error (Q2 of round 5).
+func TestRealtimeConnectError_EndOfRunningStream(t *testing.T) {
+	for _, cause := range []error{realtime.ErrHandshakeFailed, realtime.ErrServerNoReconnect} {
+		wrapped := fmt.Errorf("stream: %w", cause)
+		err := realtimeConnectError(wrapped)
+		var ce cmderrors.CommandError
+		if !errors.As(err, &ce) {
+			t.Fatalf("%v: want a CommandError, got %T", cause, err)
+		}
+		if ce.Message != wrapped.Error() || ce.ExitCode != cmderrors.ExitError || ce.ErrorType != cmderrors.ErrTypeCommand {
+			t.Errorf("%v: unexpected error: %+v", cause, ce)
+		}
 	}
 }
 

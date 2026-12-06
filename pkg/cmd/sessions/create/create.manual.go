@@ -25,6 +25,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/prompt"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/loginoptions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -228,7 +229,7 @@ func (n *CmdCreate) promptArgs(cmd *cobra.Command, args []string) error {
 		loginOptionsForUsers := make([]string, 0)
 		loginOptionsForUsers = append(loginOptionsForUsers, "auto\tUse tenant default")
 		hasOAuth2 := false
-		for option := range loginOptions.Seq() {
+		for option := range op.Seq(loginOptions) {
 			loginOptionsForUsers = append(loginOptionsForUsers, option.Type())
 			if strings.EqualFold(option.Type(), logintype.OAuth2) {
 				hasOAuth2 = true
