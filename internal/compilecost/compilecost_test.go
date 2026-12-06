@@ -10,7 +10,10 @@
 package compilecost
 
 import (
+	"io/fs"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -32,6 +35,7 @@ func TestCommandPackageFunctionBudget(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles a command package and the SDK")
 	}
+	statModule(t)
 	out, err := exec.Command("go", "list", "-export", "-f", "{{.Export}}", pkg).Output()
 	if err != nil {
 		t.Fatalf("go list: %v", err)
@@ -55,5 +59,37 @@ func TestCommandPackageFunctionBudget(t *testing.T) {
 			"(op.Result, pagination.Iterator, stream.Stream): see pkg/c8y/op/doc.go in go-c8y and "+
 			"its TestCompiledFunctionBudget. Check the go-c8y pin and what the package newly names, "+
 			"or raise the budget if the addition is deliberate.", pkg, count, budget)
+	}
+}
+
+// statModule stats every Go file, go.mod and go.sum of the module. go test
+// caches a result as long as the test binary and the files the test process
+// opens or stats are unchanged, and it does not see what the go commands run
+// by the test read. The test binary depends on neither the command packages
+// nor the go-c8y pin, so without this a cached pass would hide a change, also
+// in CI, which restores the build cache.
+func statModule(t *testing.T) {
+	t.Helper()
+	gomod, err := exec.Command("go", "env", "GOMOD").Output()
+	if err != nil {
+		t.Fatalf("go env GOMOD: %v", err)
+	}
+	root := filepath.Dir(strings.TrimSpace(string(gomod)))
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case d.IsDir() && path != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "node_modules"):
+			return filepath.SkipDir
+		case d.IsDir():
+			return nil
+		case strings.HasSuffix(path, ".go"), d.Name() == "go.mod", d.Name() == "go.sum":
+			_, err = os.Stat(path)
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("stat the module files: %v", err)
 	}
 }
