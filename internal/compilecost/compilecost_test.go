@@ -24,8 +24,9 @@ import (
 //
 // History: 3,098 functions with Go 1.27.0 and go-c8y round 5 PR 5a (thin generic
 // methods); budget 3,253 (the count plus 5%). Before PR 5a the package had
-// 4,168 functions.
-const budget = 3253
+// 4,168 functions. 2,309 functions after go-c8y round 5 PR 5b (six methods of
+// op.Result removed or made op functions); budget 2,424 (the count plus 5%).
+const budget = 2424
 
 // package under test: names *api.Client through the factory like every
 // command package.

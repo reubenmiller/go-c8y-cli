@@ -13,6 +13,7 @@ import (
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/loginoptions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
 	"github.com/tidwall/gjson"
 )
@@ -102,7 +103,7 @@ func CreateSessionWithOAuth2Internal() (*c8ysession.CumulocitySession, error) {
 	}
 
 	found := false
-	for option := range loginOptions.Seq() {
+	for option := range op.Seq(loginOptions) {
 		if strings.EqualFold(option.Type(), authentication.LoginTypeOAuth2Internal) {
 			found = true
 			break

@@ -20,6 +20,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/currenttenant"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/systemoptions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/tidwall/gjson"
 )
 
@@ -237,7 +238,7 @@ func (h *LoginHandlerV2) initLoginOptions() error {
 	}
 
 	options := make([]loginOption, 0)
-	for option := range result.Seq() {
+	for option := range op.Seq(result) {
 		options = append(options, loginOption{
 			Type:        option.Type(),
 			InitRequest: option.InitRequest(),

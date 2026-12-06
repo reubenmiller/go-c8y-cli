@@ -10,6 +10,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
 // VersionKind is a kind of version stored in a repository
@@ -53,7 +54,7 @@ func VersionWithoutParent(ctx context.Context, client *apiv2.Client, kind Versio
 	if res.Err != nil {
 		return "", core.WrapLookup("version", version, res.Err)
 	}
-	for item := range res.Seq() {
+	for item := range op.Seq(res) {
 		return item.ID(), nil
 	}
 	return "", c8ystream.UnresolvedNameError(version)
