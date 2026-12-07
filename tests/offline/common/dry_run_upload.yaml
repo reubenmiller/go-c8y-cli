@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+#
+# A dry run of a command which uploads a file and then writes an item prints the
+# upload and the write, sends nothing, and writes the placeholder url
+# {host}/inventory/binaries/{id} into the body. No link request is printed.
+# v2.59.0 uploaded the file for real under --dry and printed only the write with
+# the real url; the difference is listed in
+# docs/proposals/BREAKING_CHANGE_CANDIDATES.md ("Not restored because v2.59.0
+# was wrong").
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_ACTIVITYLOG_ENABLED: false
+
+tests:
+  configuration update --file --dry prints the upload and the update and sends nothing:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      F="$(mktemp -d)/f.txt"
+      echo hello > "$F"
+      c8y configuration update --id 1 --file "$F" --dry --dryFormat json --compact \
+        | sed 's/.*"path":"\([^"]*\)","method":"\([A-Z]*\)".*"body":\(.*\),"shell".*/\2 \1 \3/' \
+        | sed 's/^POST \/inventory\/binaries .*/POST \/inventory\/binaries/'
+      echo "requests sent: $(count_requests)"
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST /inventory/binaries
+        PUT /inventory/managedObjects/1 {"url":"{host}/inventory/binaries/{id}"}
+        requests sent: 0
+
+  configuration create --file --dry prints the upload and the create and sends nothing:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      F="$(mktemp -d)/f.txt"
+      echo hello > "$F"
+      c8y configuration create --name x --file "$F" --dry --dryFormat json --compact \
+        | sed 's/.*"path":"\([^"]*\)","method":"\([A-Z]*\)".*"body":\(.*\),"shell".*/\2 \1 \3/' \
+        | sed 's/^POST \/inventory\/binaries .*/POST \/inventory\/binaries/'
+      echo "requests sent: $(count_requests)"
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST /inventory/binaries
+        POST /inventory/managedObjects {"c8y_Global":{},"name":"x","type":"c8y_ConfigurationDump","url":"{host}/inventory/binaries/{id}"}
+        requests sent: 0
+
+  # Without --dry nothing changes (v2.59.0): the file is uploaded once, without a
+  # confirmation, and then the update asks once (answered "no" here, as stdin is
+  # empty, so the update is not sent). The CI variables are cleared and the
+  # session mode allows updates, so that c8y prompts.
+  configuration update --file without --dry uploads once and asks once, for the update:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      F="$(mktemp -d)/f.txt"
+      echo hello > "$F"
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev CI=false BUILD_ID= BUILD_NUMBER= RUN_ID= CI_APP_ID= CI_BUILD_ID= CI_BUILD_NUMBER= CI_NAME= CONTINUOUS_INTEGRATION= \
+        c8y configuration update --id 1 --file "$F" </dev/null 2>&1 >/dev/null | grep -c 'Confirm (job:'
+      requests | cut -d' ' -f1,2
+    exit-code: 0
+    stdout:
+      exactly: |
+        1
+        POST /inventory/binaries
