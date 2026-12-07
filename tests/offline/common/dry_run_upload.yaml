@@ -47,3 +47,22 @@ tests:
         POST /inventory/binaries
         POST /inventory/managedObjects {"c8y_Global":{},"name":"x","type":"c8y_ConfigurationDump","url":"{host}/inventory/binaries/{id}"}
         requests sent: 0
+
+  # Without --dry nothing changes (v2.59.0): the file is uploaded once, without a
+  # confirmation, and then the update asks once (answered "no" here, as stdin is
+  # empty, so the update is not sent). The CI variables are cleared and the
+  # session mode allows updates, so that c8y prompts.
+  configuration update --file without --dry uploads once and asks once, for the update:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      F="$(mktemp -d)/f.txt"
+      echo hello > "$F"
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev CI=false BUILD_ID= BUILD_NUMBER= RUN_ID= CI_APP_ID= CI_BUILD_ID= CI_BUILD_NUMBER= CI_NAME= CONTINUOUS_INTEGRATION= \
+        c8y configuration update --id 1 --file "$F" </dev/null 2>&1 >/dev/null | grep -c 'Confirm (job:'
+      requests | cut -d' ' -f1,2
+    exit-code: 0
+    stdout:
+      exactly: |
+        1
+        POST /inventory/binaries
