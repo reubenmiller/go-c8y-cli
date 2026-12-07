@@ -13,17 +13,21 @@ import (
 // The platform ignores type, fragmentType, owner, childDeviceId and ids when a
 // query is sent with them, and the SDK refuses or folds such a combination
 // (go-c8y TestLive_InventoryQueryMatrix). agents list, inventory list, inventory
-// count, inventory find (and findByText) and devices list must keep v2.59.0
-// requests, so none of them may set a filter together with Query or
-// DeviceQuery on the same options: a file which sets one of those queries
-// must not set the filters, and the other way round.
+// count, inventory find (and findByText), devices list, and the device group,
+// device profile and smart group lists must keep v2.59.0 requests, so none of
+// them may set a filter (the child filters ChildAdditionID and ChildAssetID
+// included) together with Query or DeviceQuery on the same options: a file
+// which sets one of those queries must not set the filters, and the other way
+// round. The commands call no devices.Find; if one does, FindOptions is
+// checked like ListOptions.
 func TestInventoryCommandsNeverCombineFiltersWithQuery(t *testing.T) {
 	queryFields := map[string]bool{"Query": true, "DeviceQuery": true}
-	filterFields := map[string]bool{"Type": true, "FragmentType": true, "Owner": true, "IDs": true, "ChildDeviceID": true}
-	optionTypes := map[string]bool{"agents": true, "managedobjects": true, "devices": true}
+	filterFields := map[string]bool{"Type": true, "FragmentType": true, "Owner": true, "IDs": true, "ChildDeviceID": true, "ChildAdditionID": true, "ChildAssetID": true}
+	optionTypes := map[string]bool{"agents": true, "managedobjects": true, "devices": true, "devicegroups": true, "deviceprofiles": true, "smartgroups": true}
+	optionNames := map[string]bool{"ListOptions": true, "FindOptions": true}
 
 	var files []string
-	for _, dir := range []string{"../agents", ".", "../devices"} {
+	for _, dir := range []string{"../agents", ".", "../devices", "../devicegroups", "../deviceprofiles", "../smartgroups"} {
 		m, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		if err != nil {
 			t.Fatal(err)
@@ -44,7 +48,7 @@ func TestInventoryCommandsNeverCombineFiltersWithQuery(t *testing.T) {
 			switch n := n.(type) {
 			case *ast.CompositeLit:
 				sel, ok := n.Type.(*ast.SelectorExpr)
-				if !ok || sel.Sel.Name != "ListOptions" {
+				if !ok || !optionNames[sel.Sel.Name] {
 					return true
 				}
 				if pkg, ok := sel.X.(*ast.Ident); !ok || !optionTypes[pkg.Name] {
@@ -75,7 +79,7 @@ func TestInventoryCommandsNeverCombineFiltersWithQuery(t *testing.T) {
 			t.Errorf("%s sets %v together with %v on list options: the platform ignores the filters next to a query", file, filters, queries)
 		}
 	}
-	if checked < 6 {
+	if checked < 10 {
 		t.Fatalf("only %d ListOptions literals found in %d files: the scan does not see the commands", checked, len(files))
 	}
 }
