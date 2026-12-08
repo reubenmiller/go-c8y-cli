@@ -10,6 +10,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/loggers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/gjson"
@@ -114,7 +115,7 @@ func WithHostedApplication(flagName string, clientFunc ClientFunc) Option {
 			values := []string{}
 			pattern := "*" + toComplete + "*"
 			for _, item := range items {
-				if !strings.EqualFold(item.Type(), applicationTypeHosted) {
+				if !strings.EqualFold(string(item.Type()), applicationTypeHosted) {
 					continue
 				}
 
@@ -131,7 +132,7 @@ func WithHostedApplication(flagName string, clientFunc ClientFunc) Option {
 			// If no results, then included applications that are not owned by the current tenant
 			if len(values) == 0 {
 				for _, item := range items {
-					if !strings.EqualFold(item.Type(), applicationTypeHosted) {
+					if !strings.EqualFold(string(item.Type()), applicationTypeHosted) {
 						continue
 					}
 
@@ -208,7 +209,7 @@ func WithMicroservice(flagName string, clientFunc ClientFunc) Option {
 			values := []string{}
 			pattern := "*" + toComplete + "*"
 			for _, item := range items {
-				if !strings.EqualFold(item.Type(), applicationTypeMicroservice) {
+				if !strings.EqualFold(string(item.Type()), applicationTypeMicroservice) {
 					continue
 				}
 				if toComplete == "" || MatchString(pattern, item.Name()) || MatchString(pattern, item.ID()) {
@@ -261,7 +262,7 @@ func WithMicroserviceLoggers(flagName string, flagNameMicroserviceName string, c
 func getMicroserviceByName(client *apiv2.Client, name string) (string, error) {
 	apps, err := client.Applications.List(context.Background(), applications.ListOptions{
 		Name:              name,
-		Type:              applicationTypeMicroservice,
+		Type:              []types.ApplicationType{applicationTypeMicroservice},
 		PaginationOptions: pageSize(1),
 	}).Collect()
 	if err != nil {

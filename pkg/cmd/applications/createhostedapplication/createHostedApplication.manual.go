@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -115,7 +116,7 @@ func (n *CmdCreateHostedApplication) RunE(cmd *cobra.Command, args []string) err
 			Owner:          client.Auth().Tenant,
 			Path:           path,
 			ContextPath:    n.contextPath,
-			Availability:   n.availability,
+			Availability:   types.ApplicationAvailability(n.availability),
 			ResourcesURL:   n.resourcesURL,
 			SkipUpload:     n.skipUpload || path == "",
 			SkipActivation: n.skipActivation,

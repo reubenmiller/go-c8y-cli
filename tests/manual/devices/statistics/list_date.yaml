@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# The request of devices statistics list is the request of v2.59.0 (the SDK takes the date as a time.Time).
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_DRY: true
+    C8Y_SETTINGS_DEFAULTS_DRYFORMAT: json
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  It sends the calendar day of --date in the daily path:
+    command: c8y devices statistics list --date 2026-03-01 --type daily
+    exit-code: 0
+    stdout:
+      json:
+        method: GET
+        path: r//tenant/statistics/device/t\d+/daily/2026-03-01$
+
+  It sends the calendar day of --date in the monthly path:
+    command: c8y devices statistics list --date 2026-03-01 --type monthly
+    exit-code: 0
+    stdout:
+      json:
+        method: GET
+        path: r//tenant/statistics/device/t\d+/monthly/2026-03-01$
+
+  It sends the device filter as a query parameter:
+    command: c8y devices statistics list --date 2026-03-01 --device 12345
+    exit-code: 0
+    stdout:
+      json:
+        method: GET
+        pathEncoded: r//tenant/statistics/device/t\d+/daily/2026-03-01\?deviceId=12345$
+
+  It fails before the request when --date is not a date (v2.59.0 sent the text as the path segment):
+    command: c8y devices statistics list --date notadate
+    exit-code: 101
+    stderr:
+      contains:
+        - "empty id"

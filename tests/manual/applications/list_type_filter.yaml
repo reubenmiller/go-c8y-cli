@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# The type and availability filters are typed in the SDK; the requests are the requests of v2.59.0.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_DRY: true
+    C8Y_SETTINGS_DEFAULTS_DRYFORMAT: json
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  It sends several types as one comma-separated value:
+    command: c8y applications list --type EXTERNAL,HOSTED
+    exit-code: 0
+    stdout:
+      json:
+        method: GET
+        pathEncoded: r//application/applications\?(pageSize=\d+&)?type=EXTERNAL%2CHOSTED$
+
+  It sends the type and the availability:
+    command: c8y applications list --type HOSTED --availability MARKET
+    exit-code: 0
+    stdout:
+      json:
+        method: GET
+        pathEncoded: r//application/applications\?availability=MARKET&(pageSize=\d+&)?type=HOSTED$
+
+  It sends no type filter when --type is not set:
+    command: c8y applications list
+    exit-code: 0
+    stdout:
+      json:
+        method: GET
+        pathEncoded: r//application/applications(\?pageSize=\d+)?$
+
+  It filters ui plugins by type HOSTED:
+    command: c8y ui plugins list --availability SHARED
+    exit-code: 0
+    stdout:
+      json:
+        method: GET
+        pathEncoded: r//application/applications\?availability=SHARED&hasVersions=true&(pageSize=\d+&)?type=HOSTED$

@@ -10,6 +10,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/gjson"
@@ -27,7 +28,7 @@ const (
 // run registers each --id (or piped item) as one device with the bulk
 // registration API and outputs the device's details. body builds the other
 // properties from the flags and --data/--template.
-func run(cmd *cobra.Command, f *cmdutil.Factory, authType string, password secret, body ...flags.GetOption) error {
+func run(cmd *cobra.Command, f *cmdutil.Factory, authType types.BulkRegistrationAuthType, password secret, body ...flags.GetOption) error {
 	r, err := c8ystream.NewRunner(cmd, f)
 	if err != nil {
 		return err

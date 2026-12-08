@@ -120,7 +120,7 @@ func (n *CreateBulkCmd) RunE(cmd *cobra.Command, args []string) error {
 		},
 		func(items []json.RawMessage) c8ystream.Call {
 			return func(ctx context.Context) any {
-				return client.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: map[string]any{
+				return client.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Body: map[string]any{
 					"measurements": items,
 				}})
 			}

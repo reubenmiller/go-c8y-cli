@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_DRY: true
+    C8Y_SETTINGS_DEFAULTS_DRYFORMAT: json
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  It sends the lifetime of the token in minutes:
+    command: c8y notification2 tokens create --name sub --subscriber me --expiresInMinutes 90
+    exit-code: 0
+    stdout:
+      json:
+        method: POST
+        path: /notification2/token
+        body.expiresInMinutes: "90"

@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 // ResolveHostedApplication resolves the name of a hosted application to its id
@@ -21,7 +22,7 @@ func ResolveHostedApplication(ctx context.Context, client *apiv2.Client, tenant,
 	}
 	for _, owner := range []string{tenant, ""} {
 		res := client.Applications.List(ctx, applications.ListOptions{
-			Type:              applications.TypeHosted,
+			Type:              []types.ApplicationType{types.ApplicationTypeHosted},
 			Owner:             owner,
 			PaginationOptions: pagination.PaginationOptions{PageSize: 2000},
 		})

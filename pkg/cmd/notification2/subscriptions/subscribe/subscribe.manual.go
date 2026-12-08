@@ -144,7 +144,7 @@ func (n *SubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 			Options: notification2.CreateTokenOptions{
 				Subscriber:        n.Subscriber,
 				Subscription:      n.Subscription,
-				ExpiresInMinutes:  n.ExpiresInMinutes,
+				ExpiresIn:         time.Duration(n.ExpiresInMinutes) * time.Minute,
 				DefaultSubscriber: "goc8ycli",
 			},
 			ConnectionOptions: realtime.ConnectionOptions{

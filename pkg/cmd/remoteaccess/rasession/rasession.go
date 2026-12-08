@@ -42,9 +42,8 @@ type Session struct {
 // The errors for a missing configuration have the text of v2.59.0
 // ("configuration not found. name=<name>"), which the commands print.
 func Detect(ctx context.Context, client *apiv2.Client, opts Options) (jsonmodels.RemoteAccessConfiguration, error) {
-	config, err := client.RemoteAccess.Configurations.Detect(ctx, racfg.DetectOptions{
-		ManagedObjectID: opts.DeviceID,
-		Name:            opts.Configuration,
+	config, err := client.RemoteAccess.Configurations.Detect(ctx, opts.DeviceID, racfg.DetectOptions{
+		Name: opts.Configuration,
 	})
 	if errors.Is(err, racfg.ErrPassthroughNotFound) || errors.Is(err, racfg.ErrNoPassthrough) {
 		return config, notFoundError(opts.Configuration)

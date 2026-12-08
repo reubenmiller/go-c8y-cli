@@ -1,6 +1,6 @@
 // v2-based measurements deleteCollection: deletes the measurements matching the
 // given filter (device/date/type/fragmentType) in one call via
-// Measurements.DeleteList. The device flag drives iteration (pipe or --device).
+// Measurements.DeleteMany. The device flag drives iteration (pipe or --device).
 // Success yields no output.
 
 package measurements
@@ -94,7 +94,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := measurements.DeleteListOptions{
+		opt := measurements.DeleteManyOptions{
 			DateFrom:            in.TimeValue("dateFrom"),
 			DateTo:              in.TimeValue("dateTo"),
 			Type:                in.String("type"),
@@ -106,7 +106,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			opt.Source = c8ystream.NameOrID(device)
 		}
 		return func(ctx context.Context) any {
-			return client.Measurements.DeleteList(ctx, opt)
+			return client.Measurements.DeleteMany(ctx, opt)
 		}, nil
 	})
 }

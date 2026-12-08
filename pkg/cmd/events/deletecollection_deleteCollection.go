@@ -1,9 +1,9 @@
 // v2-based events deleteCollection: deletes the events matching the given filter
-// (device/date/type/fragmentType) in one call via Events.DeleteList. The device
+// (device/date/type/fragmentType) in one call via Events.DeleteMany. The device
 // flag drives iteration (pipe or --device). Success yields no output.
 //
 // The --revert flag is accepted for backwards compatibility but has no effect on
-// a delete (the typed DeleteListOptions does not model it).
+// a delete (the typed DeleteManyOptions does not model it).
 
 package events
 
@@ -94,7 +94,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := events.DeleteListOptions{
+		opt := events.DeleteManyOptions{
 			DateFrom:     in.TimeValue("dateFrom"),
 			DateTo:       in.TimeValue("dateTo"),
 			CreatedFrom:  in.TimeValue("createdFrom"),
@@ -106,7 +106,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			opt.Source = c8ystream.NameOrID(device)
 		}
 		return func(ctx context.Context) any {
-			return client.Events.DeleteList(ctx, opt)
+			return client.Events.DeleteMany(ctx, opt)
 		}, nil
 	})
 }
