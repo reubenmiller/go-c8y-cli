@@ -86,6 +86,8 @@ func (c *Context) Client() (*api.Client, error) {
 		Timeout:   httpClient.Timeout,
 		// v2.59.0 sent "go-client" as the User-Agent
 		UserAgent: "go-client",
+		// v2.59.0 used a plain client without retries (extsdk/client.go)
+		Retry: &api.RetryOptions{Count: api.RetryNone},
 	})
 }
 
