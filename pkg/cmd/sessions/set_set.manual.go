@@ -286,6 +286,7 @@ func (n *CmdSet) RunE(cmd *cobra.Command, args []string) error {
 			},
 			InsecureSkipVerify: clientOpts.InsecureSkipVerify,
 			Transport:          clientOpts.Transport,
+			Retry:              clientOpts.Retry,
 		},
 		cmd.ErrOrStderr(),
 		func() {

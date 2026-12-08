@@ -296,7 +296,9 @@ func enrollOptions(session *apiv2.Client, hasSession bool, deviceID string, opti
 		if !hasSession || u.Host != session.BaseURL().Host {
 			// Another tenant: enroll without credentials
 			// (UserAgent: the User-Agent of v2.59.0 requests)
-			otherClient, err := apiv2.NewClient(apiv2.ClientOptions{BaseURL: u.String(), Timeout: opt.Timeout, UserAgent: "go-client"})
+			otherClient, err := apiv2.NewClient(apiv2.ClientOptions{BaseURL: u.String(), Timeout: opt.Timeout, UserAgent: "go-client",
+				// v2.59.0 used a plain client without retries
+				Retry: &apiv2.RetryOptions{Count: apiv2.RetryNone}})
 			if err != nil {
 				return nil, opt, cmderrors.NewUserError(fmt.Sprintf("invalid host. %s", host))
 			}
