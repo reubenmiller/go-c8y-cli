@@ -198,6 +198,16 @@ func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client 
 				if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 					return
 				}
+				if errors.Is(err, realtime.ErrSubscriptionRejected) {
+					// The platform rejected the subscription (it was deleted, or
+					// the upgrade was refused): the client stopped for good. v2.59.0
+					// retried forever; v3 ends with exit code 100.
+					err = cmderrors.CommandError{
+						ErrorType: cmderrors.ErrTypeCommand,
+						Message:   err.Error(),
+						ExitCode:  cmderrors.ExitError,
+					}
+				}
 				yield(jsondoc.Empty(), err)
 				return
 			}
@@ -266,42 +276,7 @@ func subscribeStream(ctx context.Context, client *apiv2.Client, opts notificatio
 		}
 	}
 
-	// The client delivers the messages to ch. Forward them to the stream until
-	// the stream is closed or ctx is done.
-	streamCtx, stopForwarding := context.WithCancel(ctx)
-	messages := make(chan *realtime.Message, 10)
-	ch := make(chan realtime.Message)
-	nc.Register("*", ch)
-	go func() {
-		defer close(messages)
-		for {
-			select {
-			case <-streamCtx.Done():
-				return
-			case msg := <-ch:
-				select {
-				case messages <- &msg:
-				case <-streamCtx.Done():
-					return
-				}
-			}
-		}
-	}()
-
-	return realtime.NewStream(streamCtx, nc, messages, func(msg *realtime.Message) realtime.StreamData[jsondoc.JSONDoc] {
-		return realtime.StreamData[jsondoc.JSONDoc]{
-			Action:      msg.Action,
-			Identifier:  msg.Identifier,
-			Description: msg.Description,
-			Data:        jsondoc.New(msg.Payload),
-		}
-	}, func() {
-		stopForwarding()
-		if err := nc.Unsubscribe(); err != nil {
-			opts.Logger.Warn("Failed to unsubscribe", "err", err)
-		}
-		_ = nc.Close()
-	}, stream.Options{}), nil
+	return notification2.StreamClient(ctx, nc, stream.Options{}), nil
 }
 
 // matchesAction reports whether the action matches the action types (every

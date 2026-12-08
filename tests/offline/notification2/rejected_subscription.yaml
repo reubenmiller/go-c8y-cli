@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# v2.59.0 retried forever when the platform refused the websocket upgrade of a reconnect (a deleted
+# subscription, a rejected upgrade). v3 stops at the first definite rejection (a 4xx status other
+# than 408 and 429): the command fails with exit code 100 and the message (see
+# docs/proposals/BREAKING_CHANGE_CANDIDATES.md, websocket commands). Network errors and 5xx
+# responses keep the retry.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  a rejected reconnect ends the subscription with exit code 100:
+    command: |
+      portfile=$(mktemp)
+      python3 ./offline/notification2/reject_reconnect_stub.py "$portfile" &
+      pid=$!
+      trap 'kill $pid 2>/dev/null; rm -f "$portfile"' EXIT
+      for _ in $(seq 1 50); do [ -s "$portfile" ] && break; sleep 0.1; done
+      C8Y_HOST="http://127.0.0.1:$(cat "$portfile")" c8y notification2 subscriptions subscribe --name sub --duration 60s
+    exit-code: 100
+    stderr:
+      contains:
+        - 'commandError: '
+        - 'subscription rejected'
+        - 'status 403'
