@@ -5,7 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/stretchr/testify/assert"
@@ -89,4 +91,62 @@ func TestClientV2RetriesLikeV2590(t *testing.T) {
 		require.Error(t, result.Err)
 		assert.Equal(t, 1, counts501.count(http.MethodGet))
 	})
+}
+
+// In the CLI 0 retries means that every request is sent once, while 0 in
+// apiv2.RetryOptions is the SDK default of 3 retries: the CLI maps its 0 to
+// apiv2.RetryNone. --retries 2 sends the request three times.
+func TestClientV2RetryCountMapping(t *testing.T) {
+	assert.Equal(t, apiv2.RetryNone, retryCount(0))
+	assert.Equal(t, apiv2.RetryNone, retryCount(-1))
+	assert.Equal(t, 1, retryCount(1))
+	assert.Equal(t, 2, retryCount(2))
+
+	t.Run("no --retries: one request after a 503", func(t *testing.T) {
+		srv, counts := newRequestCounter(t, http.StatusServiceUnavailable)
+		client := retryTestClient(t, srv.URL, 0)
+		result := client.Request(context.Background(), apiv2.RequestOptions{Method: http.MethodGet, Path: "/alarm/alarms"})
+		require.Error(t, result.Err)
+		assert.Equal(t, 1, counts.count(http.MethodGet))
+	})
+
+	t.Run("--retries 2: three requests after a 503", func(t *testing.T) {
+		srv, counts := newRequestCounter(t, http.StatusServiceUnavailable)
+		client := retryTestClient(t, srv.URL, 2)
+		result := client.Request(context.Background(), apiv2.RequestOptions{Method: http.MethodGet, Path: "/alarm/alarms"})
+		require.Error(t, result.Err)
+		assert.Equal(t, 3, counts.count(http.MethodGet))
+		assert.Equal(t, 3, result.Attempts)
+	})
+}
+
+// v2.59.0 waited for any Retry-After (go-retryablehttp DefaultBackoff has no
+// cap), so the CLI turns the cap of the SDK off.
+func TestClientV2WaitsForRetryAfter(t *testing.T) {
+	f := newClientTestFactory(t, map[string]any{
+		"host": "https://example.invalid", "tenant": "t123", "username": "peter", "password": "secret",
+	})
+	opts, err := f.ClientOptionsV2(true)
+	require.NoError(t, err)
+	require.NotNil(t, opts.Retry)
+	assert.Negative(t, opts.Retry.RetryAfterMax)
+
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) == 1 {
+			w.Header().Set("Retry-After", "1")
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	client := retryTestClient(t, srv.URL, 1)
+	start := time.Now()
+	result := client.Request(context.Background(), apiv2.RequestOptions{Method: http.MethodGet, Path: "/alarm/alarms"})
+	require.NoError(t, result.Err)
+	assert.Equal(t, 2, result.Attempts)
+	assert.GreaterOrEqual(t, time.Since(start), 900*time.Millisecond, "the Retry-After of 1 s is waited for")
 }

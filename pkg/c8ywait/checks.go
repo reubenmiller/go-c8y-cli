@@ -247,5 +247,7 @@ func Total[T any](res op.Result[T]) (int64, error) {
 	if res.Err != nil {
 		return 0, res.Err
 	}
-	return res.Meta.TotalPages(), nil
+	// a missing total stays 0, as in v2.59.0
+	n, _ := res.Meta.TotalPages()
+	return n, nil
 }
