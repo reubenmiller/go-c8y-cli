@@ -217,6 +217,8 @@ func (n *CmdCreate) promptArgs(cmd *cobra.Command, args []string) error {
 			BaseURL:            n.host,
 			InsecureSkipVerify: true,
 			UserAgent:          "go-client",
+			// v2.59.0 used a plain client without retries
+			Retry: &apiv2.RetryOptions{Count: apiv2.RetryNone},
 		})
 		if err != nil {
 			return err

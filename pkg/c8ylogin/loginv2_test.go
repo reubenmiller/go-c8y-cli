@@ -1,6 +1,7 @@
 package c8ylogin
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -316,4 +317,28 @@ func TestIsSDKFlow(t *testing.T) {
 		h.LoginType = loginType
 		assert.Equal(t, expected, h.isSDKFlow(), loginType)
 	}
+}
+
+// v2.59.0 sent the login requests once, unless --retries was given
+func TestLoginHandlerSendsRequestsOnceByDefault(t *testing.T) {
+	var requests int
+	var mu sync.Mutex
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests++
+		mu.Unlock()
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+
+	h, err := NewLoginHandlerV2(nil, apiv2.ClientOptions{
+		BaseURL: srv.URL,
+		Auth:    authentication.AuthOptions{AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+	}, nil, nil)
+	require.NoError(t, err)
+	result := h.V2Client.Request(context.Background(), apiv2.RequestOptions{Method: http.MethodGet, Path: "/tenant/loginOptions"})
+	require.Error(t, result.Err)
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, 1, requests)
 }

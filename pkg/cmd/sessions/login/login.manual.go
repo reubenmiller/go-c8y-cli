@@ -873,6 +873,7 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 				BaseURL:            session.Host,
 				Auth:               auth,
 				InsecureSkipVerify: insecure,
+				Retry:              cmdutil.RetryOptionsFromConfig(cfg),
 			},
 			cmd.ErrOrStderr(),
 			func() {},

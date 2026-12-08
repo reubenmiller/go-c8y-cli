@@ -216,6 +216,10 @@ func NewLoginHandlerV2(
 		// v2.59.0 sent "go-client" as the User-Agent
 		opts.UserAgent = "go-client"
 	}
+	if opts.Retry == nil {
+		// v2.59.0 sent the login requests with the client of the factory, which retries only with --retries
+		opts.Retry = &apiv2.RetryOptions{Count: apiv2.RetryNone}
+	}
 	if opts.Timeout == 0 {
 		opts.Timeout = time.Duration(Timeout) * time.Millisecond
 	}
