@@ -9,6 +9,7 @@ import (
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/spf13/cobra"
 )
@@ -19,7 +20,7 @@ const applicationAvailabilityShared = "SHARED"
 // the current tenant followed by the shared ones.
 func listUIPlugins(client *apiv2.Client) (owned []jsonmodels.Application, shared []jsonmodels.Application, err error) {
 	opt := applications.ListOptions{
-		Type:        applicationTypeHosted,
+		Type:        []types.ApplicationType{applicationTypeHosted},
 		HasVersions: "true",
 	}
 	owned, err = listApplications(client, opt)

@@ -1,5 +1,5 @@
 // v2-based operations deleteCollection: deletes a set of operations matching the
-// given filter (device/agent/date/status) in one call via Operations.DeleteList.
+// given filter (device/agent/date/status) in one call via Operations.DeleteMany.
 // The device flag drives iteration (pipe or --device), so a stream of devices
 // deletes each device's matching operations. Success yields no output.
 
@@ -89,7 +89,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := operations.DeleteListOptions{
+		opt := operations.DeleteManyOptions{
 			DateFrom: in.TimeValue("dateFrom"),
 			DateTo:   in.TimeValue("dateTo"),
 			Status:   types.OperationStatus(in.String("status")),
@@ -101,7 +101,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			opt.AgentID = c8ystream.NameOrID(agents[0])
 		}
 		return func(ctx context.Context) any {
-			return client.Operations.DeleteList(ctx, opt)
+			return client.Operations.DeleteMany(ctx, opt)
 		}, nil
 	})
 }

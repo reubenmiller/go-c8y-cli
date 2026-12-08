@@ -1,7 +1,7 @@
 // v2-based UI plugin version get: the plugin flag drives iteration (pipe or
 // --plugin); for each plugin (id or name/contextPath, resolved via
-// UIPlugins.ResolveID) the selected version is fetched by --tag (ListByTag) or
-// --version (ListByVersion). Use only one of the two selectors.
+// UIPlugins.ResolveID) the selected version is fetched by --tag (GetByTag) or
+// --version (GetByVersion). Use only one of the two selectors.
 
 package versions
 
@@ -101,9 +101,9 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		return func(ctx context.Context) any {
 			var res op.Result[jsonmodels.ApplicationVersion]
 			if tag != "" {
-				res = client.Applications.Versions.ListByTag(ctx, pluginID, tag, versions.ListByTagOptions{})
+				res = client.Applications.Versions.GetByTag(ctx, pluginID, tag, versions.GetByTagOptions{})
 			} else {
-				res = client.Applications.Versions.ListByVersion(ctx, pluginID, version, versions.ListByVersionOptions{})
+				res = client.Applications.Versions.GetByVersion(ctx, pluginID, version, versions.GetByVersionOptions{})
 			}
 			// The SDK requests the single-version representation (the version/tag
 			// filter only works with that Accept header), so this renders exactly

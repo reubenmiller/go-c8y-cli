@@ -1,6 +1,6 @@
 // v2-based alarms updateCollection: updates the status of the set of alarms
 // matching the given filter (device/date/status/severity) in one call via
-// Alarms.UpdateList. The device flag drives iteration (pipe or --device). Only
+// Alarms.UpdateMany. The device flag drives iteration (pipe or --device). Only
 // the alarm status can be changed (newStatus).
 
 package alarms
@@ -107,7 +107,7 @@ func (n *UpdateCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := alarms.UpdateListOptions{
+		opt := alarms.UpdateManyOptions{
 			DateFrom:    in.TimeValue("dateFrom"),
 			DateTo:      in.TimeValue("dateTo"),
 			CreatedFrom: in.TimeValue("createdFrom"),
@@ -129,7 +129,7 @@ func (n *UpdateCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt.Body = body
 		return func(ctx context.Context) any {
-			return client.Alarms.UpdateList(ctx, opt)
+			return client.Alarms.UpdateMany(ctx, opt)
 		}, nil
 	})
 }

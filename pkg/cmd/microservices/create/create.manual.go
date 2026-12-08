@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -98,7 +99,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := microservices.DeployOptions{
 			File:             path,
-			Availability:     n.availability,
+			Availability:     types.ApplicationAvailability(n.availability),
 			ContextPath:      n.contextPath,
 			ResourceURL:      n.resourceURL,
 			SkipSubscription: n.skipSubscription,

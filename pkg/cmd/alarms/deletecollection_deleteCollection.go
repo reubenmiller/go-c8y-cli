@@ -1,5 +1,5 @@
 // v2-based alarms deleteCollection: deletes the set of alarms matching the given
-// filter (device/date/status/severity) in one call via Alarms.DeleteList. The
+// filter (device/date/status/severity) in one call via Alarms.DeleteMany. The
 // device flag drives iteration (pipe or --device). Success yields no output.
 
 package alarms
@@ -97,7 +97,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		opt := alarms.DeleteListOptions{
+		opt := alarms.DeleteManyOptions{
 			DateFrom:          in.TimeValue("dateFrom"),
 			DateTo:            in.TimeValue("dateTo"),
 			CreatedFrom:       in.TimeValue("createdFrom"),
@@ -121,7 +121,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			opt.Source = c8ystream.NameOrID(device)
 		}
 		return func(ctx context.Context) any {
-			return client.Alarms.DeleteList(ctx, opt)
+			return client.Alarms.DeleteMany(ctx, opt)
 		}, nil
 	})
 }

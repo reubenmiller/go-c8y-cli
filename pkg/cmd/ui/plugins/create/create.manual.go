@@ -24,6 +24,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
@@ -137,7 +138,7 @@ func (n *CmdCreate) getApplicationDetails(file string) (*plugins.Plugin, *plugin
 	app := &plugins.Plugin{
 		Name:        manifestFile.Name,
 		Key:         manifestFile.Key,
-		Type:        plugins.ApplicationTypeHosted,
+		Type:        string(types.ApplicationTypeHosted),
 		ContextPath: manifestFile.ContextPath,
 	}
 

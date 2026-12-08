@@ -17,6 +17,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -111,14 +112,17 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		opt := applications.ListOptions{
-			Type:         in.String("type"),
 			Name:         in.String("name"),
 			Owner:        in.String("owner"),
 			ProvidedFor:  in.String("providedFor"),
 			Subscriber:   in.String("subscriber"),
 			User:         strings.Join(in.StringSlice("user"), ","),
 			Tenant:       in.String("tenant"),
-			Availability: in.String("availability"),
+			Availability: types.ApplicationAvailability(in.String("availability")),
+		}
+		// the platform takes a comma-separated list: pass the text of the user as one element
+		if t := in.String("type"); t != "" {
+			opt.Type = []types.ApplicationType{types.ApplicationType(t)}
 		}
 		if hasVersionsChanged {
 			opt.HasVersions = strconv.FormatBool(in.Bool("hasVersions"))

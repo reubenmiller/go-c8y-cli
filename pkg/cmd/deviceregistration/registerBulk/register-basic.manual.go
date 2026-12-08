@@ -6,7 +6,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/spf13/cobra"
 )
 
@@ -78,7 +78,7 @@ func NewRegisterBasicCmd(f *cmdutil.Factory) *RegisterBasicCmd {
 
 // RunE executes the command
 func (n *RegisterBasicCmd) RunE(cmd *cobra.Command, args []string) error {
-	return run(cmd, n.factory, registration.AuthTypeBasic, credentials,
+	return run(cmd, n.factory, types.BulkRegistrationAuthTypeBasic, credentials,
 		flags.WithDataFlagValue(),
 		flags.WithStringValue("name", "name"),
 		flags.WithStringValue("type", "type"),
