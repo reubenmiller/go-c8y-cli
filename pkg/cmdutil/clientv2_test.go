@@ -7,6 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iostreams"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
@@ -133,7 +134,7 @@ func TestClientOptionsV2RequestSettings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "go-client", opts.UserAgent)
 	require.NotNil(t, opts.Retry)
-	assert.Equal(t, 0, opts.Retry.Count, "no retries unless --retries is given")
+	assert.Equal(t, apiv2.RetryNone, opts.Retry.Count, "no retries unless --retries is given (0 would be the SDK default)")
 	assert.False(t, opts.Transport.(*http.Transport).DisableCompression)
 
 	f = newClientTestFactory(t, map[string]any{

@@ -130,10 +130,13 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 		// v2.59.0 sent every request once, unless --retries was given
 		// and waited WaitMin, 2*WaitMin, 4*WaitMin, ... between the retries
 		Retry: &apiv2.RetryOptions{
-			Count:       cfg.HTTPRetryMax(),
+			Count:       retryCount(cfg.HTTPRetryMax()),
 			WaitMin:     cfg.HTTPRetryWaitMin(),
 			WaitMax:     cfg.HTTPRetryWaitMax(),
 			Exponential: true,
+			// v2.59.0 waited for any Retry-After of a 429 or 503 (go-retryablehttp
+			// DefaultBackoff has no cap)
+			RetryAfterMax: -1,
 			// v2.59.0 retried every method (POST included) through
 			// go-retryablehttp when settings.defaults.retries > 0, so the SDK
 			// default (POST and PATCH only on 429 and 503 with Retry-After)
@@ -141,6 +144,15 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 			RetryNonIdempotent: true,
 		},
 	}, session, nil
+}
+
+// retryCount maps the number of retries of the CLI to the SDK: in the CLI 0
+// sends every request once, while 0 in apiv2.RetryOptions is the SDK default.
+func retryCount(n int) int {
+	if n <= 0 {
+		return apiv2.RetryNone
+	}
+	return n
 }
 
 // newBaseTransport creates the transport used to connect to Cumulocity
