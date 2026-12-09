@@ -8,7 +8,7 @@ import (
 	"context"
 	"strconv"
 
-	inventoryroles "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventory"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventoryroles"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"

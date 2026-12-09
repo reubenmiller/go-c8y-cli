@@ -17,7 +17,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	roleusergroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
 	"github.com/spf13/cobra"
 )
 
@@ -103,7 +103,7 @@ func (n *DeleteRoleFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := roleusergroups.UnassignRoleOptions{Tenant: tenant}
+		opt := rolegroups.UnassignRoleOptions{Tenant: tenant}
 		roleID := cmdparser.RoleID(in.String("role"))
 		return func(ctx context.Context) any {
 			return client.UserRoles.Groups.UnassignRole(ctx, groupID, roleID, opt)

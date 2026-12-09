@@ -18,7 +18,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	roleusergroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
 	"github.com/spf13/cobra"
 )
 
@@ -126,7 +126,7 @@ func (n *AddRoleToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		// its self/id; a role name is turned into its canonical self link. The
 		// SDK sends a self link unchanged and writes it over the body.
 		roleSelf := cmdparser.RoleSelfLink(client.BaseURL().String(), in.String("role"))
-		opt := roleusergroups.AssignRoleOptions{
+		opt := rolegroups.AssignRoleOptions{
 			Tenant: tenant,
 			Body:   body,
 		}
