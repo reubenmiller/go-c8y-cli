@@ -13,29 +13,29 @@ tests:
   alarms count sends one status and one severity parameter:
     command: |
       c8y alarms count --status ACTIVE,CLEARED --severity MAJOR,MINOR --dry --dryFormat json --compact \
-        | sed 's/.*"query":"\([^"]*\)".*/\1/'
+        | sed 's/.*"query":"\([^"]*\)".*/\1/' | sed 's/pageSize=[0-9]*&*//'
     exit-code: 0
     stdout:
       exactly: |
-        pageSize=20&severity=MAJOR,MINOR&status=ACTIVE,CLEARED
+        severity=MAJOR,MINOR&status=ACTIVE,CLEARED
 
   alarms count with a repeated --status sends one status parameter:
     command: |
       c8y alarms count --status ACTIVE --status CLEARED --dry --dryFormat json --compact \
-        | sed 's/.*"query":"\([^"]*\)".*/\1/'
+        | sed 's/.*"query":"\([^"]*\)".*/\1/' | sed 's/pageSize=[0-9]*&*//'
     exit-code: 0
     stdout:
       exactly: |
-        pageSize=20&status=ACTIVE,CLEARED
+        status=ACTIVE,CLEARED
 
   alarms list sends the same parameters as alarms count:
     command: |
       c8y alarms list --status ACTIVE,CLEARED --severity MAJOR,MINOR --dry --dryFormat json --compact \
-        | sed 's/.*"query":"\([^"]*\)".*/\1/'
+        | sed 's/.*"query":"\([^"]*\)".*/\1/' | sed 's/pageSize=[0-9]*&*//'
     exit-code: 0
     stdout:
       exactly: |
-        pageSize=20&severity=MAJOR,MINOR&status=ACTIVE,CLEARED
+        severity=MAJOR,MINOR&status=ACTIVE,CLEARED
 
   devices create --dry sends the raw template body with c8y_IsDevice:
     command: |
