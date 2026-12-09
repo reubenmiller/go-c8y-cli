@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+#
+# alarms count sends several statuses, severities and types as one comma
+# separated parameter, as alarms list does and as v2.59.0 did (it used
+# WithStringSliceCSV). devices create still sends the body with c8y_IsDevice.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_ACTIVITYLOG_ENABLED: false
+
+tests:
+  alarms count sends one status and one severity parameter:
+    command: |
+      c8y alarms count --status ACTIVE,CLEARED --severity MAJOR,MINOR --dry --dryFormat json --compact \
+        | sed 's/.*"query":"\([^"]*\)".*/\1/' | sed 's/pageSize=[0-9]*&*//'
+    exit-code: 0
+    stdout:
+      exactly: |
+        severity=MAJOR,MINOR&status=ACTIVE,CLEARED
+
+  alarms count with a repeated --status sends one status parameter:
+    command: |
+      c8y alarms count --status ACTIVE --status CLEARED --dry --dryFormat json --compact \
+        | sed 's/.*"query":"\([^"]*\)".*/\1/' | sed 's/pageSize=[0-9]*&*//'
+    exit-code: 0
+    stdout:
+      exactly: |
+        status=ACTIVE,CLEARED
+
+  alarms list sends the same parameters as alarms count:
+    command: |
+      c8y alarms list --status ACTIVE,CLEARED --severity MAJOR,MINOR --dry --dryFormat json --compact \
+        | sed 's/.*"query":"\([^"]*\)".*/\1/' | sed 's/pageSize=[0-9]*&*//'
+    exit-code: 0
+    stdout:
+      exactly: |
+        severity=MAJOR,MINOR&status=ACTIVE,CLEARED
+
+  devices create --dry sends the raw template body with c8y_IsDevice:
+    command: |
+      c8y devices create --name d1 --dry --dryFormat json --compact \
+        | sed 's/.*"body":\(.*\),"shell".*/\1/'
+    exit-code: 0
+    stdout:
+      exactly: |
+        {"c8y_IsDevice":{},"name":"d1"}
