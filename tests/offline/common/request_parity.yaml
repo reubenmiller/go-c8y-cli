@@ -274,6 +274,21 @@ tests:
         exit: 53, requests: 1
         exit: 53, requests: 3
 
+  measurements createBulk is retried only with --retries (v2.59.0):
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server error
+      echo 1 | c8y measurements createBulk --device 1 --type retryBulk --batchSize 2 --template "{nx_T: {v: {value: input.index}}}" >/dev/null 2>&1
+      echo "exit: $?, requests: $(count_requests)"
+      : > "$LOG"
+      echo 1 | c8y measurements createBulk --device 1 --type retryBulk --batchSize 2 --retries 1 --template "{nx_T: {v: {value: input.index}}}" >/dev/null 2>&1
+      echo "exit: $?, requests: $(count_requests)"
+    exit-code: 0
+    stdout:
+      exactly: |
+        exit: 50, requests: 1
+        exit: 50, requests: 2
+
   The measurements list sends revert=false when it is given:
     command: |
       . ./offline/common/request_lib.sh
