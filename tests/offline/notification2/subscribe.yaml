@@ -37,15 +37,12 @@ tests:
       exactly: |
         Creating new notification2 token
         Sending request: POST http://HOST/notification2/token
-        Token does not match claim. Invalid information will be ignored in the token
-        Creating new notification2 token
-        Sending request: POST http://HOST/notification2/token
         0
 
-  It shows the request to create the token in a dry run (the command connects with an empty token, which the fake server accepts):
+  It shows the request to create the token in a dry run (the command connects with an empty token, which the fake server rejects like the platform, exit code 100):
     command: |
       c8y notification2 subscriptions subscribe --name my-subscription --subscriber my-sub --expiresInMinutes 60 --duration 1s --dry --dryFormat json
-    exit-code: 0
+    exit-code: 100
     stdout:
       contains:
         - '"path":"/notification2/token"'
