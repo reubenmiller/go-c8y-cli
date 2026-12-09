@@ -262,6 +262,10 @@ func subscribeStream(ctx context.Context, client *apiv2.Client, opts notificatio
 		return nil, err
 	}
 	nc.SetConnector(connector)
+	// Register the listener of the stream before connecting: a message which
+	// the platform sends right at connect would be dropped otherwise. When the
+	// connect fails, closing the client ends the forwarding.
+	st := notification2.StreamClient(ctx, nc, stream.Options{})
 	if err := nc.ConnectContext(ctx); err != nil {
 		_ = nc.Close()
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
@@ -276,7 +280,7 @@ func subscribeStream(ctx context.Context, client *apiv2.Client, opts notificatio
 		}
 	}
 
-	return notification2.StreamClient(ctx, nc, stream.Options{}), nil
+	return st, nil
 }
 
 // matchesAction reports whether the action matches the action types (every
