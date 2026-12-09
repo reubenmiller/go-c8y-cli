@@ -18,7 +18,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	roleusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
 	"github.com/spf13/cobra"
 )
 

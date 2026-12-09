@@ -16,7 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	roleusergroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
 	"github.com/spf13/cobra"
 )
 
@@ -102,7 +102,7 @@ func (n *GetRoleReferenceCollectionFromGroupCmd) RunE(cmd *cobra.Command, args [
 		if err != nil {
 			return nil, err
 		}
-		opt := roleusergroups.ListOptions{Tenant: tenant}
+		opt := rolegroups.ListOptions{Tenant: tenant}
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
 			return client.UserRoles.Groups.ListAll(ctx, groupID, opt)
