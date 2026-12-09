@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+#
+# --includeAll over more than one page prints every measurement and operation
+# once, in the order of the platform, as in v2.59.0. The platform honors revert
+# only for a range query (--dateFrom or --dateTo). Without a range, measurements
+# come newest first and operations oldest first, whatever --revert says. In a
+# range query both are oldest first, and newest first with --revert.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_ACTIVITYLOG_ENABLED: false
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: csv
+    C8Y_SETTINGS_INCLUDEALL_PAGESIZE: 3
+
+tests:
+  measurements list --includeAll prints every measurement once in the order of the platform:
+    command: |
+      t=$(mktemp -d)
+      dev=$(c8y devices create --name ia-meas-dev --select id -o csv)
+      for i in 1 2 3 4 5 6 7; do
+        c8y measurements create --device "$dev" --type ia_meas --time "2024-01-01T10:00:0${i}Z" --template '{ia_value: {x: {value: 1}}}' --select id -o csv
+      done > "$t/created"
+      c8y measurements list --includeAll --device "$dev" --select id -o csv > "$t/listed"
+      sort -rn "$t/created" | cmp -s - "$t/listed" && echo "no range: newest first, $(wc -l < "$t/listed" | tr -d ' ') items"
+      c8y measurements list --includeAll --device "$dev" --revert --select id -o csv > "$t/listed"
+      sort -rn "$t/created" | cmp -s - "$t/listed" && echo "no range, --revert: newest first, $(wc -l < "$t/listed" | tr -d ' ') items"
+      c8y measurements list --includeAll --device "$dev" --dateFrom 2000-01-01 --select id -o csv > "$t/listed"
+      cmp -s "$t/created" "$t/listed" && echo "range: oldest first, $(wc -l < "$t/listed" | tr -d ' ') items"
+      c8y measurements list --includeAll --device "$dev" --dateFrom 2000-01-01 --revert --select id -o csv > "$t/listed"
+      sort -rn "$t/created" | cmp -s - "$t/listed" && echo "range, --revert: newest first, $(wc -l < "$t/listed" | tr -d ' ') items"
+      rm -rf "$t"
+    exit-code: 0
+    stdout:
+      exactly: |
+        no range: newest first, 7 items
+        no range, --revert: newest first, 7 items
+        range: oldest first, 7 items
+        range, --revert: newest first, 7 items
+
+  operations list --includeAll prints every operation once in the order of the platform:
+    command: |
+      t=$(mktemp -d)
+      dev=$(c8y devices create --name ia-op-dev --select id -o csv)
+      for i in 1 2 3 4 5 6 7; do
+        c8y operations create --device "$dev" --description "ia op $i" --template '{ia_op: {n: 1}}' --select id -o csv
+      done > "$t/created"
+      c8y operations list --includeAll --device "$dev" --select id -o csv > "$t/listed"
+      cmp -s "$t/created" "$t/listed" && echo "no range: oldest first, $(wc -l < "$t/listed" | tr -d ' ') items"
+      c8y operations list --includeAll --device "$dev" --revert --select id -o csv > "$t/listed"
+      cmp -s "$t/created" "$t/listed" && echo "no range, --revert: oldest first, $(wc -l < "$t/listed" | tr -d ' ') items"
+      c8y operations list --includeAll --device "$dev" --dateFrom 2000-01-01 --select id -o csv > "$t/listed"
+      cmp -s "$t/created" "$t/listed" && echo "range: oldest first, $(wc -l < "$t/listed" | tr -d ' ') items"
+      c8y operations list --includeAll --device "$dev" --dateFrom 2000-01-01 --revert --select id -o csv > "$t/listed"
+      sort -rn "$t/created" | cmp -s - "$t/listed" && echo "range, --revert: newest first, $(wc -l < "$t/listed" | tr -d ' ') items"
+      rm -rf "$t"
+    exit-code: 0
+    stdout:
+      exactly: |
+        no range: oldest first, 7 items
+        no range, --revert: oldest first, 7 items
+        range: oldest first, 7 items
+        range, --revert: newest first, 7 items
+
+  --dry shows the same first request of the --includeAll walk as before:
+    command: |
+      c8y measurements list --device 1 --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y measurements list --device 1 --includeAll --revert --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y operations list --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y operations list --includeAll --revert --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+    exit-code: 0
+    stdout:
+      exactly: |
+        pageSize=3&source=1
+        pageSize=3&revert=true&source=1
+        pageSize=3
+        pageSize=3&revert=true
