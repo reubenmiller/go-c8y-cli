@@ -128,6 +128,9 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 		// v2.59.0 sent "go-client" as the X-Application and the User-Agent
 		UserAgent: "go-client",
 		Retry:     RetryOptionsFromConfig(cfg),
+		// v2.59.0 took the first match of a name (c8yfetcher: refs[0]), so
+		// the lookups keep their request (pageSize=1) and their result
+		NameLookup: apiv2.NameLookupFirstMatch,
 	}, session, nil
 }
 

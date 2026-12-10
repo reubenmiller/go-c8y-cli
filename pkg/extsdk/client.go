@@ -88,6 +88,8 @@ func (c *Context) Client() (*api.Client, error) {
 		UserAgent: "go-client",
 		// v2.59.0 used a plain client without retries (extsdk/client.go)
 		Retry: &api.RetryOptions{Count: api.RetryNone},
+		// the CLI takes the first match of a name, so extensions resolve names the same way
+		NameLookup: api.NameLookupFirstMatch,
 	})
 }
 
