@@ -100,7 +100,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		childID := in.String("child")
 		return func(ctx context.Context) any {
-			return svc.Assign(ctx, parentID, child.AssignOptions{Body: childID})
+			return svc.Assign(ctx, parentID, child.AssignOptions{ChildID: childID})
 		}, nil
 	})
 }
