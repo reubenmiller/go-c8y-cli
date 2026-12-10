@@ -134,7 +134,7 @@ func (n *SubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 	logger := slog.New(slog.NewTextHandler(n.factory.IOStreams.ErrOut, &slog.HandlerOptions{Level: level}))
 	// in the format of v2.59.0
 	if cliLog, logErr := n.factory.Logger(); logErr == nil && cliLog != nil {
-		logger = slog.New(cmdutil.NewWebsocketLogHandler(cliLog, nil, "unsubscribing", "Worker is shutting down"))
+		logger = slog.New(cmdutil.NewNotification2LogHandler(cliLog))
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {

@@ -20,7 +20,11 @@ func TestWebsocketLogHandlerTexts(t *testing.T) {
 		attrs []slog.Attr
 		want  string
 	}{
-		{"Establishing connection", []slog.Attr{slog.String("to", "ws://h/cep/realtime")}, "Establishing connection to ws://h/cep/realtime"},
+		{"Establishing connection", []slog.Attr{slog.String("url", "ws://h/cep/realtime")}, "Establishing connection to ws://h/cep/realtime"},
+		{"Retrying", []slog.Attr{slog.String("retryIn", "1s")}, "Retrying in 1s"},
+		{"Retrying", []slog.Attr{slog.String("retryIn", "5s")}, "Retrying in 5s"},
+		{"Retrying", []slog.Attr{slog.String("retryIn", "1m30s")}, "Retrying in 90s"},
+		{"Subscribing", []slog.Attr{slog.String("subscription", "mysub")}, "Subscribing to mysub"},
 		{"Waiting for message", []slog.Attr{slog.String("id", "1")}, "Waiting for message: id=1"},
 		{"ws (send)", []slog.Attr{slog.String("channel", "/meta/connect"), slog.Any("text", []byte(`{"id":"2"}`))}, `ws (send): /meta/connect : {"id":"2"}`},
 		{"ws (recv)", []slog.Attr{slog.String("channel", "/meta/connect"), slog.String("text", `{"id":"2"}`)}, `ws (recv): /meta/connect : {"id":"2"}`},
@@ -95,4 +99,34 @@ func TestWebsocketLogHandlerHidesTheHandshakeToken(t *testing.T) {
 	out := logPrefix.ReplaceAllString(read(), "")
 	assert.Equal(t, `ws (send): /meta/handshake : {"channel":"/meta/handshake","ext":{"com.cumulocity.authn":{"token":"{token}"}},"version":"1.0"}`+"\n"+
 		`ws (send): /meta/handshake : {"ext":{"com.cumulocity.authn":{"token":"{token}","xsrfToken":"{token}"}}}`+"\n", out)
+}
+
+// the SDK logs a normal close of the notification2 client at debug level;
+// v2.59.0 logged "Channel has been closed" and "websocket error" at info level
+func TestNotification2LogHandlerKeepsTheInfoLinesOfV2590(t *testing.T) {
+	log, read := captureLog(t)
+	l := slog.New(NewNotification2LogHandler(log))
+
+	l.Debug("unsubscribing")
+	l.Debug("Worker is shutting down")
+	l.Debug("Channel has been closed")
+	l.Debug("websocket error", "err", errors.New("use of closed network connection"))
+	l.Debug("Subscribing", "subscription", "mysub")
+	l.Debug("Established websocket connection")
+
+	out := logPrefix.ReplaceAllString(read(), "")
+	assert.Equal(t, "Channel has been closed\nwebsocket error. use of closed network connection\n", out)
+}
+
+// the retry of the realtime client is logged as in v2.59.0
+func TestRealtimeLogHandlerRetryingInSeconds(t *testing.T) {
+	log, read := captureLog(t)
+	var f Factory
+	l := slog.New(f.NewRealtimeLogHandler(log))
+
+	l.Info("Retrying", "retryIn", "2s")
+	l.Debug("Establishing connection", "url", "wss://t.example.com/cep/realtime")
+
+	out := logPrefix.ReplaceAllString(read(), "")
+	assert.Equal(t, "Retrying in 2s\nEstablishing connection to wss://t.example.com/cep/realtime\n", out)
 }
