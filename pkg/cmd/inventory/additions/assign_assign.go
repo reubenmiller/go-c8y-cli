@@ -88,7 +88,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		childID := in.String("child")
 		return func(ctx context.Context) any {
-			return client.ManagedObjects.ChildAdditions.Assign(ctx, parentID, childadditions.AssignOptions{Body: childID})
+			return client.ManagedObjects.ChildAdditions.Assign(ctx, parentID, childadditions.AssignOptions{ChildID: childID})
 		}, nil
 	})
 }

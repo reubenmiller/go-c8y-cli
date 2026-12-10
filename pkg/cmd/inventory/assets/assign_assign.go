@@ -110,7 +110,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.ManagedObjects.ChildAssets.Assign(ctx, parentID, childassets.AssignOptions{Body: childID})
+			return client.ManagedObjects.ChildAssets.Assign(ctx, parentID, childassets.AssignOptions{ChildID: childID})
 		}, nil
 	})
 }

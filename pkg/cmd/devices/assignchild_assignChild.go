@@ -101,7 +101,7 @@ func (n *AssignChildCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.ManagedObjects.ChildDevices.Assign(ctx, deviceID, childdevices.AssignOptions{Body: childID})
+			return client.ManagedObjects.ChildDevices.Assign(ctx, deviceID, childdevices.AssignOptions{ChildID: childID})
 		}, nil
 	})
 }
