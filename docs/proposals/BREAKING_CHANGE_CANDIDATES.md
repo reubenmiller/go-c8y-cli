@@ -314,6 +314,14 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **Breaks**: scripts that rely on the first match of a name which is not unique.
 - **Ways to ship**: 1, then 3.
 
+### 27. A rejected realtime channel
+
+- **Today (v3, as `v2.59.0`)**: `c8y operations subscribe --device <unknown id>` (and the other realtime commands) subscribes to a channel which the platform rejects, because the object does not exist. The command prints nothing, keeps the connection open and ends at `--duration`, `--count` or Ctrl-C with exit code 0. The go-c8y v2 SDK reports the rejection (`realtime.ErrSubscriptionRejected` with the channel); the CLI maps it to the silent stream in `pkg/c8ystream/realtime.go`. With `--verbose` the log has the line "Failed to subscribe to channel <channel>".
+- **Known difference (not probed)**: `c8y realtime subscribeAll --device <id>` subscribes to four channels in one stream. If the platform rejects only some of them (for example a user who may read alarms but not operations), the SDK ends the whole stream with the rejection, so v3 prints nothing for the accepted channels either, where `v2.59.0` printed them. For an id that does not exist all four are rejected, and the output is the same as `v2.59.0`.
+- **Proposed**: fail at once with the error of the platform and exit code 100, as the other terminal realtime errors do.
+- **Breaks**: a script which subscribes to a device that does not exist yet and creates it later, and relies on the command not failing (the stream never delivers anything then either).
+- **Ways to ship**: 1 and 3.
+
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.

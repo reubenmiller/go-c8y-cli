@@ -87,3 +87,22 @@ tests:
     exit-code: 0
     stdout:
       exactly: "interrupted_in_time=true"
+
+  A realtime channel which the platform rejects prints nothing and ends at --duration with exit code 0, as v2.59.0 did:
+    command: |
+      start=$(date +%s)
+      rc=0
+      c8y operations subscribe --device 999999999999 --duration 2s 2>/dev/null </dev/null || rc=$?
+      elapsed=$(( $(date +%s) - start ))
+      echo "exit=$rc elapsed_ok=$([ "$elapsed" -ge 1 ] && echo true || echo false)"
+    exit-code: 0
+    stdout:
+      exactly: "exit=0 elapsed_ok=true"
+
+  --verbose of a rejected realtime channel logs the failed subscription as v2.59.0 did:
+    command: |
+      c8y realtime subscribe --channel /operations/not-an-id --duration 1s --verbose 2>&1 >/dev/null </dev/null | cut -f3- | grep -E '^(Failed to subscribe to channel|Successfully subscribed to channel|Subscription failed)' | LC_ALL=C sort -u
+    exit-code: 0
+    stdout:
+      exactly: |
+        Failed to subscribe to channel /operations/not-an-id

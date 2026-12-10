@@ -171,6 +171,14 @@ func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, 
 				// stopped by the duration or by Ctrl-C
 				return
 			}
+			if err != nil && errors.Is(err, realtime.ErrSubscriptionRejected) {
+				// The platform rejected the channel (an id that does not exist).
+				// v2.59.0 printed nothing and kept the stream open until
+				// --duration, --count or Ctrl-C, with exit code 0. Keep that, see
+				// docs/proposals/BREAKING_CHANGE_CANDIDATES.md "A rejected realtime channel".
+				<-streamCtx.Done()
+				return
+			}
 			if err == nil && opts.MaxMessages > 0 && count+1 >= opts.MaxMessages {
 				// the stream ends with this message: nothing of the clean up is logged
 				r.Factory.MuteWebsocketLog()
