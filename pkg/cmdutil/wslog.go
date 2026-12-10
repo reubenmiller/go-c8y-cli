@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
 )
@@ -30,6 +31,11 @@ type websocketLogHandler struct {
 	// which are logged (see maskWebsocketTokens)
 	hideTokens bool
 
+	// info lists the messages which are logged as info, whatever level the SDK
+	// gives them (v2.59.0 logged them as info, the SDK logs a normal close as
+	// debug)
+	info map[string]bool
+
 	// debugAsInfo logs the debug records as info. The SDK logs the frames and
 	// the steps of the realtime protocol at debug level; v2.59.0 logged them at
 	// info level, which is what the --verbose log has to show.
@@ -44,6 +50,17 @@ func NewWebsocketLogHandler(log *logger.Logger, muted *atomic.Bool, drop ...stri
 	for _, msg := range drop {
 		h.drop[msg] = true
 	}
+	return h
+}
+
+// NewNotification2LogHandler is the handler of the notification2 client of
+// "notification2 subscriptions subscribe". It does not log "unsubscribing" and
+// "Worker is shutting down" and keeps the lines of v2.59.0 which the SDK now
+// logs as debug (a normal close) at info level: "Channel has been closed" and
+// "websocket error".
+func NewNotification2LogHandler(log *logger.Logger) slog.Handler {
+	h := NewWebsocketLogHandler(log, nil, "unsubscribing", "Worker is shutting down").(*websocketLogHandler)
+	h.info = map[string]bool{"Channel has been closed": true, "websocket error": true}
 	return h
 }
 
@@ -114,7 +131,7 @@ func (h *websocketLogHandler) Handle(_ context.Context, r slog.Record) error {
 		h.log.Warn(message)
 	case r.Level >= slog.LevelInfo:
 		h.log.Info(message)
-	case h.debugAsInfo:
+	case h.debugAsInfo, h.info[r.Message]:
 		h.log.Info(message)
 	default:
 		h.log.Debug(message)
@@ -140,7 +157,7 @@ func isInterruptedDial(r slog.Record) bool {
 }
 
 func (h *websocketLogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return &websocketLogHandler{log: h.log, attrs: append(append([]slog.Attr(nil), h.attrs...), attrs...), muted: h.muted, drop: h.drop, hideTokens: h.hideTokens, debugAsInfo: h.debugAsInfo}
+	return &websocketLogHandler{log: h.log, attrs: append(append([]slog.Attr(nil), h.attrs...), attrs...), muted: h.muted, drop: h.drop, info: h.info, hideTokens: h.hideTokens, debugAsInfo: h.debugAsInfo}
 }
 
 func (h *websocketLogHandler) WithGroup(string) slog.Handler { return h }
@@ -169,7 +186,12 @@ func websocketMessage(msg string, attrs map[string]slog.Value, order []string) s
 	switch msg {
 	// realtime
 	case "Establishing connection":
-		return "Establishing connection to " + str("to")
+		return "Establishing connection to " + str("url")
+	case "Retrying":
+		// the SDK writes the wait as duration text, v2.59.0 as whole seconds
+		if d, err := time.ParseDuration(str("retryIn")); err == nil {
+			return fmt.Sprintf("Retrying in %ds", int64(d/time.Second))
+		}
 	case "Waiting for message":
 		return "Waiting for message: id=" + str("id")
 	case "ws (send)", "ws (recv)":
@@ -204,6 +226,10 @@ func websocketMessage(msg string, attrs map[string]slog.Value, order []string) s
 		return msg + ". " + str("err")
 
 	// notification2
+	case "Subscribing":
+		if _, ok := attrs["subscription"]; ok {
+			return "Subscribing to " + str("subscription")
+		}
 	case "Existing token":
 		return fmt.Sprintf("Existing token: alg=%s, valid=%s, expired=%s, issuedAt: %s, expiresAt: %s, subscription=%s, subscriber=%s, shared=%s, tenant=%s",
 			str("alg"), str("valid"), str("expired"), str("issuedAt"), str("expiresAt"), str("subscription"), str("subscriber"), str("shared"), str("tenant"))
