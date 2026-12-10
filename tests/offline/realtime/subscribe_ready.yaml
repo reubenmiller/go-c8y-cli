@@ -46,3 +46,17 @@ tests:
     exit-code: 0
     stdout:
       exactly: "exit=0 out=[]"
+
+  A subscribe which the platform does not answer within 10 seconds prints nothing and exits 0:
+    command: |
+      dir=$(mktemp -d)
+      python3 ./offline/realtime/reconnect_stub.py "$dir/port" nosubscribe &
+      pid=$!
+      trap 'kill $pid 2>/dev/null; rm -rf "$dir"' EXIT
+      for _ in $(seq 1 50); do [ -s "$dir/port" ] && break; sleep 0.1; done
+      rc=0
+      out=$(C8Y_HOST="http://127.0.0.1:$(cat "$dir/port")" c8y realtime subscribe --channel /alarms/1 --duration 1s --withError 2>&1 </dev/null) || rc=$?
+      echo "exit=$rc out=[$out]"
+    exit-code: 0
+    stdout:
+      exactly: "exit=0 out=[]"

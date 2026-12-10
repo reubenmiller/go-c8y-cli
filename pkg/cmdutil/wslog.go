@@ -50,7 +50,13 @@ func NewWebsocketLogHandler(log *logger.Logger, muted *atomic.Bool, drop ...stri
 // NewRealtimeLogHandler is the handler of the realtime client of the factory
 // (see Factory.MuteWebsocketLog).
 func (f *Factory) NewRealtimeLogHandler(log *logger.Logger) slog.Handler {
-	h := NewWebsocketLogHandler(log, &f.wsLogMuted, "Subscription acknowledged successfully").(*websocketLogHandler)
+	// v2.59.0 had none of these records: a subscribe without an answer and a
+	// channel rejected after a reconnect stay silent (see subscribeStream)
+	h := NewWebsocketLogHandler(log, &f.wsLogMuted,
+		"Subscription acknowledged successfully",
+		"Subscription failed",
+		"Subscription rejected after the reconnect",
+	).(*websocketLogHandler)
 	h.debugAsInfo = true
 	if f.Config != nil {
 		if cfg, err := f.Config(); err == nil && cfg != nil {

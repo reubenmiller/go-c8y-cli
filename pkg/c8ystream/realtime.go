@@ -164,11 +164,12 @@ func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, 
 	}()
 
 	res := subscribe(streamCtx)
-	if res.Err != nil && errors.Is(res.Err, realtime.ErrSubscriptionRejected) {
-		// The platform rejected the channel (an id that does not exist), and
-		// SubscribeStream fails with it. v2.59.0 printed nothing and kept the
-		// command open until --duration or Ctrl-C, with exit code 0. Keep that,
-		// see docs/proposals/BREAKING_CHANGE_CANDIDATES.md "A rejected realtime
+	if res.Err != nil && (errors.Is(res.Err, realtime.ErrSubscriptionRejected) || realtime.SubscribeRetryable(res.Err)) {
+		// The platform rejected the channel (an id that does not exist), or gave
+		// no answer within 10 seconds, and SubscribeStream fails with it. v2.59.0
+		// did not wait for the answer: it printed nothing and kept the command
+		// open until --duration or Ctrl-C, with exit code 0. Keep that, see
+		// docs/proposals/BREAKING_CHANGE_CANDIDATES.md "A rejected realtime
 		// channel".
 		return waitForEnd(streamCtx, opts.Duration, stop, finish)
 	}
