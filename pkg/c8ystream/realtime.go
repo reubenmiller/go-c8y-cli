@@ -114,6 +114,20 @@ func interruptedConnect(err error, ctx context.Context) error {
 	return err
 }
 
+// waitForEnd is the result of a subscription which streams nothing: it ends at
+// the end of the duration, at Ctrl-C or when ctx has ended already, without
+// output and without an error.
+func waitForEnd(ctx context.Context, duration time.Duration, stop func(string), finish func()) any {
+	return output.Seq(func(yield func(jsondoc.JSONDoc, error) bool) {
+		defer finish()
+		if duration > 0 {
+			timer := time.AfterFunc(duration, func() { stop("Duration has expired. Stopping realtime client") })
+			defer timer.Stop()
+		}
+		<-ctx.Done()
+	})
+}
+
 func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context) op.Result[*stream.Stream[T]]) any {
 	r.configureRealtime()
 	interrupt := make(chan os.Signal, 1)
@@ -139,7 +153,7 @@ func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, 
 	go func() {
 		select {
 		case <-interrupt:
-			if connected.Load() {
+			if connected.Load() || r.Factory.RealtimeConnected() {
 				stop("Stopping realtime client")
 			} else {
 				cancel()
@@ -150,6 +164,22 @@ func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, 
 	}()
 
 	res := subscribe(streamCtx)
+	if res.Err != nil && (errors.Is(res.Err, realtime.ErrSubscriptionRejected) || realtime.SubscribeRetryable(res.Err)) {
+		// The platform rejected the channel (an id that does not exist), or gave
+		// no answer within 10 seconds, and SubscribeStream fails with it. v2.59.0
+		// did not wait for the answer: it printed nothing and kept the command
+		// open until --duration or Ctrl-C, with exit code 0. Keep that, see
+		// docs/proposals/BREAKING_CHANGE_CANDIDATES.md "A rejected realtime
+		// channel".
+		return waitForEnd(streamCtx, opts.Duration, stop, finish)
+	}
+	if res.Err != nil && errors.Is(res.Err, context.Canceled) && ctx.Err() == nil &&
+		(connected.Load() || r.Factory.RealtimeConnected()) {
+		// Ctrl-C (or the duration) after the handshake, while the platform had
+		// not answered the subscribe yet: a normal stop, as in v2.59.0, which had
+		// the handler of Ctrl-C from the handshake on.
+		return waitForEnd(streamCtx, opts.Duration, stop, finish)
+	}
 	if res.Err != nil || res.Data == nil {
 		finish()
 		res.Err = realtimeConnectError(interruptedConnect(res.Err, ctx))

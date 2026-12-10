@@ -4,7 +4,12 @@ successful=false (what a wrong tenant or password does), so that a running strea
 with the handshake error of a reconnect. With the mode "first" it rejects the handshake
 of the first connection too.
 
-usage: reconnect_stub.py <portfile> [reconnect|first]
+Two more modes: "nosubscribe" completes the handshake and never answers a subscribe (a
+platform which is slow to answer), and "rejectresub" answers the subscribe of the first
+connection, drops it, and then answers the handshake of the next connection and rejects
+its subscribe (successful=false, what the platform does for an id which does not exist).
+
+usage: reconnect_stub.py <portfile> [reconnect|first|nosubscribe|rejectresub]
 """
 import base64
 import hashlib
@@ -15,7 +20,8 @@ import sys
 import threading
 
 portfile = sys.argv[1]
-reject_first = len(sys.argv) > 2 and sys.argv[2] == "first"
+mode = sys.argv[2] if len(sys.argv) > 2 else "reconnect"
+reject_first = mode == "first"
 server = socket.socket()
 server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 server.bind(("127.0.0.1", 0))
@@ -67,6 +73,8 @@ def handle(conn):
     with lock:
         connections += 1
         first = connections == 1 and not reject_first
+        # in these modes every connection completes the handshake
+        handshake_ok = first or mode in ("nosubscribe", "rejectresub")
     try:
         data = b""
         while b"\r\n\r\n" not in data:
@@ -92,7 +100,7 @@ def handle(conn):
                 ok = True
                 resp = {"id": msg.get("id"), "channel": msg["channel"], "clientId": msg.get("clientId")}
                 if msg["channel"] == "/meta/handshake":
-                    if first:
+                    if handshake_ok:
                         resp.update({"clientId": "stub-1", "version": "1.0", "supportedConnectionTypes": ["websocket"]})
                     else:
                         ok = False
@@ -100,11 +108,16 @@ def handle(conn):
                 elif msg["channel"] == "/meta/connect":
                     resp["advice"] = {"interval": 0, "timeout": 60000, "reconnect": "retry"}
                 elif msg["channel"] == "/meta/subscribe":
+                    if mode == "nosubscribe":
+                        continue
                     resp["subscription"] = msg.get("subscription")
                     drop = first
+                    if mode == "rejectresub" and not first:
+                        ok = False
                 resp["successful"] = ok
                 responses.append(resp)
-            send_text(conn, json.dumps(responses))
+            if responses:
+                send_text(conn, json.dumps(responses))
             if drop:
                 return
     except (EOFError, OSError):
