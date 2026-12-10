@@ -361,10 +361,12 @@ func (p *uploadPlan) upload(ctx context.Context, client *apiv2.Client, progress 
 				fail(created.Err)
 				return
 			}
-			if appID = created.Data.ID(); appID == "" {
-				// dry run: the plugin was not created, so there is no version to upload
+			if created.DryRun {
+				// dry run: the plugin was not created, so there is no version to
+				// upload (the id of the dry-run value is only a placeholder)
 				return
 			}
+			appID = created.Data.ID()
 		} else if p.plugin.Availability != "" {
 			// Update the existing plugin
 			updated := client.UIPlugins.Update(ctx, appID, plugins.UpdateOptions{Body: map[string]any{"availability": p.plugin.Availability}})
