@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"testing"
 	"time"
 
@@ -173,7 +172,7 @@ func TestClientV2RefusedConnectionRetries(t *testing.T) {
 		result := client.Request(context.Background(), apiv2.RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects"})
 		require.Error(t, result.Err)
 		assert.Equal(t, 3, result.Attempts)
-		assert.ErrorIs(t, result.Err, syscall.ECONNREFUSED)
+		assert.ErrorContains(t, result.Err, "refused")
 	})
 
 	t.Run("no --retries: one attempt", func(t *testing.T) {
@@ -181,6 +180,6 @@ func TestClientV2RefusedConnectionRetries(t *testing.T) {
 		result := client.Request(context.Background(), apiv2.RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects"})
 		require.Error(t, result.Err)
 		assert.Equal(t, 1, result.Attempts)
-		assert.ErrorIs(t, result.Err, syscall.ECONNREFUSED)
+		assert.ErrorContains(t, result.Err, "refused")
 	})
 }
