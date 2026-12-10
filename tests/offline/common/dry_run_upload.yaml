@@ -66,3 +66,22 @@ tests:
       exactly: |
         1
         POST /inventory/binaries
+
+  # A new plugin: the dry run prints the create of the plugin and stops there,
+  # as the plugin was not created and there is no id to upload a version to.
+  # The value of a dry-run create has the placeholder id "dry-run" (go-c8y),
+  # which must not lead to a version upload to /application/applications/dry-run.
+  ui plugins create --file --dry of a new plugin prints only the create of the plugin:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      D="$(mktemp -d)"
+      python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w"); z.writestr("cumulocity.json", "{\"name\":\"myplugin\",\"key\":\"myplugin-key\",\"contextPath\":\"myplugin\",\"version\":\"1.0.0\",\"package\":\"plugin\"}"); z.close()' "$D/myplugin.zip"
+      c8y ui plugins create --file "$D/myplugin.zip" --dry --dryFormat json --compact \
+        | sed 's/.*"path":"\([^"]*\)","method":"\([A-Z]*\)".*/\2 \1/'
+      requests | cut -d' ' -f1
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST /application/applications
+        GET
