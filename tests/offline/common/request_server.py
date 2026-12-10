@@ -19,6 +19,8 @@ Modes:
                dateFrom/dateTo (inclusive) and by an "_id gt 'N'" in the query, newest
                first (oldest first with revert=true or an "$orderby=_id asc"), and
                paged by currentPage and pageSize, like the platform does
+  dup          two devices (ids 1 and 2, oldest first) are named "dup": a list of managed
+               objects returns the first pageSize of them, a get by id returns that device
   wsfail-<status>
                answers every /notification2/* request with the status (and the error of
                the platform), and every other request with 200 {} (so no websocket
@@ -131,6 +133,12 @@ class Handler(BaseHTTPRequestHandler):
             status, out = 404, {"error": "inventory/Not Found", "message": "Finding device data from database failed", "info": "https://cumulocity.com/api"}
         elif mode == "data" and self.command == "GET" and path in COLLECTIONS:
             out = data_page(path, urlparse(self.path).query)
+        elif mode == "dup" and self.command == "GET" and path == "/inventory/managedObjects":
+            size = int(parse_qs(urlparse(self.path).query).get("pageSize", ["5"])[0])
+            devices = [{"id": "1", "name": "dup", "creationTime": stamp(1)}, {"id": "2", "name": "dup", "creationTime": stamp(2)}]
+            out = {"managedObjects": devices[:size], "statistics": {"currentPage": 1, "pageSize": size}}
+        elif mode == "dup" and self.command == "GET" and path.startswith("/inventory/managedObjects/"):
+            out = {"id": path.rsplit("/", 1)[1], "name": "dup", "creationTime": stamp(1)}
         elif path.endswith("/emptyarr"):
             out = []
         elif path.endswith("/arr"):
