@@ -322,3 +322,37 @@ tests:
       exactly: |
         2
         0
+
+  #
+  # two devices with the same name: the first match, as v2.59.0
+  #
+  It takes the first of two devices with the same name with the lookup request of v2.59.0:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server dup
+      c8y devices get --id dup
+      echo "exit=$?"
+      requests
+    exit-code: 0
+    stdout:
+      exactly: |
+        {"creationTime":"2024-01-01T10:00:01.000Z","id":"1","name":"dup"}
+        exit=0
+        GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dup%27%29+%24orderby%3Dname%2CcreationTime
+        GET /inventory/managedObjects/1
+
+  It resolves the device of a list command to the first of two devices with the same name:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server dup
+      c8y identity list --device dup --dry
+      echo "exit=$?"
+      requests
+    exit-code: 0
+    stdout:
+      contains:
+        - /identity/globalIds/1/externalIds
+        - exit=0
+        - pageSize=1
+      not-contains:
+        - pageSize=2

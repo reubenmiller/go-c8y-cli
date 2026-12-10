@@ -307,6 +307,13 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **Breaks**: scripts that use `devices list --orderBy ""` to read every managed object (unlikely; `inventory list` does that).
 - **Ways to ship**: 3.
 
+### 26. An ambiguous name
+
+- **Today (v3, as `v2.59.0`)**: a name which matches more than one object resolves to the first match, silently: the oldest object by creation time on v3 (`pageSize=1` with `$orderby=name,creationTime`), the first of the server order on `v2.59.0` (`refs[0]` in `c8yfetcher`). The go-c8y v2 SDK fails an ambiguous name by default (`api.NameLookupStrict`, a lookup of `pageSize=2`); the CLI sets `NameLookupFirstMatch` in `pkg/cmdutil/clientv2.go` and in `pkg/extsdk/client.go`, so its requests and results do not change. This covers devices, groups, agents, device profiles, smart groups and the software, firmware and configuration items.
+- **Proposed**: fail with the ids of the matches (safer for update and delete scripts), with an opt-in `--first` (or a setting) for the first match. Related to topic 6.
+- **Breaks**: scripts that rely on the first match of a name which is not unique.
+- **Ways to ship**: 1, then 3.
+
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.
