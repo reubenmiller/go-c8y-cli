@@ -2,6 +2,7 @@ package cmdutil
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -149,4 +150,36 @@ func TestClientV2WaitsForRetryAfter(t *testing.T) {
 	require.NoError(t, result.Err)
 	assert.Equal(t, 2, result.Attempts)
 	assert.GreaterOrEqual(t, time.Since(start), 900*time.Millisecond, "the Retry-After of 1 s is waited for")
+}
+
+// closedLoopbackURL returns the URL of a loopback address which refuses
+// connections.
+func closedLoopbackURL(t *testing.T) string {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	addr := l.Addr().String()
+	require.NoError(t, l.Close())
+	return "http://" + addr
+}
+
+// The SDK does not retry a refused connection with its default count, but the
+// CLI never uses the default count: --retries N retries it N times, as
+// v2.59.0 did through go-retryablehttp, and without --retries it is sent once.
+func TestClientV2RefusedConnectionRetries(t *testing.T) {
+	t.Run("--retries 2: three attempts", func(t *testing.T) {
+		client := retryTestClient(t, closedLoopbackURL(t), 2)
+		result := client.Request(context.Background(), apiv2.RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects"})
+		require.Error(t, result.Err)
+		assert.Equal(t, 3, result.Attempts)
+		assert.ErrorContains(t, result.Err, "refused")
+	})
+
+	t.Run("no --retries: one attempt", func(t *testing.T) {
+		client := retryTestClient(t, closedLoopbackURL(t), 0)
+		result := client.Request(context.Background(), apiv2.RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects"})
+		require.Error(t, result.Err)
+		assert.Equal(t, 1, result.Attempts)
+		assert.ErrorContains(t, result.Err, "refused")
+	})
 }
