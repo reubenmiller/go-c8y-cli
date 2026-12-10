@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# SubscribeStream of the go-c8y SDK waits for the answer of the platform (round 9, PR 9c). The
+# commands keep what v2.59.0 did. The suite runs against the fake server with and without
+# --realtime-subscribe-delay 150ms (see test-cli-offline-realtime in the Taskfile).
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  A subscribe to an id which does not exist prints nothing and exits 0 at --duration:
+    command: |
+      rc=0
+      out=$(c8y operations subscribe --device 999999999999 --duration 1s --withError 2>&1 </dev/null) || rc=$?
+      echo "exit=$rc out=[$out]"
+    exit-code: 0
+    stdout:
+      exactly: "exit=0 out=[]"
+
+  Ctrl-C after the handshake, before the platform answered the subscribe, stops the command as a normal end:
+    command: |
+      dir=$(mktemp -d)
+      python3 ./offline/realtime/reconnect_stub.py "$dir/port" nosubscribe &
+      pid=$!
+      trap 'kill $pid 2>/dev/null; rm -rf "$dir"' EXIT
+      for _ in $(seq 1 50); do [ -s "$dir/port" ] && break; sleep 0.1; done
+      C8Y_HOST="http://127.0.0.1:$(cat "$dir/port")" python3 ./offline/realtime/sigint.py 2 c8y realtime subscribe --channel /alarms/1 --duration 60s --verbose |
+        grep -E '^(exit=|.*Stopping realtime client)' | sed -E 's/^.*(Stopping realtime client)$/\1/' | LC_ALL=C sort -u
+    exit-code: 0
+    stdout:
+      exactly: |
+        Stopping realtime client
+        exit=0
+
+  A channel which the platform rejects after a reconnect keeps the command silent until --duration:
+    command: |
+      dir=$(mktemp -d)
+      python3 ./offline/realtime/reconnect_stub.py "$dir/port" rejectresub &
+      pid=$!
+      trap 'kill $pid 2>/dev/null; rm -rf "$dir"' EXIT
+      for _ in $(seq 1 50); do [ -s "$dir/port" ] && break; sleep 0.1; done
+      rc=0
+      out=$(C8Y_HOST="http://127.0.0.1:$(cat "$dir/port")" c8y realtime subscribe --channel /alarms/1 --duration 8s --withError 2>&1 </dev/null) || rc=$?
+      echo "exit=$rc out=[$out]"
+    exit-code: 0
+    stdout:
+      exactly: "exit=0 out=[]"
+
+  A subscribe which the platform does not answer within 10 seconds prints nothing and exits 0:
+    command: |
+      dir=$(mktemp -d)
+      python3 ./offline/realtime/reconnect_stub.py "$dir/port" nosubscribe &
+      pid=$!
+      trap 'kill $pid 2>/dev/null; rm -rf "$dir"' EXIT
+      for _ in $(seq 1 50); do [ -s "$dir/port" ] && break; sleep 0.1; done
+      rc=0
+      out=$(C8Y_HOST="http://127.0.0.1:$(cat "$dir/port")" c8y realtime subscribe --channel /alarms/1 --duration 1s --withError 2>&1 </dev/null) || rc=$?
+      echo "exit=$rc out=[$out]"
+    exit-code: 0
+    stdout:
+      exactly: "exit=0 out=[]"

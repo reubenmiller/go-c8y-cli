@@ -80,7 +80,9 @@ type Factory struct {
 	runningCommand *cobra.Command
 	streaming      atomic.Bool // the command streams from a websocket (realtime, notification2)
 	wsLogMuted     atomic.Bool
-	timeoutLogged  sync.Once
+	// realtimeConnected is set when the realtime client reports StateConnected
+	realtimeConnected atomic.Bool
+	timeoutLogged     sync.Once
 }
 
 // SetRunningCommand sets the command which runs (a subcommand, where Command is the root),
@@ -100,6 +102,11 @@ func (f *Factory) IsStreaming() bool { return f.streaming.Load() }
 // MuteWebsocketLog stops the log of the websocket clients of the SDK: v2.59.0
 // logged nothing of the clean up of the connection when a command stopped.
 func (f *Factory) MuteWebsocketLog() { f.wsLogMuted.Store(true) }
+
+// RealtimeConnected reports whether the realtime client of the command has
+// reported StateConnected, which is after its handshake. A Ctrl-C from then on
+// stops the command as a normal end (exit code 0), as in v2.59.0.
+func (f *Factory) RealtimeConnected() bool { return f.realtimeConnected.Load() }
 
 // Set reference to the cobra command
 func (f *Factory) SetCommand(cmd *cobra.Command) *Factory {
