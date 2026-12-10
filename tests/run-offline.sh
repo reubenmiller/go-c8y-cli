@@ -22,6 +22,10 @@
 # C8Y_OFFLINE_TLS=1 starts the fake server with --tls (self-signed) and sets
 # C8Y_SETTINGS_DEFAULTS_INSECURE=true.
 #
+# C8Y_OFFLINE_SUBSCRIBE_DELAY=150ms starts the fake server with
+# --realtime-subscribe-delay: it answers a realtime subscribe after that long, as
+# the platform does (about 130 ms).
+#
 # C8Y_OFFLINE_SUITE=go runs the go unit tests (go test, default ./...) with the
 # fake server configured, so the cmd/tests packages (which skip without
 # C8Y_HOST) run too. The arguments are passed to go test.
@@ -50,6 +54,9 @@ FAKESERVER_ARGS=(--addr 127.0.0.1:0)
 if [ "${C8Y_OFFLINE_TLS:-}" = 1 ]; then
     FAKESERVER_ARGS+=(--tls)
 fi
+if [ -n "${C8Y_OFFLINE_SUBSCRIBE_DELAY:-}" ]; then
+    FAKESERVER_ARGS+=(--realtime-subscribe-delay "$C8Y_OFFLINE_SUBSCRIBE_DELAY")
+fi
 "$FAKESERVER" "${FAKESERVER_ARGS[@]}" >"$WORK_DIR/fakeserver.log" 2>&1 &
 FAKESERVER_PID=$!
 cleanup() {
@@ -77,7 +84,7 @@ echo "Fake server: $HOST"
 # the encryption passphrase), except the ones that configure this script.
 for name in $(env | sed -n 's/^\(C8Y_[A-Za-z0-9_]*\)=.*/\1/p'); do
     case "$name" in
-        C8Y_FAKESERVER|C8Y_OFFLINE_SUITE|C8Y_OFFLINE_TLS) ;;
+        C8Y_FAKESERVER|C8Y_OFFLINE_SUITE|C8Y_OFFLINE_TLS|C8Y_OFFLINE_SUBSCRIBE_DELAY) ;;
         *) unset "$name" ;;
     esac
 done

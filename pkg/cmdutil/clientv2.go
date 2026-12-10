@@ -20,6 +20,7 @@ import (
 	c8ycache "github.com/reubenmiller/go-c8y/v2/pkg/c8y"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 )
 
 // sessionFileFlag returns the value of the --session flag
@@ -298,6 +299,12 @@ func (f *Factory) ConfigureRealtime(client *apiv2.Client) error {
 		}
 	}
 	client.Realtime().SetLogger(realtimeLogger)
+	// the stream is connected after the handshake (see Factory.RealtimeConnected)
+	client.Realtime().SetOnStateChange(func(state stream.State, _ error) {
+		if state == stream.StateConnected {
+			f.realtimeConnected.Store(true)
+		}
+	})
 	return nil
 }
 
