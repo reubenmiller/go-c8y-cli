@@ -131,9 +131,10 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
-	// The query is a device query ("q"), which cannot be combined with the _id
-	// keyset (the SDK refuses the strategy "id" with it), so auto pages by
-	// offset, as go-c8y-cli v2.59.0 did, also for --includeAll.
+	// The query is a device query ("q"), which the SDK does not combine with
+	// the _id keyset (it refuses the strategy "id" with it), so auto pages by
+	// offset, also for --includeAll. v2.59.0 used the _id keyset for
+	// --includeAll; the difference is in docs/proposals/BREAKING_CHANGE_CANDIDATES.md.
 	paginationStrategy := pagination.StrategyKind(r.Config.PaginationStrategy())
 	if paginationStrategy == "" {
 		paginationStrategy = pagination.StrategyAuto
