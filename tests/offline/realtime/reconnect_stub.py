@@ -9,7 +9,11 @@ platform which is slow to answer), and "rejectresub" answers the subscribe of th
 connection, drops it, and then answers the handshake of the next connection and rejects
 its subscribe (successful=false, what the platform does for an id which does not exist).
 
-usage: reconnect_stub.py <portfile> [reconnect|first|nosubscribe|rejectresub]
+The mode "unavailable" drops the first connection after the subscribe, answers the websocket
+upgrade of the second connection with 503 (a platform which restarts) and accepts every later
+connection, so the command reconnects.
+
+usage: reconnect_stub.py <portfile> [reconnect|first|nosubscribe|rejectresub|unavailable]
 """
 import base64
 import hashlib
@@ -74,7 +78,8 @@ def handle(conn):
         connections += 1
         first = connections == 1 and not reject_first
         # in these modes every connection completes the handshake
-        handshake_ok = first or mode in ("nosubscribe", "rejectresub")
+        handshake_ok = first or mode in ("nosubscribe", "rejectresub", "unavailable")
+        refuse = mode == "unavailable" and connections == 2
     try:
         data = b""
         while b"\r\n\r\n" not in data:
@@ -82,6 +87,11 @@ def handle(conn):
             if not chunk:
                 return
             data += chunk
+        if refuse:
+            body = b'{"error":"general/internalError","message":"Service Unavailable"}'
+            conn.sendall(b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "
+                         + str(len(body)).encode() + b"\r\n\r\n" + body)
+            return
         key = [l.split(b":", 1)[1].strip() for l in data.split(b"\r\n") if l.lower().startswith(b"sec-websocket-key")][0]
         accept = base64.b64encode(hashlib.sha1(key + b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest())
         conn.sendall(

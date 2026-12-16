@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 )
 
 // websocketLogHandler is the slog handler of the websocket clients of the SDK
@@ -219,6 +220,15 @@ func websocketMessage(msg string, attrs map[string]slog.Value, order []string) s
 	case "Failed to disconnect. %s":
 		return "Failed to disconnect. " + str("err")
 	case "Failed to get advice from server":
+		// go-c8y names the status and the message of a refused upgrade in the
+		// text of a *realtime.ConnectError since round 10; the log keeps the text
+		// built from its URL and Err, which is what the command printed before.
+		if v, ok := attrs["err"]; ok {
+			var connErr *realtime.ConnectError
+			if err, isErr := v.Any().(error); isErr && errors.As(err, &connErr) {
+				return fmt.Sprintf("Failed to get advice from server. realtime: failed to connect to %s: %v", connErr.URL, connErr.Err)
+			}
+		}
 		return "Failed to get advice from server. " + str("err")
 	case "Failed to send disconnect to server":
 		return "Failed to send disconnect to server: " + str("err")

@@ -1,8 +1,9 @@
 // v2-based agent list command: the "query" flag is the iterating input (piped
 // lines feed it, or its own value drives a single run); each item builds a
 // Cumulocity inventory query — always scoped to agents via the
-// com_cumulocity_model_Agent fragment — and drives a typed Agents.ListAll call
-// whose pages stream through the shared output pipeline.
+// com_cumulocity_model_Agent fragment — and drives a Devices.ListAll call (the
+// request keeps the "q" parameter of go-c8y-cli v2.59.0; Agents.ListAll sends
+// "query") whose pages stream through the shared output pipeline.
 
 package agents
 
@@ -16,10 +17,13 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/agents"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/spf13/cobra"
 )
 
@@ -127,22 +131,15 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
-	includeAll := r.Config.IncludeAll()
-
-	// Pagination strategy mirrors devices list: auto by default; a full walk
-	// (--includeAll) defaults to the SDK's _id keyset (dropping the name order
-	// so the keyset applies) unless --orderBy/--paginationStrategy is set.
+	// The query is a device query ("q"), which the SDK does not combine with
+	// the _id keyset (it refuses the strategy "id" with it), so auto pages by
+	// offset, also for --includeAll. v2.59.0 used the _id keyset for
+	// --includeAll; the difference is in docs/proposals/BREAKING_CHANGE_CANDIDATES.md.
 	paginationStrategy := pagination.StrategyKind(r.Config.PaginationStrategy())
 	if paginationStrategy == "" {
 		paginationStrategy = pagination.StrategyAuto
 	}
-	if paginationStrategy == pagination.StrategyAuto && includeAll && !cmd.Flags().Changed("orderBy") {
-		paginationStrategy = pagination.StrategyIDKeyset
-	}
 	orderByValue := orderBy
-	if paginationStrategy == pagination.StrategyIDKeyset {
-		orderByValue = ""
-	}
 
 	paging.Strategy = paginationStrategy
 
@@ -182,7 +179,10 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		q.AddOrderBy(orderByValue)
 
-		opt := agents.ListOptions{Query: q.Build()}
+		// Devices.ListAll sends the query as "q" (the device query) as
+		// go-c8y-cli v2.59.0 did; Agents.ListAll sends "query". The query is
+		// already scoped to agents above.
+		opt := devices.ListOptions{Query: q.Build()}
 		opt.SkipChildrenNames = in.Bool("skipChildrenNames")
 		opt.WithChildren = in.Bool("withChildren")
 		opt.WithChildrenCount = in.Bool("withChildrenCount")
@@ -191,9 +191,17 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt.WithLatestValues = in.Bool("withLatestValues")
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.Agents.ListAll(ctx, opt)
+			return listAgents(ctx, client, opt)
 		}, nil
 	})
+}
+
+// listAgents lists the managed objects of the (agent scoped) query of opt with
+// Devices.ListAll, which sends the query as "q" as go-c8y-cli v2.59.0 did.
+// Agents.ListAll sends "query", which also finds the agents that are not
+// devices; the command keeps the v2.59.0 request.
+func listAgents(ctx context.Context, client *api.Client, opt devices.ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	return client.Devices.ListAll(ctx, opt)
 }
 
 // applyQueryTemplate formats a raw query value with the --queryTemplate (a %s

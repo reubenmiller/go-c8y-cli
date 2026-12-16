@@ -275,12 +275,24 @@ func subscribeStream(ctx context.Context, client *apiv2.Client, opts notificatio
 		// as in v2.59.0 a command error with exit code 100.
 		return nil, cmderrors.CommandError{
 			ErrorType: cmderrors.ErrTypeCommand,
-			Message:   err.Error(),
+			Message:   connectErrorMessage(err),
 			ExitCode:  cmderrors.ExitError,
 		}
 	}
 
 	return st, nil
+}
+
+// connectErrorMessage is the text of the error of a first connect which the
+// platform refused. go-c8y names the status and the platform message in it
+// since round 10; v2.59.0 printed the error of the websocket dialer, so the
+// text of the *UpgradeError's Err (websocket: bad handshake) is kept.
+func connectErrorMessage(err error) string {
+	var upgradeErr *realtime.UpgradeError
+	if errors.As(err, &upgradeErr) && upgradeErr.Err != nil {
+		return upgradeErr.Err.Error()
+	}
+	return err.Error()
 }
 
 // matchesAction reports whether the action matches the action types (every

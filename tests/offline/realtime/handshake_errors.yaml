@@ -203,3 +203,20 @@ tests:
     stderr:
       contains:
         - 'commandError: realtime: handshake failed'
+
+  realtime subscribe --verbose logs a failed reconnect dial without the status of go-c8y:
+    command: |
+      dir=$(mktemp -d)
+      python3 ./offline/realtime/reconnect_stub.py "$dir/port" unavailable &
+      pid=$!
+      trap 'kill $pid 2>/dev/null; rm -rf "$dir"' EXIT
+      for _ in $(seq 1 50); do [ -s "$dir/port" ] && break; sleep 0.1; done
+      C8Y_HOST="http://127.0.0.1:$(cat "$dir/port")" c8y realtime subscribe --channel '/alarms/1' --duration 9s --verbose </dev/null
+    exit-code: 0
+    stderr:
+      contains:
+        - 'Failed to get advice from server. realtime: failed to connect to ws://127.0.0.1:'
+        - '/cep/realtime: websocket: bad handshake'
+      not-contains:
+        - 'status 503'
+        - 'answered with status'
