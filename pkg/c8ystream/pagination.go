@@ -63,6 +63,26 @@ func (r *Runner) PaginationByPage() (pagination.PaginationOptions, error) {
 	return paging, nil
 }
 
+// KeysetOnIncludeAll sets the strategy of a device-query list (devices, agents)
+// and returns the order to put in its query. A full walk (--includeAll) pages by
+// the _id keyset, as v2.59.0 did, so the default name order is dropped (the SDK
+// forces "$orderby=_id asc"; a name order would conflict). An explicit
+// --orderBy or --paginationStrategy wins. orderBy is the value of --orderBy.
+func (r *Runner) KeysetOnIncludeAll(paging *pagination.PaginationOptions, orderBy string) string {
+	strategy := pagination.StrategyKind(r.Config.PaginationStrategy())
+	if strategy == "" {
+		strategy = pagination.StrategyAuto // unset == auto
+	}
+	if strategy == pagination.StrategyAuto && r.Config.IncludeAll() && !r.Cmd.Flags().Changed("orderBy") {
+		strategy = pagination.StrategyIDKeyset
+	}
+	paging.Strategy = strategy
+	if strategy == pagination.StrategyIDKeyset {
+		return ""
+	}
+	return orderBy
+}
+
 // noPageSizeActive reports whether a list sends no page size: the page size
 // (setting or --pageSize) is blank, 0 or 5, and there is no --includeAll. A dry
 // run shows the request without the SDK's default page size already.

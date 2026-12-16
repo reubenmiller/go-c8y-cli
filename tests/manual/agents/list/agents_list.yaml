@@ -59,11 +59,11 @@ tests:
       contains:
         - creationTime.date ge '
 
-  It pages all agents by offset with includeAll (v2.59.0 used the _id keyset, see BREAKING_CHANGE_CANDIDATES.md):
+  It pages all agents by the _id keyset with includeAll, as v2.59.0:
     command: |
       c8y agents list --includeAll --dry |
         c8y util show --select query -o csv
     exit-code: 0
     stdout:
       exactly: |
-        pageSize=2000&q=$filter=(has(com_cumulocity_model_Agent)) $orderby=name
+        pageSize=2000&q=$filter=(_id gt '0' and (has(com_cumulocity_model_Agent))) $orderby=_id asc
