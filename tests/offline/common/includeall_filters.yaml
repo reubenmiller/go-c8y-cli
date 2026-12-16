@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+#
+# --includeAll with a filter pages by the _id keyset inside the query (q for
+# devices and agents), as in v2.59.0. The first request of the walk is shown
+# with --dry. It used to fail with 'pagination strategy "id" cannot be combined
+# with plain filter parameters' (devices) or to page by offset (agents).
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_ACTIVITYLOG_ENABLED: false
+
+tests:
+  devices list --includeAll with a filter sends the _id keyset in q:
+    command: |
+      c8y devices list --name x --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y devices list --type t --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y devices list --query "name eq 'x'" --owner o --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y devices list --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+    exit-code: 0
+    stdout:
+      exactly: |
+        pageSize=2000&q=$filter=(_id gt '0' and (name eq 'x')) $orderby=_id asc
+        pageSize=2000&q=$filter=(_id gt '0' and (type eq 't')) $orderby=_id asc
+        pageSize=2000&q=$filter=(_id gt '0' and (name eq 'x' and (owner eq 'o'))) $orderby=_id asc
+        pageSize=2000&q=$filter=(_id gt '0') $orderby=_id asc
+
+  agents list --includeAll sends the _id keyset in q:
+    command: |
+      c8y agents list --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y agents list --name x --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y agents list --type t --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+    exit-code: 0
+    stdout:
+      exactly: |
+        pageSize=2000&q=$filter=(_id gt '0' and (has(com_cumulocity_model_Agent))) $orderby=_id asc
+        pageSize=2000&q=$filter=(_id gt '0' and (has(com_cumulocity_model_Agent)) and (name eq 'x')) $orderby=_id asc
+        pageSize=2000&q=$filter=(_id gt '0' and (has(com_cumulocity_model_Agent)) and (type eq 't')) $orderby=_id asc
+
+  inventory list --includeAll sends no query, as v2.59.0:
+    command: |
+      c8y inventory list --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+      c8y inventory list --type t --includeAll --dry --dryFormat json --compact --outputTemplate request.query | tail -n 1
+    exit-code: 0
+    stdout:
+      exactly: |
+        pageSize=2000
+        pageSize=2000&type=t
+
+  devices and agents list --includeAll with a filter walk the pages by the _id keyset:
+    command: |
+      for i in 1 2 3 4 5; do c8y devices create --name ia-filter-dev --select id -o csv; done > /dev/null
+      C8Y_SETTINGS_INCLUDEALL_PAGESIZE=2 c8y devices list --name ia-filter-dev --includeAll --select id -o csv | wc -l | tr -d ' '
+      c8y agents create --name ia-filter-agent --select id -o csv > /dev/null
+      C8Y_SETTINGS_INCLUDEALL_PAGESIZE=2 c8y agents list --name ia-filter-agent --includeAll --select name -o csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        5
+        ia-filter-agent

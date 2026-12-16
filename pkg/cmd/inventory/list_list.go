@@ -7,6 +7,7 @@ package inventory
 
 import (
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -109,6 +110,12 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	paging, err := r.PaginationByPage()
 	if err != nil {
 		return err
+	}
+
+	// v2.59.0 sent no query for this list, so --includeAll paged by offset (not
+	// by the _id keyset, which sends a query). An explicit strategy is kept.
+	if r.Config.IncludeAll() && (paging.Strategy == "" || paging.Strategy == pagination.StrategyAuto) {
+		paging.Strategy = pagination.StrategyOffset
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {

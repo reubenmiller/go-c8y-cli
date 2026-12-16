@@ -139,25 +139,12 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
-	includeAll := r.Config.IncludeAll()
-
-	// Pagination strategy: auto by default. A full walk (--includeAll) defaults
-	// to the SDK's _id keyset — which advances an "_id gt '<last id>'" cursor
-	// instead of deep offset paging — by dropping the default name ordering so
-	// the keyset applies. An explicit --orderBy or --paginationStrategy wins.
-	paginationStrategy := pagination.StrategyKind(r.Config.PaginationStrategy())
-	if paginationStrategy == "" {
-		paginationStrategy = pagination.StrategyAuto // unset == auto
-	}
-	if paginationStrategy == pagination.StrategyAuto && includeAll && !cmd.Flags().Changed("orderBy") {
-		paginationStrategy = pagination.StrategyIDKeyset
-	}
-	orderByValue := orderBy
-	if paginationStrategy == pagination.StrategyIDKeyset {
-		orderByValue = "" // the SDK forces "$orderby=_id asc"; a name order would conflict
-	}
-
-	paging.Strategy = paginationStrategy
+	// A full walk (--includeAll) defaults to the SDK's _id keyset, which
+	// advances an "_id gt '<last id>'" cursor instead of deep offset paging, by
+	// dropping the default name ordering. An explicit --orderBy or
+	// --paginationStrategy wins.
+	orderByValue := r.KeysetOnIncludeAll(&paging, orderBy)
+	paginationStrategy := paging.Strategy
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		// Per item: read each flag as a plain value (with -.path input refs) and
