@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# go-c8y (round 10) names the status and the platform message in the error of a refused first
+# connect of a Notification 2.0 client. go-c8y-cli keeps the text of v2.59.0: the error of the
+# websocket dialer, with exit code 100. The stub answers the first upgrade with 401 and the HTML
+# error page of the platform.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  a refused first connect prints the error of the websocket dialer and exits 100:
+    command: |
+      portfile=$(mktemp)
+      python3 ./offline/notification2/reject_reconnect_stub.py "$portfile" first401 &
+      pid=$!
+      trap 'kill $pid 2>/dev/null; rm -f "$portfile"' EXIT
+      for _ in $(seq 1 50); do [ -s "$portfile" ] && break; sleep 0.1; done
+      C8Y_HOST="http://127.0.0.1:$(cat "$portfile")" c8y notification2 subscriptions subscribe --name sub --duration 60s
+    exit-code: 100
+    stderr:
+      contains:
+        - 'commandError: websocket: bad handshake'
+      not-contains:
+        - 'status 401'
+        - 'subscription rejected'
+        - 'Failed to create producer'
+        - '<html'

@@ -2,7 +2,10 @@
 accepts the first websocket upgrade and drops the connection at once, and
 answers every later upgrade (the reconnect) with the HTTP status 403.
 
-usage: reject_reconnect_stub.py <portfile>
+With the mode "first401" the first upgrade is refused too, with 401 and the HTML error
+page of the platform (Jetty), as a refused first connect is.
+
+usage: reject_reconnect_stub.py <portfile> [first401]
 """
 import base64
 import hashlib
@@ -13,6 +16,7 @@ import sys
 import threading
 
 portfile = sys.argv[1]
+mode = sys.argv[2] if len(sys.argv) > 2 else ""
 server = socket.socket()
 server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 server.bind(("127.0.0.1", 0))
@@ -49,6 +53,14 @@ def handle(conn):
         with lock:
             upgrades += 1
             first = upgrades == 1
+        if first and mode == "first401":
+            message = "Failed to create producer/consumer: Exception when verifying claims of Notifications 2.0 token ending validtoken : JWT strings must contain exactly 2 period characters. Found: 0"
+            body = ("<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=ISO-8859-1\"/>\n"
+                    "<title>Error 401 %s</title>\n</head>\n<body><h2>HTTP ERROR 401 %s</h2>\n</body>\n</html>\n" % (message, message)).encode()
+            conn.sendall(b"HTTP/1.1 401 Unauthorized\r\nContent-Type: text/html;charset=iso-8859-1\r\nConnection: close\r\nContent-Length: "
+                         + str(len(body)).encode() + b"\r\n\r\n" + body)
+            conn.close()
+            return
         if not first:
             body = b'{"error":"general/forbidden","message":"subscription was deleted"}'
             conn.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "

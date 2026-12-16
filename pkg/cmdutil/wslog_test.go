@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -129,4 +130,19 @@ func TestRealtimeLogHandlerRetryingInSeconds(t *testing.T) {
 
 	out := logPrefix.ReplaceAllString(read(), "")
 	assert.Equal(t, "Retrying in 2s\nEstablishing connection to wss://t.example.com/cep/realtime\n", out)
+}
+
+// A failed reconnect dial of the realtime client is logged with the URL and the
+// error of the dialer: the status and the message which go-c8y adds to the text
+// of the *ConnectError are not in the line (v3 printed it this way before round 10).
+func TestWebsocketLogHandlerFailedAdviceKeepsTheDialText(t *testing.T) {
+	connErr := &realtime.ConnectError{URL: "wss://h/cep/realtime", Err: errors.New("websocket: bad handshake"), StatusCode: 503, Message: "Service Unavailable"}
+	attrs := map[string]slog.Value{"err": slog.AnyValue(connErr)}
+	assert.Equal(t,
+		"Failed to get advice from server. realtime: failed to connect to wss://h/cep/realtime: websocket: bad handshake",
+		websocketMessage("Failed to get advice from server", attrs, []string{"err"}))
+
+	// any other error keeps its own text
+	attrs = map[string]slog.Value{"err": slog.AnyValue(errors.New("EOF"))}
+	assert.Equal(t, "Failed to get advice from server. EOF", websocketMessage("Failed to get advice from server", attrs, []string{"err"}))
 }

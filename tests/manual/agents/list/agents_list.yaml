@@ -58,3 +58,12 @@ tests:
     stdout:
       contains:
         - creationTime.date ge '
+
+  It pages all agents by offset with includeAll, as v2.59.0 did:
+    command: |
+      c8y agents list --includeAll --dry |
+        c8y util show --select query -o csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        pageSize=2000&q=$filter=(has(com_cumulocity_model_Agent)) $orderby=name
