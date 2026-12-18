@@ -6,7 +6,7 @@ tests:
             json:
                 method: GET
                 path: /inventory/managedObjects
-                query: r/bygroupid\(12345\) and has\(c8y_Patch\)
+                query: r/(^|&)query=[$]filter=bygroupid\(12345\) and has\(c8y_Patch\) [$]orderby=creationTime\.date desc(&|$)
             contains:
                 - bygroupid(12345)
     firmware/patches_list_Get a list of firmware patches where the dependency version starts with '1.':
@@ -16,7 +16,7 @@ tests:
             json:
                 method: GET
                 path: /inventory/managedObjects
-                query: r/bygroupid\(12345\) and has\(c8y_Patch\) and \(c8y_Patch.dependency eq '1\.\*'\)
+                query: r/(^|&)query=[$]filter=bygroupid\(12345\) and has\(c8y_Patch\) and \(c8y_Patch\.dependency eq '1\.\*'\) [$]orderby=creationTime\.date desc(&|$)
             contains:
                 - bygroupid(12345)
                 - c8y_Patch.dependency eq '1.*'

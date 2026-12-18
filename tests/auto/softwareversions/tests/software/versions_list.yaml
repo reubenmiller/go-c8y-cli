@@ -6,7 +6,7 @@ tests:
             json:
                 method: GET
                 path: /inventory/managedObjects
-                query: r/bygroupid\(12345\)
+                query: r/(^|&)query=[$]filter=bygroupid\(12345\) and not\(has\(c8y_Patch\)\) and type eq 'c8y_SoftwareBinary' [$]orderby=creationTime\.date desc,creationTime desc(&|$)
             contains:
                 - bygroupid(12345)
     software/versions_list_Get a list of software package versions from multiple software packages:

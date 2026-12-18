@@ -39,7 +39,7 @@
             "command": "c8y software versions list --software 12345",
             "assertStdOut": {
               "json": {
-                "query": "r/bygroupid\\(12345\\)"
+                "query": "r/(^|&)query=[$]filter=bygroupid\\(12345\\) and not\\(has\\(c8y_Patch\\)\\) and type eq 'c8y_SoftwareBinary' [$]orderby=creationTime\\.date desc,creationTime desc(&|$)"
               },
               "contains": [
                 "bygroupid(12345)"

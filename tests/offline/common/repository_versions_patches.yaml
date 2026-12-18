@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+#
+# The version commands leave out patches, and the patch commands read patches only
+# (go-c8y round 11, N1). The tree is the one of the live probe of go-c8y PR #336: a
+# firmware with the versions 1.0.0 and 2.0.0 and the patch 1.0.1 (dependency 1.0.0),
+# and a software with the versions 1.0.0 and 2.0.0 and a software version 1.0.1 which
+# has c8y_Patch (the platform accepts it; no command creates one, so it is made with
+# --template). The output, the exit codes and the error text are the ones which a build
+# of go-c8y-cli v2.59.0 gives against the same fake server.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+    C8Y_SETTINGS_DEFAULTS_PAGESIZE: " "
+
+tests:
+  The version commands leave out patches and the patch commands read patches only:
+    command: |
+      fw=$(c8y firmware create --name rl-fw-$$ --select id -o csv)
+      c8y firmware versions create --firmware "$fw" --version 1.0.0 --url https://example.com/v1.bin >/dev/null
+      c8y firmware versions create --firmware "$fw" --version 2.0.0 --url https://example.com/v2.bin >/dev/null
+      c8y firmware patches create --firmware "$fw" --version 1.0.1 --dependencyVersion 1.0.0 --url https://example.com/p1.bin >/dev/null
+      sw=$(c8y software create --name rl-sw-$$ --softwareType apt --select id -o csv)
+      c8y software versions create --software "$sw" --version 1.0.0 --url https://example.com/s1.bin >/dev/null
+      c8y software versions create --software "$sw" --version 2.0.0 --url https://example.com/s2.bin >/dev/null
+      c8y software versions create --software "$sw" --version 1.0.1 --url https://example.com/sp.bin --template "{c8y_Patch: {dependency: '1.0.0'}}" >/dev/null
+      echo "firmware versions: $(c8y firmware versions list --firmware "$fw" --select c8y_Firmware.version -o csv | sort | tr '\n' ' ')"
+      echo "firmware patches: $(c8y firmware patches list --firmware "$fw" --select c8y_Firmware.version -o csv | sort | tr '\n' ' ')"
+      echo "software versions: $(c8y software versions list --software "$sw" --select c8y_Software.version -o csv | sort | tr '\n' ' ')"
+      echo "version 1.0.0: $(c8y firmware versions get --firmware "$fw" --id 1.0.0 --select c8y_Firmware.version -o csv)"
+      echo "patch 1.0.1: $(c8y firmware patches get --firmware "$fw" --id 1.0.1 --select c8y_Patch.dependency -o csv)"
+      for cmd in "firmware versions get --firmware $fw --id 1.0.1" "firmware versions delete --firmware $fw --id 1.0.1 --force" "firmware patches get --firmware $fw --id 1.0.0" "software versions get --software $sw --id 1.0.1"; do
+        out=$(c8y $cmd 2>&1 >/dev/null); code=$?
+        printf '%s %s\n' "$code" "$out" | sed 's/^\([0-9]*\) .*ERROR[[:space:]]*/\1 /'
+      done
+      echo "patch still there: $(c8y firmware patches list --firmware "$fw" --select c8y_Firmware.version -o csv)"
+    exit-code: 0
+    stdout:
+      exactly: |
+        firmware versions: 1.0.0 2.0.0 
+        firmware patches: 1.0.1 
+        software versions: 1.0.0 2.0.0 
+        version 1.0.0: 1.0.0
+        patch 1.0.1: 1.0.0
+        4 commandError: referenceByName: no matching items found. name=1.0.1  ::StatusCode=404
+        4 commandError: referenceByName: no matching items found. name=1.0.1  ::StatusCode=404
+        4 commandError: referenceByName: no matching items found. name=1.0.0  ::StatusCode=404
+        4 commandError: referenceByName: no matching items found. name=1.0.1  ::StatusCode=404
+        patch still there: 1.0.1
