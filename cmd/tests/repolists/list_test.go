@@ -41,6 +41,9 @@ func startServer(t *testing.T) {
 	t.Setenv("C8Y_USER", "u")
 	t.Setenv("C8Y_PASSWORD", "p")
 	t.Setenv("C8Y_SETTINGS_DEFAULTS_CACHE", "false")
+	// the expected requests have the default page size of v2.59.0; the offline
+	// suite runs with no page size
+	t.Setenv("C8Y_SETTINGS_DEFAULTS_PAGESIZE", "20")
 }
 
 type dryRequest struct {
