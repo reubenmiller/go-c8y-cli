@@ -44,6 +44,21 @@ tests:
         GET /application/applications?pageSize=1
         GET /audit/auditRecords?pageSize=1
 
+  The lists of the repository send the query of v2.59.0:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      c8y firmware versions list --firmware 12345 >/dev/null
+      c8y firmware patches list --firmware 12345 >/dev/null
+      c8y software versions list --software 12345 >/dev/null
+      requests
+    exit-code: 0
+    stdout:
+      exactly: |
+        GET /inventory/managedObjects?query=%24filter%3Dbygroupid%2812345%29+and+not%28has%28c8y_Patch%29%29+and+type+eq+%27c8y_FirmwareBinary%27+%24orderby%3DcreationTime.date+desc&withParents=true
+        GET /inventory/managedObjects?query=%24filter%3Dbygroupid%2812345%29+and+has%28c8y_Patch%29+%24orderby%3DcreationTime.date+desc&withParents=true
+        GET /inventory/managedObjects?query=%24filter%3Dbygroupid%2812345%29+and+not%28has%28c8y_Patch%29%29+and+type+eq+%27c8y_SoftwareBinary%27+%24orderby%3DcreationTime.date+desc%2CcreationTime+desc&withParents=true
+
   The page of --currentPage is requested:
     command: |
       . ./offline/common/request_lib.sh

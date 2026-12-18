@@ -1,15 +1,13 @@
-// v2-based firmware version list: the firmware flag drives iteration (pipe or
+// firmware versions list: the firmware flag drives iteration (pipe or
 // --firmware); each firmware reference (id or name) is resolved via
-// Repository.Firmware.Items.ResolveID, then drives a typed Versions.ListAll call. The
-// query excludes patches (not(has(c8y_Patch))); the c8y_FirmwareBinary type and
-// bygroupid scoping are applied by the SDK service.
+// Repository.Firmware.Items.ResolveID. The query is the one of v2.59.0
+// (repodetails.RunList), not the one of the version service: the service puts
+// its terms in another order and orders by version.
 
 package versions
 
 import (
 	"context"
-	"fmt"
-	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -17,7 +15,8 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareversions"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/repodetails"
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/spf13/cobra"
 )
 
@@ -87,69 +86,18 @@ Get all versions of a firmware using an existing version object
 
 // RunE executes the command
 func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
-	r, err := c8ystream.NewRunner(cmd, n.factory)
-	if err != nil {
-		return err
-	}
-
-	if err := r.InputFlag("firmware"); err != nil {
-		return err
-	}
-
-	client, err := r.Client()
-	if err != nil {
-		return err
-	}
-
-	paging, err := r.Pagination()
-	if err != nil {
-		return err
-	}
-
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
-
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		// Resolve the firmware reference to an id under a real (dry-disabled)
-		// context so the bygroupid filter is correct even under --dry.
-		fwID, err := client.Repository.Firmware.Items.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("firmware")), nil)
-		if err != nil {
-			return nil, err
-		}
-
-		// Exclude patches and apply the optional url / piped query filters; the
-		// type and version scoping are applied by the SDK service.
-		parts := []string{"not(has(c8y_Patch))"}
-		if raw := in.String("query"); raw != "" {
-			parts = append(parts, applyQueryTemplate(queryTemplate, raw))
-		} else if queryTemplate != "" {
-			parts = append(parts, queryTemplate)
-		}
-		if u := in.String("url"); u != "" {
-			parts = append(parts, fmt.Sprintf("(c8y_Firmware.url eq '%s')", u))
-		}
-
-		opt := firmwareversions.ListOptions{
-			FirmwareID: fwID,
-			Version:    in.String("version"),
-			Query:      strings.Join(parts, " and "),
-		}
-		opt.SkipChildrenNames = in.Bool("skipChildrenNames")
-		opt.WithChildren = in.Bool("withChildren")
-		opt.WithChildrenCount = in.Bool("withChildrenCount")
-		opt.WithGroups = in.Bool("withGroups")
-		opt.WithParents = in.Bool("withParents")
-		opt.PaginationOptions = paging
-		return func(ctx context.Context) any {
-			return client.Repository.Firmware.Versions.ListAll(ctx, opt)
-		}, nil
+	return repodetails.RunList(cmd, n.factory, repodetails.ListSpec{
+		Flag: "firmware",
+		Resolve: func(ctx context.Context, client *apiv2.Client, ref string) (string, error) {
+			return client.Repository.Firmware.Items.ResolveID(ctx, ref, nil)
+		},
+		Terms: func(in *c8ystream.Resolver) []string {
+			return []string{
+				"not(has(c8y_Patch))",
+				"type eq 'c8y_FirmwareBinary'",
+				repodetails.FormatTerm("(c8y_Firmware.version eq '%s')", in.String("version")),
+				repodetails.FormatTerm("(c8y_Firmware.url eq '%s')", in.String("url")),
+			}
+		},
 	})
-}
-
-// applyQueryTemplate formats a raw query value with the --queryTemplate (a %s
-// template). An empty template returns the value unchanged.
-func applyQueryTemplate(template, value string) string {
-	if template == "" {
-		return value
-	}
-	return fmt.Sprintf(template, value)
 }

@@ -1,16 +1,12 @@
-// v2-based software version list: the software flag drives iteration (pipe or
+// software versions list: the software flag drives iteration (pipe or
 // --software); each software reference (id or name) is resolved via
-// Repository.Software.Items.ResolveID, then drives a typed Versions.ListAll call. The
-// query excludes patches (not(has(c8y_Patch))); the c8y_SoftwareBinary type and
-// bygroupid scoping are applied by the SDK service. An empty software lists all
-// versions (no bygroupid scoping), matching v1.
+// Repository.Software.Items.ResolveID, and no software lists the versions of all
+// software. The query is the one of v2.59.0 (repodetails.RunList).
 
 package versions
 
 import (
 	"context"
-	"fmt"
-	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -18,7 +14,8 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareversions"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/repodetails"
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/spf13/cobra"
 )
 
@@ -85,73 +82,21 @@ Get a list of software package versions from multiple software packages
 
 // RunE executes the command
 func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
-	r, err := c8ystream.NewRunner(cmd, n.factory)
-	if err != nil {
-		return err
-	}
-
-	if err := r.InputFlag("software"); err != nil {
-		return err
-	}
-
-	client, err := r.Client()
-	if err != nil {
-		return err
-	}
-
-	paging, err := r.Pagination()
-	if err != nil {
-		return err
-	}
-
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
-
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		// Resolve the software reference to an id under a real (dry-disabled)
-		// context so the bygroupid filter is correct even under --dry. An empty
-		// software lists all versions (no bygroupid scoping).
-		softwareID := ""
-		if ref := c8ystream.NameOrID(in.String("software")); ref != "" {
-			softwareID, err = client.Repository.Software.Items.ResolveID(in.ResolveContext(), ref, nil)
-			if err != nil {
-				return nil, err
+	return repodetails.RunList(cmd, n.factory, repodetails.ListSpec{
+		Flag: "software",
+		Resolve: func(ctx context.Context, client *apiv2.Client, ref string) (string, error) {
+			if ref == "" {
+				return "", nil
 			}
-		}
-
-		// Exclude patches and apply the optional url / piped query filters; the
-		// type and version scoping are applied by the SDK service.
-		parts := []string{"not(has(c8y_Patch))"}
-		if raw := in.String("query"); raw != "" {
-			parts = append(parts, applyQueryTemplate(queryTemplate, raw))
-		} else if queryTemplate != "" {
-			parts = append(parts, queryTemplate)
-		}
-		if u := in.String("url"); u != "" {
-			parts = append(parts, fmt.Sprintf("(c8y_Software.url eq '%s')", u))
-		}
-
-		opt := softwareversions.ListOptions{
-			SoftwareID: softwareID,
-			Version:    in.String("version"),
-			Query:      strings.Join(parts, " and "),
-		}
-		opt.SkipChildrenNames = in.Bool("skipChildrenNames")
-		opt.WithChildren = in.Bool("withChildren")
-		opt.WithChildrenCount = in.Bool("withChildrenCount")
-		opt.WithGroups = in.Bool("withGroups")
-		opt.WithParents = in.Bool("withParents")
-		opt.PaginationOptions = paging
-		return func(ctx context.Context) any {
-			return client.Repository.Software.Versions.ListAll(ctx, opt)
-		}, nil
+			return client.Repository.Software.Items.ResolveID(ctx, ref, nil)
+		},
+		Terms: func(in *c8ystream.Resolver) []string {
+			return []string{
+				"not(has(c8y_Patch))",
+				"type eq 'c8y_SoftwareBinary'",
+				repodetails.FormatTerm("(c8y_Software.version eq '%s')", in.String("version")),
+				repodetails.FormatTerm("(c8y_Software.url eq '%s')", in.String("url")),
+			}
+		},
 	})
-}
-
-// applyQueryTemplate formats a raw query value with the --queryTemplate (a %s
-// template). An empty template returns the value unchanged.
-func applyQueryTemplate(template, value string) string {
-	if template == "" {
-		return value
-	}
-	return fmt.Sprintf(template, value)
 }
