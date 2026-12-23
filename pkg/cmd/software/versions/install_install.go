@@ -12,6 +12,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -153,6 +155,10 @@ func (n *InstallCmd) RunE(cmd *cobra.Command, args []string) error {
 			Type:    in.String("softwareType"),
 		})
 		if err != nil {
+			// as v2.60.0: a version which does not exist
+			if _, _, notFound := core.NameNotFound(err); notFound {
+				return nil, cmderrors.NewUserError("item: not found")
+			}
 			return nil, err
 		}
 		// v1 always emitted c8y_SoftwareUpdate.0.version/url (defaulting to "") via

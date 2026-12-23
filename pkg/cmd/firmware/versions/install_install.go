@@ -10,6 +10,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -156,6 +158,10 @@ func (n *InstallCmd) RunE(cmd *cobra.Command, args []string) error {
 			URL:     in.String("url"),
 		})
 		if err != nil {
+			// as v2.60.0: a version which does not exist
+			if _, _, notFound := core.NameNotFound(err); notFound {
+				return nil, cmderrors.NewUserError("item: not found")
+			}
 			return nil, err
 		}
 		for _, kv := range [][2]string{

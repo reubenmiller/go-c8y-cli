@@ -54,6 +54,9 @@ func (r *Runner) toServerError(err error) error {
 	if lookupErr, ok := r.lookupTransportError(err, false); ok {
 		return lookupErr
 	}
+	if refErr, ok := r.namedReferenceError(err); ok {
+		return refErr
+	}
 	if emptyErr, ok := EmptyReferenceError(err); ok {
 		return emptyErr
 	}
