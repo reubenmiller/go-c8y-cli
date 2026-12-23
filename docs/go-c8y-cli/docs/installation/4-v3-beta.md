@@ -6,6 +6,8 @@ Version 3 of %%c8y%% is available as a beta. You can install it next to version 
 
 Betas are published as [GitHub pre-releases](https://github.com/reubenmiller/go-c8y-cli/releases), for example `v3.0.0-beta.1`. The apt, rpm and apk repositories, the PowerShell Gallery and the `latest` Docker images stay on version 2.
 
+Before you switch scripts to version 3, read [what changes when you upgrade](./5-upgrade-to-v3.md).
+
 ## macOS and Linux (Homebrew)
 
 1. Install the beta

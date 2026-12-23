@@ -222,3 +222,17 @@ func TestParityUtilShowWarns(t *testing.T) {
 		t.Errorf("output %q, log %q", out, logged)
 	}
 }
+
+// P23: query values are percent-encoded once. This differs from v2.60.0, which
+// sent some as they were, and is kept (see the upgrade page).
+func TestParityQueryEncoding(t *testing.T) {
+	c, rec, _ := newParityCLI(t)
+	for value, want := range map[string]string{"name eq 'a+b'": "a%2Bb", "name eq '%2B'": "%252B"} {
+		rec.take()
+		_, code, message, _ := c.run(t, noPipe, "devices", "list", "--query", value)
+		requests := rec.take()
+		if code != cmderrors.ExitOK || len(requests) != 1 || !strings.Contains(requests[0].query, want) {
+			t.Errorf("%s: exit %d %s, requests %v", value, code, message, requests)
+		}
+	}
+}

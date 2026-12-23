@@ -1,0 +1,80 @@
+---
+title: Upgrade from version 2 to version 3
+---
+
+This page lists what you notice when you switch from %%c8y%% v2.60.0 to version 3. It describes `v3.0.0-beta.1` and later. Version 3 works with the same sessions, settings, views, templates and extensions. To try it next to version 2, see [Version 3 (beta)](./4-v3-beta.md).
+
+Version 3 keeps the commands and flags of v2.60.0. Commands, output, exit codes and requests are meant to be the same. The differences below are intended. If you find another one, please [report it](https://github.com/reubenmiller/go-c8y-cli/issues).
+
+## Check your scripts first
+
+### Query values are percent-encoded once
+
+Version 3 encodes every query value. Version 2 sent some values as they were, so a `+` reached Cumulocity as a space. If your script encodes a value itself to work around this, remove the workaround.
+
+```bash
+# version 2 needed %2B to send a "+"
+c8y devices list --query "name eq 'a%2Bb'"
+
+# version 3
+c8y devices list --query "name eq 'a+b'"
+```
+
+In version 3, `%2B` is searched as the three characters `%2B`. In the URL of `c8y api`, a `%` which is not followed by two hex digits is an error (`invalid URL escape`, exit code 101). Version 2 dropped such a parameter without a message.
+
+### Exit codes and error messages
+
+| Situation | v2.60.0 | Version 3 |
+|---|---|---|
+| A request for a later page fails (`--includeAll`, `--totalPages`), for example with status 500, 429 or 404 | `Failed to parse response`, exit code 100 | The error of the server, and the exit code of its status (50, 29, 4) |
+| A name cannot be looked up, for example with status 401 or 503 | `Could not fetch by id`, exit code 101 | The error of the server, and the exit code of its status (1, 53) |
+| An upload without `--file` (for example `binaries create`) | Sends a request without the file, or crashes | `--file is required`, exit code 101 |
+| `microservices serviceusers get` with an unknown name | No output, exit code 0 | Exit code 4 |
+| `operations wait` with several failing ids | Only the last error, exit code 100 | One error per id, exit code 104 |
+| `ui applications plugins list` with an unknown application | No output, exit code 0 | Exit code 4 |
+
+### Commands which now stop before they send a request
+
+Version 2 sent an incomplete request in these cases. Version 3 reports the missing value and sends nothing.
+
+- `tenants applications enable` without `--application`
+- `applications createHostedApplication` without a name
+- `userroles addRoleToGroup` without `--role`
+- `devices statistics list` with a `--date` which is not a date
+
+A few messages also differ, for example the list of missing properties of `configuration create`, `configuration send` and `software versions uninstall`.
+
+## Requests
+
+- With `--includeAll`, a list can send one more request than version 2 after a page which is not full. The output is the same. For example, 3,000 devices take 3 requests instead of 2.
+- `--totalPages` on the inventory lists (devices, device groups, software, firmware and similar) keeps the order by name. Version 2 ordered by id.
+- `--includeAll` with an explicit `--orderBy` keeps your order. Version 2 replaced it with the order by id.
+- Some name lookups request another page size or another order.
+
+## Output
+
+- `--withTotalPages` and `--withTotalElements` with `--select` print each item, and not the whole response. A path such as `statistics.totalElements` matches nothing. `c8y api` is not affected.
+- `--progress` shows one line.
+- `--dry` sends nothing in cases where version 2 uploaded a file, for example `configuration create --file`.
+- With `--outputFile`, piped input and several pages write every document. Version 2 kept only the last one.
+
+## Flags which accept several values
+
+Commands which only read, such as `applications get --id` or `tenants get --id`, use every value of a repeated flag. Version 2 used the last one.
+
+## New in version 3
+
+- `c8y mqtt` sends and receives MQTT messages as a device.
+- `c8y smartrest` sends, converts and looks up SmartREST messages.
+- `c8y datahub configuration list`, `c8y datahub scheduler list`, `c8y datahub tenant get`, `c8y datahub users list` and `c8y identity find`.
+- `--paginationStrategy` chooses how a list is paged.
+- `measurements deleteCollection` has `--valueFragmentType` and `--valueFragmentSeries`.
+- More commands have `--data`, `--template` and `--templateVars`.
+
+## Extensions
+
+Your installed extensions work with both versions.
+
+If you build a binary extension with [extsdk](https://github.com/reubenmiller/go-c8y-cli/tree/v3/pkg/extsdk), `Context.Client()` now returns the client of version 2 of the [Go SDK](https://github.com/reubenmiller/go-c8y). A built extension keeps working. When you update `extsdk`, change the code which uses the client.
+
+Go programs which import packages of %%c8y%% itself are affected: several internal packages were removed or merged.
