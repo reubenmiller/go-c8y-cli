@@ -57,6 +57,12 @@ func LookupSoftware(ctx context.Context, client *apiv2.Client, in Software) (Sof
 
 	if needsVersionLookup(in.Name, in.Version, in.URL) {
 		ref := SoftwareVersionRef(in.Version, in.Name)
+		if in.Name == "" {
+			var err error
+			if ref, err = VersionWithoutParent(ctx, client, SoftwareVersionKind, in.Version); err != nil {
+				return out, err
+			}
+		}
 		res := client.Repository.Software.Versions.Get(ctx, ref, softwareversions.GetOptions{WithParents: true})
 		if res.Err != nil {
 			return out, res.Err
@@ -93,6 +99,12 @@ func LookupFirmware(ctx context.Context, client *apiv2.Client, in Firmware) (Fir
 		return out, nil
 	}
 	ref := FirmwareVersionRef(in.Version, in.Name)
+	if in.Name == "" {
+		var err error
+		if ref, err = VersionWithoutParent(ctx, client, FirmwareVersionKind, in.Version); err != nil {
+			return out, err
+		}
+	}
 	res := client.Repository.Firmware.Versions.Get(ctx, ref, firmwareversions.GetOptions{WithParents: true})
 	if res.Err != nil {
 		return out, res.Err

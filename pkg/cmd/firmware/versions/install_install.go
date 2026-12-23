@@ -8,6 +8,7 @@ package versions
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -109,21 +110,8 @@ func (n *InstallCmd) RunE(cmd *cobra.Command, args []string) error {
 		flags.WithAnyStringValue("version", "c8y_Firmware.version"),
 		flags.WithAnyStringValue("url", "c8y_Firmware.url"),
 		flags.WithStringValue("description", "description"),
-		flags.WithDefaultTemplateString(`
-{
-  _version:: if std.objectHas(self.c8y_Firmware, 'version') then self.c8y_Firmware.version else '',
-  description:
-    ('Update firmware to: "%s"' % self.c8y_Firmware.name)
-    + (if self._version != "" then " (%s)" % self._version else "")
-}
-`),
 		cmdutil.WithTemplateValue(n.factory),
 		flags.WithTemplateVariablesValue(),
-		// version is intentionally not required: v1 emitted c8y_Firmware.version: ""
-		// via the computed firmwareDetails type and only checked key existence; an
-		// empty version is valid. The default is filled in below. deviceId is
-		// checked explicitly in the builder (the driver supplies it per item).
-		flags.WithRequiredProperties("c8y_Firmware.name"),
 	)
 	if err != nil {
 		return err
@@ -176,6 +164,23 @@ func (n *InstallCmd) RunE(cmd *cobra.Command, args []string) error {
 			{"c8y_Firmware.url", details.URL},
 		} {
 			if body, err = sjson.SetBytes(body, kv[0], kv[1]); err != nil {
+				return nil, err
+			}
+		}
+
+		// The version can be empty (as in v2.60.0), the name can't
+		name := gjson.GetBytes(body, "c8y_Firmware.name").String()
+		if name == "" {
+			return nil, cmderrors.NewUserError("Body is missing required properties: c8y_Firmware.name")
+		}
+		// The default description uses the details of the repository, and not the
+		// flags, which can be ids
+		if !gjson.GetBytes(body, "description").Exists() {
+			description := fmt.Sprintf(`Update firmware to: "%s"`, name)
+			if version := gjson.GetBytes(body, "c8y_Firmware.version").String(); version != "" {
+				description += fmt.Sprintf(" (%s)", version)
+			}
+			if body, err = sjson.SetBytes(body, "description", description); err != nil {
 				return nil, err
 			}
 		}
