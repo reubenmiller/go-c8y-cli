@@ -53,6 +53,9 @@ func (s *Server) addPrompts(server *mcp.Server) {
 
 func (s *Server) handleSwitchPrompt(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
 	var session, modeName string
+	if req != nil {
+		ctx = WithRequest(ctx, Request{Session: req.Session, Prompt: PromptSwitchSession})
+	}
 	if req != nil && req.Params != nil {
 		session = strings.TrimSpace(req.Params.Arguments[argSession])
 		modeName = strings.TrimSpace(req.Params.Arguments[argMode])

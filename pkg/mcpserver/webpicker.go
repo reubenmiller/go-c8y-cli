@@ -155,6 +155,11 @@ type WebPicker struct {
 	// straight away whether the session works, and can retry (e.g. after entering a
 	// wrong passphrase). The selection is only finished when the login succeeds
 	Login LoginFunc
+
+	// Requester optional description of the agent which asks for the session. It is shown
+	// on the page (and the project in the tab title and notification), so the user can tell
+	// the pickers of several agents apart
+	Requester *Requester
 }
 
 func randomToken() string {
@@ -257,12 +262,16 @@ func (w *WebPicker) Unlock(ctx context.Context, title string, message string, ch
 
 // pickerView data of the page
 type pickerView struct {
-	Title   string
-	Message string
-	Nonce   string
-	CSRF    string
-	Timeout int
-	Choices []SessionChoice
+	Title string
+	// TabTitle title of the browser tab, which includes the agent's project
+	TabTitle string
+	Message  string
+	// Requester the agent which asks for the session, if known
+	Requester *Requester
+	Nonce     string
+	CSRF      string
+	Timeout   int
+	Choices   []SessionChoice
 	// Groups the choices grouped by source. ShowGroups is true if there is more than
 	// one source (or a source has an error), so the headings are shown
 	Groups     []pickerGroup
@@ -348,6 +357,13 @@ func (w *WebPicker) run(ctx context.Context, title string, message string, choic
 	render := func(rw http.ResponseWriter, status int, view pickerView) {
 		view.Nonce = randomToken()
 		view.Title = title
+		view.TabTitle = title
+		if project := w.Requester.Project(); project != "" {
+			view.TabTitle = project + ": " + title
+		}
+		if !w.Requester.Empty() {
+			view.Requester = w.Requester
+		}
 		view.CSRF = csrf
 		view.Timeout = int(timeout.Minutes())
 		view.CanGoBack = !unlockOnly
@@ -635,6 +651,9 @@ func (w *WebPicker) run(ctx context.Context, title string, message string, choic
 		if unlockOnly {
 			notice = "Log in to the Cumulocity session for the MCP server in your browser."
 		}
+		if project := w.Requester.Project(); project != "" {
+			notice = strings.TrimSuffix(notice, ".") + " (agent in " + project + ")."
+		}
 		go w.Notify(notice)
 	}
 
@@ -659,7 +678,7 @@ var pickerPage = template.Must(template.New("picker").Parse(`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>{{.Title}} - Cumulocity</title>
+<title>{{.TabTitle}} - Cumulocity</title>
 <style nonce="{{.Nonce}}">
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -802,6 +821,14 @@ var pickerPage = template.Must(template.New("picker").Parse(`<!doctype html>
     display: grid; gap: 4px; padding: 14px 16px; margin-bottom: 20px;
     background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px;
   }
+  .requester {
+    display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; padding: 12px 16px; margin-bottom: 20px;
+    background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 12px; font-size: .85rem;
+  }
+  .requester .label { grid-column: 1 / -1; margin: 0 0 4px; color: var(--accent); }
+  .requester dt { color: var(--faint); }
+  .requester dd { color: var(--fg); overflow-wrap: anywhere; }
+  .requester code { font-family: var(--mono); font-size: .8rem; }
   .error {
     margin-bottom: 16px; padding: 12px 14px; font-size: .9rem; color: var(--error);
     background: var(--error-soft); border: 1px solid var(--error-line); border-radius: 12px; overflow-wrap: anywhere;
@@ -847,6 +874,15 @@ var pickerPage = template.Must(template.New("picker").Parse(`<!doctype html>
 </style>
 </head>
 <body>
+{{define "requester"}}{{if .}}
+  <dl class="requester" aria-label="Agent which asks for the session">
+    <span class="label">Requested by</span>
+    {{if .Client}}<dt>Agent</dt><dd>{{.Client}}</dd>{{end}}
+    {{if .Folder}}<dt>Folder</dt><dd><code title="{{.Folder}}">{{.Folder}}</code></dd>{{end}}
+    {{if .Trigger}}<dt>Trigger</dt><dd>{{.Trigger}}</dd>{{end}}
+    {{if .Command}}<dt>Command</dt><dd><code>{{.Command}}</code></dd>{{end}}
+  </dl>
+{{end}}{{end}}
 {{define "session"}}
   <span class="row"><span class="name">{{.Name}}</span>{{if .Current}}<span class="pill accent">current</span>{{end}}{{if .NeedsPassphrase}}<span class="pill">encrypted</span>{{end}}{{if .Group}}<span class="pill">{{.Group}}</span>{{end}}</span>
   <span class="details">{{.Host}}{{if .Tenant}} · {{.Tenant}}{{end}}{{if .Username}} · {{.Username}}{{end}}</span>
@@ -906,6 +942,7 @@ var pickerPage = template.Must(template.New("picker").Parse(`<!doctype html>
   {{template "logo"}}
   <h1>{{.Title}}</h1>
   <p class="lead">{{if .Message}}{{.Message}}{{else if and .AskPassphrase .AskCode}}The session is encrypted and needs two-factor authentication. Enter the passphrase and the code from your authenticator app.{{else if .AskPassphrase}}The session is encrypted. Enter the passphrase to unlock it.{{else if .AskCode}}The session needs two-factor authentication. Enter the code from your authenticator app.{{else}}Log in to the session.{{end}}</p>
+  {{template "requester" .Requester}}
   <div class="selected">{{template "session" .Unlock}}</div>
   {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
   <form method="post" action="/select" class="login" id="login">
@@ -938,6 +975,7 @@ var pickerPage = template.Must(template.New("picker").Parse(`<!doctype html>
   {{template "logo"}}
   <h1>{{.Title}}</h1>
   <p class="lead">Choose the session the AI agent works with. This page expires in {{.Timeout}} minutes.</p>
+  {{template "requester" .Requester}}
   {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
   <input type="search" id="filter" placeholder="Filter by name, host, tenant or user" autofocus autocomplete="off" aria-label="Filter sessions">
   <form method="post" action="/select" class="login">

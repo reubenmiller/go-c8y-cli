@@ -336,6 +336,7 @@ func (s *Server) checkGate(ctx context.Context, req *mcp.CallToolRequest, tool s
 	if req != nil {
 		ss = req.Session
 	}
+	ctx = WithRequest(ctx, Request{Session: ss, Tool: tool, Command: command})
 	if err := s.Gate(ctx, ss); err != nil {
 		s.logCall(tool, command, "client not approved")
 		return errorResult("%s", err)
