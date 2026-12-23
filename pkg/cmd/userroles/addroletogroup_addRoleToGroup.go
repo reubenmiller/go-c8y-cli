@@ -3,7 +3,7 @@
 // UserRoles.Groups.AssignRole. The assignment body is { role: { self } }; the
 // role's self link is taken from a piped role's self/id or built from the role
 // name (cmdparser.RoleSelfLink); the SDK writes it over the body. A group name reference is resolved to its id
-// via the groupByName endpoint (under ResolveContext so it works under --dry).
+// with c8ystream.UserGroupID (under ResolveContext so it works under --dry).
 
 package userroles
 

@@ -1,7 +1,7 @@
 // v2-based trusted device certificate update: the id flag drives iteration (pipe
 // or --id) and the body builder (name/status/autoRegistrationEnabled +
 // --data/--template) is evaluated per item. Each reference (a fingerprint or a
-// name, resolved via TrustedCertificates.ResolveID) feeds
+// name, resolved via c8ystream.CertificateFingerprint) feeds
 // TrustedCertificates.Update.
 
 package certificates

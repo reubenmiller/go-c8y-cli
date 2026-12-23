@@ -4,7 +4,7 @@
 // user's self link is taken from a piped user's self/id or built from the user
 // name (cmdparser.UserSelfLink); the SDK writes it over the body. A group name
 // reference is resolved to its id via
-// the groupByName endpoint (under ResolveContext so it works under --dry).
+// c8ystream.UserGroupID (under ResolveContext so it works under --dry).
 
 package userreferences
 

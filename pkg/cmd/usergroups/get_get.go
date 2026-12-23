@@ -1,5 +1,5 @@
 // v2-based user group get: the id flag drives iteration (pipe or --id); each
-// reference (a group id or name, resolved via the groupByName endpoint) is
+// reference (a group id or name, resolved with c8ystream.UserGroupID) is
 // fetched via UserGroups.Get.
 
 package usergroups

@@ -1,6 +1,6 @@
 // v2-based trusted device certificate get: the id flag drives iteration (pipe or
 // --id); each reference (a fingerprint or a name, resolved to a fingerprint via
-// TrustedCertificates.ResolveID) is fetched via TrustedCertificates.Get.
+// c8ystream.CertificateFingerprint) is fetched via TrustedCertificates.Get.
 
 package certificates
 

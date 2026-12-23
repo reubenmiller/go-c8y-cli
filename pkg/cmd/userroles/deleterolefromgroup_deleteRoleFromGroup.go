@@ -1,7 +1,7 @@
 // v2-based delete-role-from-group: the role flag drives iteration (pipe role
 // names/ids or pass --role), and each role is unassigned from the user group via
 // UserRoles.Groups.UnassignRole. A group name reference is resolved to its id via
-// the groupByName endpoint (under ResolveContext so it works under --dry); the
+// c8ystream.UserGroupID (under ResolveContext so it works under --dry); the
 // role id is the role name (used as-is in the path). Success yields no output.
 
 package userroles

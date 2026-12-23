@@ -1,5 +1,5 @@
 // v2-based user group delete: the id flag drives iteration (pipe or --id); each
-// reference (a group id or name, resolved via the groupByName endpoint) is
+// reference (a group id or name, resolved with c8ystream.UserGroupID) is
 // deleted via UserGroups.Delete. Success yields no output.
 
 package usergroups

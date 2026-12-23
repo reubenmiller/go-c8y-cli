@@ -1,6 +1,6 @@
 // v2-based trusted device certificate delete: the id flag drives iteration (pipe
 // or --id); each reference (a fingerprint or a name, resolved via
-// TrustedCertificates.ResolveID) is removed via TrustedCertificates.Delete.
+// c8ystream.CertificateFingerprint) is removed via TrustedCertificates.Delete.
 // Success yields no output.
 
 package certificates

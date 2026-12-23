@@ -1,7 +1,7 @@
 // v2-based delete-user-from-group: the user flag drives iteration (pipe users
 // or pass --user), and each user is removed from the user group via
 // UserGroups.Users.UnassignUser. A group name reference is resolved to its id
-// via the groupByName endpoint (under ResolveContext so it works under --dry);
+// with c8ystream.UserGroupID (under ResolveContext so it works under --dry);
 // the user id is the user name (used as-is in the path). Success yields no output.
 
 package userreferences

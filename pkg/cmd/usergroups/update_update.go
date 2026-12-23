@@ -1,7 +1,7 @@
 // v2-based user group update: the id flag drives iteration (pipe or --id) and the
 // body builder (name/description + --data/--template) is evaluated per item, then
 // both feed UserGroups.Update. The id may be a group id or a name (resolved via
-// the groupByName endpoint).
+// c8ystream.UserGroupID).
 
 package usergroups
 
