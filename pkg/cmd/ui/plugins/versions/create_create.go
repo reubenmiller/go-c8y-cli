@@ -128,9 +128,12 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, fmt.Errorf("--file is required")
 		}
 		version := in.String("version")
-		// Merge the deprecated --tags alias with --tag (both map to the version
-		// tags); drop the empty entries the cobra StringSlice default carries.
-		tags := createNonEmpty(append(in.StringSlice("tags"), in.StringSlice("tag")...))
+		// --tag replaces the values of the deprecated --tags, as in v2.60.0; drop
+		// the empty entries the cobra StringSlice default carries.
+		tags := createNonEmpty(in.StringSlice("tag"))
+		if len(tags) == 0 {
+			tags = createNonEmpty(in.StringSlice("tags"))
+		}
 		var body []byte
 		if withData {
 			if body, err = in.Body(); err != nil {

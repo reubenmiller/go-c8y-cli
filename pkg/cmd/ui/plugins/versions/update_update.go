@@ -112,9 +112,6 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		version := in.String("version")
-		// Merge the deprecated --tags alias with --tag; drop the empty entries the
-		// cobra StringSlice default carries. At least one tag is required (the
-		// endpoint replaces the full tag set).
 		body, err := in.Body()
 		if err != nil {
 			return nil, err
