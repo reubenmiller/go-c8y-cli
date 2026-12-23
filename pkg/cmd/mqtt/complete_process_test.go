@@ -133,13 +133,13 @@ func TestCountStoppedEarly(t *testing.T) {
 		})
 	}
 
-	for name, signal := range map[string]syscall.Signal{"interrupt": syscall.SIGINT, "terminate": syscall.SIGTERM} {
-		t.Run(name, func(t *testing.T) {
+	for signal, code := range map[syscall.Signal]int{syscall.SIGINT: 0, syscall.SIGTERM: 143} {
+		t.Run(signal.String(), func(t *testing.T) {
 			s := &session{t: t, host: s.host, env: s.env}
 			p := subscribe(s, "--count", "5")
 			s.waitTopic("s/ds")
 			require.NoError(t, p.cmd.Process.Signal(signal))
-			assert.Equal(t, 0, p.wait(), p.errOut.String())
+			assert.Equal(t, code, p.wait(), p.errOut.String())
 			assert.Contains(t, p.errOut.String(), "received 0 of 5 messages")
 		})
 	}

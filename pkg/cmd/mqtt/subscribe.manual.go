@@ -41,10 +41,11 @@ Service a device user may only use SmartREST topics, and no client receives its
 own messages. With "c8y mcp serve" give --count or --duration.
 
 The end of --duration is a normal end (exit code 0), but with --count the exit
-code is 106 when fewer messages arrived, also after "c8y mqtt disconnect". Ctrl-C
-and SIGTERM exit with 0, as for other subscribe commands, and print how many of
-the messages arrived on standard error. The command asks for confirmation like
-the commands which send: without a terminal give --force.
+code is 106 when fewer messages arrived, also after "c8y mqtt disconnect". A
+signal then prints how many messages arrived on standard error, and the exit code
+is the one of other subscribe commands: 0 after Ctrl-C and 143 after SIGTERM. The
+command asks for confirmation like the commands which send: without a terminal
+give --force.
 
 A table has the columns time, topic, qos and payload, or with --decode time,
 topic, id, name and the other fields. --select and --view choose other columns.`,
@@ -77,15 +78,47 @@ func addReceiveFlags(cmd *cobra.Command, topics *[]string, decode *bool) {
 
 // stopContext ends with Ctrl-C, SIGTERM or after the duration
 func stopContext(parent context.Context, duration time.Duration) (context.Context, context.CancelFunc) {
-	ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
+	ctx, stopInterrupt := signal.NotifyContext(parent, os.Interrupt)
+	ctx, terminate := context.WithCancelCause(ctx)
+	terminated := make(chan os.Signal, 1)
+	signal.Notify(terminated, syscall.SIGTERM)
+	go func() {
+		select {
+		case <-terminated:
+			terminate(errTerminated)
+		case <-ctx.Done():
+		}
+	}()
+	stop := func() {
+		signal.Stop(terminated)
+		terminate(nil)
+		stopInterrupt()
+	}
 	if duration <= 0 {
 		return ctx, stop
 	}
-	ctx, cancel := context.WithTimeout(ctx, duration)
-	return ctx, func() {
+	limited, cancel := context.WithTimeout(ctx, duration)
+	return limited, func() {
 		cancel()
 		stop()
 	}
+}
+
+// errTerminated is the cause of a context which ended with SIGTERM
+var errTerminated = errors.New("terminated")
+
+// exitTerminated is the exit code which a shell shows for a process which
+// SIGTERM ended
+const exitTerminated = 143
+
+// signaled reports how far --count got when a signal ended ctx. The exit code is
+// the one of other subscribe commands: 0 after Ctrl-C, 143 after SIGTERM.
+func signaled(ctx context.Context, text string, notice func(string)) error {
+	if errors.Is(context.Cause(ctx), errTerminated) {
+		return cmderrors.NewUserErrorWithExitCode(exitTerminated, text)
+	}
+	notice(text)
+	return nil
 }
 
 // limit is --count and --duration
@@ -146,8 +179,9 @@ func listen(ctx context.Context, client mqttshare.Client, topics []string, l lim
 		case errors.Is(stop.Err(), context.DeadlineExceeded):
 			yield(jsondoc.Empty(), notReached(received, l.count, l.duration))
 		case stop.Err() != nil:
-			// Ctrl-C and SIGTERM keep the exit code of other subscribe commands
-			l.notice(countText(received, l.count))
+			if err := signaled(stop, countText(received, l.count), l.notice); err != nil {
+				yield(jsondoc.Empty(), err)
+			}
 		default:
 			yield(jsondoc.Empty(), endedEarly(countText(received, l.count)))
 		}

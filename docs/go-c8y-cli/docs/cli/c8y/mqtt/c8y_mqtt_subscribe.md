@@ -15,10 +15,11 @@ Service a device user may only use SmartREST topics, and no client receives its
 own messages. With "c8y mcp serve" give --count or --duration.
 
 The end of --duration is a normal end (exit code 0), but with --count the exit
-code is 106 when fewer messages arrived, also after "c8y mqtt disconnect". Ctrl-C
-and SIGTERM exit with 0, as for other subscribe commands, and print how many of
-the messages arrived on standard error. The command asks for confirmation like
-the commands which send: without a terminal give --force.
+code is 106 when fewer messages arrived, also after "c8y mqtt disconnect". A
+signal then prints how many messages arrived on standard error, and the exit code
+is the one of other subscribe commands: 0 after Ctrl-C and 143 after SIGTERM. The
+command asks for confirmation like the commands which send: without a terminal
+give --force.
 
 A table has the columns time, topic, qos and payload, or with --decode time,
 topic, id, name and the other fields. --select and --view choose other columns.

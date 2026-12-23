@@ -198,7 +198,7 @@ The program runs without arguments and without a shell, and its environment has 
 
 | Exit code | Meaning |
 |---|---|
-| 0 | done. Also an empty pipe (nothing is sent, with a warning), the end of `--duration` without `--count`, and Ctrl-C or SIGTERM |
+| 0 | done. Also an empty pipe (nothing is sent, with a warning), the end of `--duration` without `--count`, and Ctrl-C |
 | 1 | the login failed. Nothing was sent |
 | 3 | the broker refused a subscription or a message |
 | 4 | `mqtt disconnect` found no open connection |
@@ -206,8 +206,9 @@ The program runs without arguments and without a shell, and its environment has 
 | 101 | wrong use. For example no payload and no pipe, a refused row or topic, or a confirmation which is needed without a terminal |
 | 102 | no session is loaded |
 | 106 | `--count` was not reached within `--duration` or before a disconnect, or no reply arrived with `--replyTopic` |
+| 143 | SIGTERM ended the command before `--count` was reached |
 
-With `--count`, Ctrl-C and SIGTERM keep exit code 0 and print `received 0 of 1 messages` (the agent: `handled 0 of 1 operations`) on standard error. `publish` exits with 0 also when the platform reports the row on `s/e`.
+With `--count`, Ctrl-C keeps exit code 0 and SIGTERM gives 143. Both print `received 0 of 1 messages` (the agent: `handled 0 of 1 operations`) on standard error. `publish` exits with 0 also when the platform reports the row on `s/e`.
 
 ## 8. Clean up
 

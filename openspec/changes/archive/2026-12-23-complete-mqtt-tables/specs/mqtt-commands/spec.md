@@ -8,7 +8,7 @@ When the output is a table and the user chose no columns (`--select`, `--view`),
 - **THEN** the table shows the command text and the error text
 
 ### Requirement: An early end of --count is visible
-With `--count`, a command which ends before the count SHALL say `received N of M messages`. The end of `--duration` and a disconnect SHALL be exit code 106. Ctrl-C and SIGTERM SHALL keep exit code 0 and print the line on standard error.
+With `--count`, a command which ends before the count SHALL say `received N of M messages`. The end of `--duration` and a disconnect SHALL be exit code 106. A signal SHALL print the line on standard error and keep the exit code of the other subscribe commands: 0 for Ctrl-C and 143 for SIGTERM.
 
 #### Scenario: Disconnect from another command
 - **WHEN** `c8y mqtt disconnect` closes the connection of `subscribe --count 5` before a message arrived

@@ -29,9 +29,10 @@ over EXECUTING operations to FAILED before the next test. With "c8y mcp serve"
 give --count or --duration.
 
 With --count the exit code is 106 when --duration or "c8y mqtt disconnect" ends
-the agent before this many operations were handled. Ctrl-C and SIGTERM exit with
-0 and print how many were handled on standard error. The command asks for
-confirmation when the session asks: without a terminal give --force.
+the agent before this many operations were handled. A signal then prints
+how many were handled on standard error, and the exit code is 0 after Ctrl-C and
+143 after SIGTERM. The command asks for confirmation when the session
+asks: without a terminal give --force.
 
 ```
 c8y mqtt agent [flags]

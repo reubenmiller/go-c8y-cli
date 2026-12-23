@@ -115,9 +115,10 @@ over EXECUTING operations to FAILED before the next test. With "c8y mcp serve"
 give --count or --duration.
 
 With --count the exit code is 106 when --duration or "c8y mqtt disconnect" ends
-the agent before this many operations were handled. Ctrl-C and SIGTERM exit with
-0 and print how many were handled on standard error. The command asks for
-confirmation when the session asks: without a terminal give --force.`,
+the agent before this many operations were handled. A signal then prints
+how many were handled on standard error, and the exit code is 0 after Ctrl-C and
+143 after SIGTERM. The command asks for confirmation when the session
+asks: without a terminal give --force.`,
 		Example: heredoc.Doc(`
 			$ c8y mqtt agent --clientId dev01 --supports c8y_Restart,c8y_Command
 			Register the two operations and answer each one with SUCCESSFUL
@@ -265,8 +266,9 @@ func (n *cmdAgent) RunE(cmd *cobra.Command, args []string) error {
 				case errors.Is(ctx.Err(), context.DeadlineExceeded):
 					emit(jsondoc.Empty(), endedEarly(handled+" within "+duration.String()+ignored))
 				case ctx.Err() != nil:
-					// Ctrl-C and SIGTERM keep the exit code of other commands
-					t.notice(handled + ignored)
+					if err := signaled(ctx, handled+ignored, t.notice); err != nil {
+						emit(jsondoc.Empty(), err)
+					}
 				default:
 					emit(jsondoc.Empty(), endedEarly(handled+ignored))
 				}
