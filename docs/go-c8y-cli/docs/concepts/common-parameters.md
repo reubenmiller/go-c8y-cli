@@ -583,7 +583,7 @@ c8y devices list --help category
 
 #### Example: Change the default help level
 
-The help level used when no value is given to `--help` can be changed using the [defaults.help](../configuration/settings#defaultshelp-string) setting, or the `C8Y_SETTINGS_DEFAULTS_HELP` environment variable. A level given on the command line overrides the setting.
+The help level used when no value is given to `--help` can be changed using the [defaults.help](../configuration/settings.md#defaultshelp-string) setting, or the `C8Y_SETTINGS_DEFAULTS_HELP` environment variable. A level given on the command line overrides the setting.
 
 <CodeExample transform="false">
 
