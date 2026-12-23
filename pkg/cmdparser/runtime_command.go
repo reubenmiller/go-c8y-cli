@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/internal/integration/models"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -233,7 +234,7 @@ func (n *RuntimeCmd) RunE(cmd *cobra.Command, args []string) error {
 	pipeOpts := r.InputIterators.PipeOptions
 	if pipeOpts != nil && pipeOpts.Name != "" {
 		current.name = pipeOpts.Name
-		if err := r.InputFlag(pipeOpts.Name); err != nil {
+		if err := r.InputFlag(pipeOpts.Name, pipelineOptions(&n.options.Spec, pipeOpts.Name, cmd.Flags().Changed(pipeOpts.Name))...); err != nil {
 			if paramErr := new(flags.ParameterError); errors.As(err, &paramErr) {
 				return n.missingPipelineParameter(paramErr)
 			}
@@ -270,6 +271,29 @@ func (n *RuntimeCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		return r.RequestCall(client, opts), nil
 	})
+}
+
+// pipelineOptions returns the rule of v2.60.0 for a pipeline parameter which has
+// a value while input is piped: a tenant is used as given and the pipe is not
+// read, the piped item wins over a plain value, and the value of a list or of a
+// reference wins over the piped item.
+func pipelineOptions(spec *models.Command, name string, hasValue bool) []c8ystream.InputFlagOption {
+	for _, p := range spec.GetAllParameters() {
+		if p.Name != name {
+			continue
+		}
+		switch {
+		case p.NamedLookup.Type != "", strings.HasSuffix(p.Type, "[]"), isReferenceLookupType(p.Type):
+			return nil
+		case p.Type == "tenant" && p.TargetType == models.ParamPath:
+			return []c8ystream.InputFlagOption{c8ystream.FlagFirst}
+		case p.Type == "tenant" && hasValue:
+			return []c8ystream.InputFlagOption{c8ystream.FlagOnly}
+		default:
+			return []c8ystream.InputFlagOption{c8ystream.PipeFirst}
+		}
+	}
+	return nil
 }
 
 // missingPipelineParameter reports the required pipeline parameter which has

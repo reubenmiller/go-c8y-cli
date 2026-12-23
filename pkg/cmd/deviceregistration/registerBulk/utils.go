@@ -35,7 +35,7 @@ func run(cmd *cobra.Command, f *cmdutil.Factory, authType types.BulkRegistration
 	}
 	// v2.59.0 sent the requests of the bulk registration commands without a page size
 	r.NoDefaultPageSize()
-	if err := r.InputFlag("id"); err != nil {
+	if err := r.InputFlag("id", c8ystream.ValueOnly); err != nil {
 		return err
 	}
 	if err := r.Body(body...); err != nil {

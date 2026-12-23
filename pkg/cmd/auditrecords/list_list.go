@@ -74,7 +74,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("source"); err != nil {
+	if err := r.InputFlag("source", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

@@ -70,7 +70,7 @@ func (n *CmdSubscribe) RunE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := r.InputFlag("device"); err != nil {
+	if err := r.InputFlag("device", c8ystream.FlagOnly); err != nil {
 		return err
 	}
 	client, err := r.Client()

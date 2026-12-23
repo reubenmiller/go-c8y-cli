@@ -80,7 +80,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("version"); err != nil {
+	if err := r.InputFlag("version", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

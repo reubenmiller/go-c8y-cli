@@ -1,7 +1,6 @@
 // v2-based user group list: lists the (user) groups of a tenant via
-// UserGroups.ListAll. The tenant flag drives iteration (pipe tenants/objects to
-// list each one's groups), defaulting to the current tenant when not given, so
-// the command runs once for the common case.
+// UserGroups.ListAll. The tenant defaults to the current tenant, and the
+// command does not read piped input (as v2.60.0), except with --tenant -.
 
 package usergroups
 
@@ -73,7 +72,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("tenant"); err != nil {
+	if err := r.InputFlag("tenant", c8ystream.FlagOnly); err != nil {
 		return err
 	}
 

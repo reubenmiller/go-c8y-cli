@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -69,16 +70,17 @@ type Runner struct {
 	client         *apiv2.Client // the client built by Client, for the realtime commands
 	realtimeConfig sync.Once     // see configureRealtime
 
-	cursor       *iterator.InputCursor
-	driver       iterator.Iterator // pipe or primary-flag iterator; nil = run once
-	primaryName  string            // flag the driver resolves (e.g. "id"); "" for a plain pipe
-	pipeOverride bool              // another flag claimed the pipe via `-`/`-.path`
-	query        *flags.QueryTemplate
-	body         *mapbuilder.MapBuilder
-	runCtx       context.Context // set in Run; exposed to Build via Resolver.Context
-	submission   *submission     // confirmation + delays; nil when neither applies
-	assert       *assertion      // set by Assert; nil for other commands
-	filters      []string        // filters of the command itself (see Filter)
+	cursor          *iterator.InputCursor
+	driver          iterator.Iterator // pipe or primary-flag iterator; nil = run once
+	primaryName     string            // flag the driver resolves (e.g. "id"); "" for a plain pipe
+	primaryRequired bool              // an item without a value for the driver flag is an error
+	pipeOverride    bool              // another flag claimed the pipe via `-`/`-.path`
+	query           *flags.QueryTemplate
+	body            *mapbuilder.MapBuilder
+	runCtx          context.Context // set in Run; exposed to Build via Resolver.Context
+	submission      *submission     // confirmation + delays; nil when neither applies
+	assert          *assertion      // set by Assert; nil for other commands
+	filters         []string        // filters of the command itself (see Filter)
 
 	userErrorPath     string             // see UserErrorRequests
 	lookupStyled      bool               // see LookupFailureStyle
@@ -96,7 +98,6 @@ type Runner struct {
 	index           int64
 	jobLimitReached atomic.Bool // --maxJobs stopped the command with input left
 	noJobLimit      bool        // --maxJobs does not apply, see unlimitedJobs
-	quietJobLimit   bool        // --maxJobs stops without an error, see InputFlag
 	fileReceived    atomic.Bool // a response with a body was received (--outputFile)
 
 	// tmplInput is the current item's raw input, kept pointed at the item being
@@ -125,6 +126,9 @@ func NewRunner(cmd *cobra.Command, f *cmdutil.Factory) (*Runner, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := checkTenantFlag(cmd); err != nil {
+		return nil, err
+	}
 	r := &Runner{
 		Cmd:            cmd,
 		Factory:        f,
@@ -134,6 +138,32 @@ func NewRunner(cmd *cobra.Command, f *cmdutil.Factory) (*Runner, error) {
 	}
 	inputIterators.InputCursor = r.cursor
 	return r, nil
+}
+
+// tenantCommands are the commands which send --tenant in the path of the
+// request, and use the current tenant when the flag is not given.
+var tenantCommands = []string{
+	" devicemanagement certificates ", " devices statistics ", " features tenants ",
+	" microservices disable ", " microservices enable ", " tenants ",
+	" usergroups ", " userreferences ", " userroles ", " users ",
+}
+
+// checkTenantFlag refuses an empty --tenant (e.g. an unset shell variable), so
+// a command never changes the current tenant instead of the one which was meant.
+func checkTenantFlag(cmd *cobra.Command) error {
+	const name = "tenant"
+	if !cmd.Flags().Changed(name) {
+		return nil
+	}
+	values, err := flags.GetFlagStringValues(cmd, name)
+	if err != nil || slices.ContainsFunc(values, func(v string) bool { return v != "" }) {
+		return nil
+	}
+	path := cmd.CommandPath() + " "
+	if slices.ContainsFunc(tenantCommands, func(c string) bool { return strings.HasPrefix(path, "c8y"+c) }) {
+		return missingParameter(name)
+	}
+	return nil
 }
 
 // Input reads piped stdin one item per line (the default driver). With no
@@ -230,12 +260,36 @@ func isInputFile(p string) bool {
 	return err == nil && !fp.IsDir()
 }
 
+// InputFlagOption is the rule which InputFlag uses when the flag has a value
+// and input is piped. The commands of v2.60.0 did not all have the same rule.
+type InputFlagOption int
+
+const (
+	// PipeFirst uses the piped item, and ignores the value of the flag. It is
+	// the rule of a flag with one plain value (e.g. tenantoptions --key).
+	// Without it the pipe sets the number of items, and the flag the value.
+	PipeFirst InputFlagOption = iota + 1
+	// FlagFirst uses the value of the flag once, and does not read the pipe. It
+	// is the rule of a flag with a tenant. The value is required: the command
+	// never falls back to the current tenant.
+	FlagFirst
+	// FlagOnly never reads the pipe, so the command also runs with an empty
+	// pipe, a pipe which stays open, or in a "while read" loop.
+	FlagOnly
+	// ValueOnly ends the input at an object without the property of the flag,
+	// so nothing is created with the object itself as the value.
+	ValueOnly
+)
+
 // InputFlag makes a flag the iterating driver: piped items feed it (extracting
 // the flag's pipeline property/aliases from JSON), or its own slice/file values
 // drive iteration when there is no pipe (e.g. `--id 1,2,3`). The value is read
 // raw — no name resolution; pass it to a service method (or NameOrID) and let
 // go-c8y resolve. Read it back in Build with in.String(name).
-func (r *Runner) InputFlag(name string) error {
+//
+// An option changes what happens when the flag has a value and input is piped.
+// A flag with a reference to the pipe (`-`/`-.path`) always reads it.
+func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
 	pipeOpts, err := flags.GetPipeOptionsFromAnnotation(r.Cmd)
 	if err != nil {
 		return err
@@ -244,11 +298,15 @@ func (r *Runner) InputFlag(name string) error {
 		// No pipeline annotation: the flag itself drives the loop and piped
 		// items are read by the flag's own name.
 		pipeOpts = &flags.PipelineOptions{Name: name, Property: name}
-		// v2.60.0 did not read piped input here, so the command ran once and
-		// --maxJobs could not fail it
-		r.quietJobLimit = true
 	}
 	pipeOpts.Disabled = pipeOpts.Disabled || r.stdinDisabled()
+	flagFirst := slices.Contains(opts, FlagFirst) && r.Cmd.Flags().Changed(name)
+	if flagFirst && !r.hasFlagValue(name) {
+		return missingParameter(name)
+	}
+	if flagFirst || slices.Contains(opts, FlagOnly) {
+		pipeOpts.Disabled = pipeOpts.Disabled || !r.hasPipeReference()
+	}
 	pipeOpts.EmptyPipe = r.Config != nil && r.Config.AllowEmptyPipe()
 	iter, err := flags.NewFlagWithPipeIterator(r.Cmd, pipeOpts, true)
 	if err != nil {
@@ -260,7 +318,7 @@ func (r *Runner) InputFlag(name string) error {
 		}
 		return err
 	}
-	if iter != nil {
+	if iter != nil && !slices.Contains(opts, PipeFirst) && !slices.Contains(opts, FlagFirst) {
 		// Mirror v1 (flags.WithStringSliceValues): an explicit --<name> value
 		// fills in whenever a piped item yields no value for the bound property,
 		// so e.g. `... | c8y devices update --id 0` still targets id 0 when the
@@ -269,12 +327,30 @@ func (r *Runner) InputFlag(name string) error {
 		// present in the item still wins.
 		if values, verr := flags.GetFlagStringValues(r.Cmd, name); verr == nil && r.Cmd.Flags().Changed(name) && len(values) > 0 && iter.IsBound() && !anyInputReference(values) {
 			iter = iterator.NewOverrideIterator(iter, iterator.NewInfiniteSliceIterator(values))
+		} else if iter.IsBound() && !slices.Contains(opts, ValueOnly) {
+			// An object without the property does not end the input: as in
+			// v2.60.0 the object itself is the value, which then fails with an
+			// error, and the items after it are used.
+			iter = iterator.NewOverrideIterator(iter, nil)
 		}
+	}
+	if iter != nil {
 		r.driver = iter
 	}
 	r.primaryName = name
 	r.detectPipeOverride()
+	if slices.Contains(opts, FlagFirst) {
+		if iter == nil {
+			return missingParameter(name)
+		}
+		r.primaryRequired = true
+	}
 	return nil
+}
+
+// missingParameter is the error of a flag of the path which has no value.
+func missingParameter(name string) error {
+	return fmt.Errorf("missing required parameters. [%s]", name)
 }
 
 // devicePathCommands are the commands whose --device is a path argument rather
@@ -304,6 +380,23 @@ func unlimitedJobs(cmd *cobra.Command) bool {
 // proxied stream. The flags' own values still drive the command.
 func (r *Runner) stdinDisabled() bool {
 	return r.Config != nil && r.Config.DisableStdin()
+}
+
+// hasFlagValue reports whether the flag has a value which is not empty.
+func (r *Runner) hasFlagValue(name string) bool {
+	values, err := flags.GetFlagStringValues(r.Cmd, name)
+	return err == nil && slices.ContainsFunc(values, func(v string) bool { return v != "" })
+}
+
+// hasPipeReference reports whether any flag refers to the pipe (`-`/`-.path`).
+func (r *Runner) hasPipeReference() bool {
+	found := false
+	r.Cmd.Flags().Visit(func(f *pflag.Flag) {
+		if values, err := flags.GetFlagStringValues(r.Cmd, f.Name); err == nil && anyInputReference(values) {
+			found = true
+		}
+	})
+	return found
 }
 
 // anyInputReference reports whether any value is a `-`/`-.path` pipe reference
@@ -666,7 +759,7 @@ func (r *Runner) limitJobs(p Producer) Producer {
 		n = 0
 	}
 	return Limit(p, n, func() {
-		if r.driver == nil || r.quietJobLimit {
+		if r.driver == nil {
 			return
 		}
 		// the item is only read: it is not resolved, and nothing is sent for it
@@ -720,7 +813,12 @@ func (r *Runner) producer(build Build) Producer {
 			return nil, err
 		}
 
-		call, err := build(in)
+		var call Call
+		if r.primaryRequired && in.primary == "" {
+			err = cmderrors.ErrNoMatchesFound
+		} else {
+			call, err = build(in)
+		}
 		if err != nil {
 			// A per-item build/validation error (e.g. a missing required body
 			// property) is item-level: surface it as a job that yields the error

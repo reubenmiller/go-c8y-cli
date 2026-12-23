@@ -1,7 +1,6 @@
 // v2-based user list: lists the users of a tenant via Users.ListAll. The tenant
-// flag drives iteration (pipe tenants/objects to list each one's users),
-// defaulting to the current tenant when not given, so the command runs once for
-// the common case. The username/groups/owner/onlyDevices/withSubusersCount flags
+// defaults to the current tenant, and the command does not read piped input (as
+// v2.60.0), except with --tenant -. The username/groups/owner/onlyDevices/withSubusersCount flags
 // are applied as collection filters.
 
 package users
@@ -79,7 +78,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("tenant"); err != nil {
+	if err := r.InputFlag("tenant", c8ystream.FlagOnly); err != nil {
 		return err
 	}
 

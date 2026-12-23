@@ -70,7 +70,7 @@ func (n *ListResultsCmd) RunE(cmd *cobra.Command, args []string) error {
 	// the page size is sent as the limit of the rows (as in v2.59.0), not as pageSize
 	r.NoDefaultPageSize()
 
-	if err := r.InputFlag("id"); err != nil {
+	if err := r.InputFlag("id", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

@@ -75,7 +75,13 @@ func (n *CmdList) RunE(cmd *cobra.Command, args []string) error {
 	r.NoDefaultPageSize()
 	// v2.59.0 exited with 100 (not 101) when the server could not be reached to look the application up
 	r.LookupFailureStyle("", cmderrors.ExitError)
-	if err := r.InputFlag("application"); err != nil {
+	var opts []c8ystream.InputFlagOption
+	if cmd.Flags().Changed("application") {
+		// v2.60.0 did not read the pipe, so an explicit application does not
+		// depend on it (e.g. in a "while read" loop)
+		opts = append(opts, c8ystream.FlagOnly)
+	}
+	if err := r.InputFlag("application", opts...); err != nil {
 		return err
 	}
 	client, err := r.Client()

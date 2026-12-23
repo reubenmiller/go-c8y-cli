@@ -68,7 +68,7 @@ func (n *CancelCmd) RunE(cmd *cobra.Command, args []string) error {
 	// the Data Hub api does not take the page size of the Cumulocity collections
 	r.NoDefaultPageSize()
 
-	if err := r.InputFlag("id"); err != nil {
+	if err := r.InputFlag("id", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

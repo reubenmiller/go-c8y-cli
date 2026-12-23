@@ -76,7 +76,7 @@ func (n *GetByNameCmd) RunE(cmd *cobra.Command, args []string) error {
 	// a group which is not found is a server error, not an unresolved reference
 	r.DirectNameLookup()
 
-	if err := r.InputFlag("name"); err != nil {
+	if err := r.InputFlag("name", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

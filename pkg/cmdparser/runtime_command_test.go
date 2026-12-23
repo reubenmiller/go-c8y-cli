@@ -2,9 +2,11 @@ package cmdparser
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/internal/integration/models"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 )
@@ -66,6 +68,33 @@ func TestIsReferenceLookupType(t *testing.T) {
 	for _, paramType := range []string{"string", "string[]", "id[]", "tenant", "integer", "source"} {
 		if isReferenceLookupType(paramType) {
 			t.Errorf("%s is not looked up by name", paramType)
+		}
+	}
+}
+
+func TestPipelineOptions(t *testing.T) {
+	path := func(name, paramType string) models.Parameter { return models.Parameter{Name: name, Type: paramType} }
+	spec := &models.Command{
+		PathParameters: []models.Parameter{
+			path("tenant", "tenant"), path("name", "string"), path("ids", "id[]"), path("application", "application"),
+		},
+		QueryParameters: []models.Parameter{path("parent", "tenant")},
+	}
+	cases := []struct {
+		name     string
+		hasValue bool
+		want     []c8ystream.InputFlagOption
+	}{
+		{"tenant", false, []c8ystream.InputFlagOption{c8ystream.FlagFirst}},
+		{"name", true, []c8ystream.InputFlagOption{c8ystream.PipeFirst}},
+		{"ids", true, nil},
+		{"application", true, nil},
+		{"parent", true, []c8ystream.InputFlagOption{c8ystream.FlagOnly}},
+		{"parent", false, []c8ystream.InputFlagOption{c8ystream.PipeFirst}},
+	}
+	for _, tc := range cases {
+		if got := pipelineOptions(spec, tc.name, tc.hasValue); !slices.Equal(got, tc.want) {
+			t.Errorf("%s (value: %t) = %v, want %v", tc.name, tc.hasValue, got, tc.want)
 		}
 	}
 }
