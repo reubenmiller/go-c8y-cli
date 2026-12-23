@@ -40,7 +40,7 @@ func (r *Runner) adapt(v any) output.Seq {
 // adaptItem is adapt for the result of one input item; item is the item's
 // driver value (e.g. the --id), available as {id} in --outputFileRaw.
 func (r *Runner) adaptItem(v any, item string) output.Seq {
-	if r.Config.IsResponseOutput() && r.tmpl == nil && r.Config.GetOutputFileRaw() == "" {
+	if r.Config.IsResponseOutput() && r.tmpl == nil {
 		if src, ok := v.(op.DocumentSource); ok {
 			return skipDeclined(r.serverResponse(src))
 		}
