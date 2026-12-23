@@ -182,6 +182,8 @@ github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223221907-eebdb6398948 h1:LgYwECaw
 github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223221907-eebdb6398948/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
 github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223232913-24933708e517 h1:rHfsgr5jYiMVvRSkMY1H/wiexRzsK2JUXUuW6DxTv5M=
 github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223232913-24933708e517/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
+github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223235322-568ba39875fd h1:pqMzseT6IOZrBri8ujzM9DkkCaBxz9nfEhSyZpF3iBk=
+github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223235322-568ba39875fd/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
 github.com/rivo/uniseg v0.1.0/go.mod h1:J6wj4VEh+S6ZtnVlnTBMWIodfgj8LQOQFoIToxlJtxc=
 github.com/rivo/uniseg v0.2.0/go.mod h1:J6wj4VEh+S6ZtnVlnTBMWIodfgj8LQOQFoIToxlJtxc=
 github.com/rivo/uniseg v0.4.7 h1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=
