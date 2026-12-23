@@ -30,8 +30,23 @@ func ListCall[T jsondoc.Unwrapper, O any](
 	return func(ctx context.Context) any {
 		it := all(ctx, opt)
 		if raw {
-			return output.Seq(it.Pages())
+			return skipEmptyPages(it.Pages())
 		}
 		return output.FromIterator(it.Items())
+	}
+}
+
+// skipEmptyPages drops the empty pages which follow the first page: the request
+// which tells that a list has ended is not output, as in v2.60.0.
+func skipEmptyPages(pages output.Seq) output.Seq {
+	return func(yield func(jsondoc.JSONDoc, error) bool) {
+		printed := false
+		pages(func(doc jsondoc.JSONDoc, err error) bool {
+			if err == nil && printed && emptyPage(doc.Bytes()) {
+				return true
+			}
+			printed = true
+			return yield(doc, err)
+		})
 	}
 }

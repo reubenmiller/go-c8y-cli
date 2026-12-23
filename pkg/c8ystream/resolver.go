@@ -5,10 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/fileguard"
 
@@ -17,6 +20,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/timestamp"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -40,6 +44,10 @@ type Resolver struct {
 	// Build runs is the lookup of the value of this flag (a command reads the
 	// flag, then resolves it), see lookupFlagIsSecondary.
 	lastFlag string
+
+	// err is a value which Build read and which cannot be used, so that no
+	// request is sent (see invalidDate)
+	err error
 }
 
 // lookupFlagIsSecondary reports whether the lookup which failed with err was
@@ -66,7 +74,7 @@ func lookupName(err error) (string, bool) {
 	}
 	var lookupErr *core.LookupError
 	if errors.As(err, &lookupErr) {
-		return strings.TrimPrefix(lookupErr.Reference, "name:"), true
+		return strings.TrimPrefix(strings.TrimPrefix(lookupErr.Reference, "name:"), managedobjects.SchemeDeviceName+":"), true
 	}
 	return "", false
 }
@@ -123,24 +131,33 @@ func (in *Resolver) String(flag string) string {
 }
 
 // Time resolves a flag holding an absolute or relative timestamp (e.g. "-7d")
-// to an ISO-8601 string, or "" when the flag is unset/invalid. Relative-time
-// parsing is a CLI concern; go-c8y has no equivalent yet.
+// to an ISO-8601 string, or "" when the flag is unset. A value which is not a
+// timestamp is returned as it is (the platform rejects it in a query), as in
+// v2.60.0. A percent-encoded value ("%2B00:00") is decoded first, as it is
+// encoded again when it is sent. Relative-time parsing is a CLI concern; go-c8y
+// has no equivalent yet.
 func (in *Resolver) Time(flag string) string {
 	v := in.String(flag)
 	if v == "" {
 		return ""
 	}
+	if decoded, err := url.PathUnescape(v); err == nil {
+		v = decoded
+	}
 	ts, err := timestamp.TryGetTimestamp(v, false, false)
 	if err != nil {
+		in.invalidDate(flag, v)
 		return ""
 	}
 	return ts
 }
 
 // TimeValue resolves a flag holding an absolute or relative timestamp to a
-// time.Time (zero when unset/invalid). Use it to fill typed time.Time fields of
-// an SDK options struct (e.g. events/alarms ListOptions.DateFrom); Time() is
-// for string query expressions.
+// time.Time (zero when unset). Use it to fill typed time.Time fields of an SDK
+// options struct (e.g. events/alarms ListOptions.DateFrom); Time() is for string
+// query expressions. A value which is not a timestamp fails the item: without
+// this the request would be sent without the filter, so that e.g. a
+// deleteCollection would delete more than asked for.
 func (in *Resolver) TimeValue(flag string) time.Time {
 	s := in.Time(flag)
 	if s == "" {
@@ -151,7 +168,13 @@ func (in *Resolver) TimeValue(flag string) time.Time {
 			return t
 		}
 	}
+	in.invalidDate(flag, s)
 	return time.Time{}
+}
+
+// invalidDate records the value of a date flag which cannot be parsed
+func (in *Resolver) invalidDate(flag, value string) {
+	in.err = cmderrors.NewUserError(fmt.Sprintf("invalid date. flag=%s value=%q", flag, value))
 }
 
 // ApplyOverrideSlice sets path in body to a multi-valued flag's value for the

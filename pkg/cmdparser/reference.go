@@ -198,8 +198,10 @@ func dependentValue(cmd *cobra.Command, name string) string {
 // Resolvers of the parameter types
 //
 
+// resolveManagedObject resolves the parameter type "device[]": a name only
+// matches a device, as in v2.60.0
 func resolveManagedObject(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.ManagedObjects.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.Devices.ResolveID(ctx, c8ystream.NameOrID(value), nil)
 }
 
 func resolveAgent(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
@@ -373,7 +375,7 @@ func resolveRemoteAccessConfiguration(deviceFlag string) resolveFunc {
 		if device == "" {
 			return "", fmt.Errorf("device not found")
 		}
-		deviceID, err := r.client.ManagedObjects.ResolveID(ctx, c8ystream.NameOrID(device), nil)
+		deviceID, err := r.client.Devices.ResolveID(ctx, c8ystream.NameOrID(device), nil)
 		if err != nil {
 			return "", err
 		}

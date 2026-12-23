@@ -111,7 +111,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		// childDeviceId is a device reference: resolve a name to its id.
 		for _, device := range in.StringSlice("childDeviceId") {
 			if device != "" {
-				id, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(device), nil)
+				id, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(device), nil)
 				if err != nil {
 					return nil, err
 				}

@@ -114,7 +114,7 @@ func (n *CountCmd) RunE(cmd *cobra.Command, args []string) error {
 			}
 		}
 		if device := in.String("device"); device != "" {
-			opt.Source = c8ystream.NameOrID(device)
+			opt.Source = c8ystream.DeviceRef(device)
 		}
 		return func(ctx context.Context) any {
 			return client.Alarms.Count(ctx, opt)

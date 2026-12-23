@@ -169,6 +169,11 @@ func LookupConfiguration(ctx context.Context, client *apiv2.Client, in Configura
 		return in, nil
 	}
 
+	// without a name, any configuration of the tenant would match
+	if in.Name == "" {
+		return in, fmt.Errorf("configuration: %w", ErrNoMatch)
+	}
+
 	// An explicit managed object id
 	if isID(in.Name) {
 		res := client.Repository.Configuration.Get(ctx, in.Name, configuration.GetOptions{})

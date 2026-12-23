@@ -43,7 +43,7 @@ func ResolveID(ctx context.Context, client *apiv2.Client, deviceRef, idRef strin
 	if idRef == "" || isPlainID(idRef) {
 		return idRef, nil
 	}
-	deviceID, err := client.ManagedObjects.ResolveID(ctx, c8ystream.NameOrID(deviceRef), nil)
+	deviceID, err := client.ManagedObjects.ResolveID(ctx, c8ystream.DeviceRef(deviceRef), nil)
 	if err != nil {
 		return "", err
 	}

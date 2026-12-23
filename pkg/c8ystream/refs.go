@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/matcher"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
@@ -29,6 +30,33 @@ func NameOrID(value string) string {
 	return "name:" + value
 }
 
+// AsID is the value of a flag which takes an id and no name: the text is sent
+// as it is, as in v2.60.0 (a comma list picks its first id, else its first
+// part).
+func AsID(value string) string {
+	return firstOfList(value, c8ydata.IsID)
+}
+
+// IDRef is AsID for an argument of the SDK which also accepts references: a
+// text with a ":" is marked as an id.
+func IDRef(value string) string {
+	value = AsID(value)
+	if strings.Contains(value, ":") {
+		return "id:" + value
+	}
+	return value
+}
+
+// DeviceRef is NameOrID for a flag which takes a device: a name only matches a
+// managed object which is a device (has(c8y_IsDevice)), as in v2.60.0.
+func DeviceRef(value string) string {
+	ref := NameOrID(value)
+	if name, ok := strings.CutPrefix(ref, "name:"); ok {
+		return managedobjects.ByDeviceName(name)
+	}
+	return ref
+}
+
 // BodyRefs turns the references at the given paths of a request body into names
 // or ids, see NameOrID. The SDK resolves them when it sends the body, and would
 // read a device named "id:1" or "query:x" as a reference to another object.
@@ -39,7 +67,11 @@ func BodyRefs(body []byte, paths ...string) (json.RawMessage, error) {
 			continue
 		}
 		var err error
-		if body, err = sjson.SetBytes(body, path, NameOrID(value.Str)); err != nil {
+		ref := NameOrID
+		if path == "source.id" || path == "deviceId" {
+			ref = DeviceRef
+		}
+		if body, err = sjson.SetBytes(body, path, ref(value.Str)); err != nil {
 			return nil, err
 		}
 	}

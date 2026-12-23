@@ -106,7 +106,11 @@ func New(cmd *cobra.Command, f *cmdutil.Factory, a Assert) *cobra.Command {
 		return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 			ref := in.String(flag)
 			if a.Target != Tenant {
-				ref = c8ystream.NameOrID(ref)
+				if flag == "device" {
+					ref = c8ystream.DeviceRef(ref)
+				} else {
+					ref = c8ystream.NameOrID(ref)
+				}
 			}
 			check := a.Check(client, in, ref)
 			input := in.Input()

@@ -80,10 +80,7 @@ func (n *UnassignCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(childref.First(in.StringSlice("id"))), nil)
-		if err != nil {
-			return nil, err
-		}
+		parentID := c8ystream.AsID(childref.First(in.StringSlice("id")))
 		childID := in.String("child")
 		return func(ctx context.Context) any {
 			return client.ManagedObjects.ChildAdditions.Unassign(ctx, parentID, childID, childadditions.UnassignOptions{})

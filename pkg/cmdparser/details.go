@@ -136,7 +136,7 @@ func resolveDeviceService(deviceFlag string) resolveFunc {
 
 		device := dependentValue(cmd, deviceFlag)
 		if device != "" && !isID(device) {
-			id, err := r.client.ManagedObjects.ResolveID(ctx, c8ystream.NameOrID(device), nil)
+			id, err := r.client.Devices.ResolveID(ctx, c8ystream.NameOrID(device), nil)
 			switch {
 			case err == nil:
 				device = id

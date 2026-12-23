@@ -27,6 +27,13 @@ func (r *Runner) Pagination() (pagination.PaginationOptions, error) {
 		maxItems = int64(noPageSize) * max(r.Config.GetTotalPages(), 1)
 		r.dropPageSize.Store(true)
 	}
+	// A command which reads one page prints every item of the response, as
+	// v2.60.0: an endpoint which ignores the page size (e.g. system options)
+	// returns everything, and none of it may be cut on the client.
+	singlePage := !r.Config.IncludeAll() && r.Config.GetTotalPages() <= 1
+	if singlePage {
+		maxItems = 0
+	}
 	return pagination.PaginationOptions{
 		PageSize:          pageSize,
 		WithTotalPages:    common.WithTotalPages,
@@ -40,7 +47,7 @@ func (r *Runner) Pagination() (pagination.PaginationOptions, error) {
 		// e.g. "?pageSize=1"), not the paging strategy's decorated first
 		// request (currentPage=1, the id keyset query). The real request then
 		// matches the --dry one, and --currentPage is kept.
-		SinglePage: !r.Config.IncludeAll() && r.Config.GetTotalPages() <= 1,
+		SinglePage: singlePage,
 	}, nil
 }
 

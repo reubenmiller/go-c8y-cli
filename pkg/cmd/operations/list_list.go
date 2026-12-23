@@ -5,7 +5,6 @@ package operations
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -109,15 +108,15 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			Revert:       in.Bool("revert"),
 		}
 		if device := in.String("device"); device != "" {
-			opt.DeviceID = c8ystream.NameOrID(device)
+			opt.DeviceID = c8ystream.DeviceRef(device)
 		}
 		if agent := in.FirstString("agent"); agent != "" {
 			opt.AgentID = c8ystream.NameOrID(agent)
 		}
 		if v := in.String("bulkOperationId"); v != "" {
-			if id, convErr := strconv.Atoi(v); convErr == nil {
-				opt.BulkOperationID = strconv.Itoa(id)
-			}
+			// as given, as v2.60.0: a value which is dropped would list every
+			// operation
+			opt.BulkOperationID = v
 		}
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {

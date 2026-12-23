@@ -94,7 +94,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(childref.First(in.StringSlice("id"))), nil)
+		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(childref.First(in.StringSlice("id"))), nil)
 		if err != nil {
 			return nil, err
 		}

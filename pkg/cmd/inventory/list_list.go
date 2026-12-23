@@ -121,7 +121,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		childDeviceID := listFirstNonEmpty(in.StringSlice("childDeviceId"))
 		if childDeviceID != "" {
-			childDeviceID, err = client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(childDeviceID), nil)
+			childDeviceID, err = client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(childDeviceID), nil)
 			if err != nil {
 				return nil, err
 			}

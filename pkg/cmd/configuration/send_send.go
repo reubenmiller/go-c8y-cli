@@ -197,6 +197,15 @@ func (n *SendCmd) RunE(cmd *cobra.Command, args []string) error {
 			}
 		}
 
+		// v2.60.0 sent both keys, empty for a configuration without them
+		for _, k := range []string{"c8y_DownloadConfigFile.type", "c8y_DownloadConfigFile.url"} {
+			if !gjson.GetBytes(body, k).Exists() {
+				if body, err = sjson.SetBytes(body, k, ""); err != nil {
+					return nil, err
+				}
+			}
+		}
+
 		if body, err = c8ystream.BodyRefs(body, "deviceId", "agentId"); err != nil {
 			return nil, err
 		}

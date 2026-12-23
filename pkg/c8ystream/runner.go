@@ -839,6 +839,9 @@ func (r *Runner) producer(build Build) Producer {
 			}
 			if err == nil {
 				call, err = build(in)
+				if in.err != nil {
+					call, err = nil, in.err
+				}
 			}
 		}
 		if err != nil {

@@ -106,7 +106,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(serviceref.First(in.StringSlice("device"))), nil)
+		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(serviceref.First(in.StringSlice("device"))), nil)
 		if err != nil {
 			return nil, err
 		}

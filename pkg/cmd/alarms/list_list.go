@@ -129,7 +129,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			}
 		}
 		if device := in.String("device"); device != "" {
-			opt.Source = c8ystream.NameOrID(device)
+			opt.Source = c8ystream.DeviceRef(device)
 		}
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
