@@ -365,7 +365,8 @@ func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) (result error) {
 	// the messages come from the standard input
 	built := 0
 	var input *seenInput
-	if !noInput && !cmd.Flags().Changed("payload") && !cmd.Flags().Changed("file") {
+	_, reference := iterator.InputReference(n.payload)
+	if !noInput && (!cmd.Flags().Changed("payload") || reference) && !cmd.Flags().Changed("file") {
 		input = &seenInput{r: cmd.InOrStdin()}
 		cmd.SetIn(input)
 		// an empty pipe sends nothing, and is no error as for other commands
@@ -378,7 +379,6 @@ func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) (result error) {
 	}
 
 	var fileContent []byte
-	_, reference := iterator.InputReference(n.payload)
 	switch {
 	case useTemplate:
 		if err := r.Input(); err != nil {
@@ -423,6 +423,10 @@ func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) (result error) {
 			payload = fileContent
 		case cmd.Flags().Changed("payload") && !reference:
 			payload = []byte(n.payload)
+		case reference && input != nil && input.emptyLine:
+			// the pipeline would give the "-" of the flag as the payload
+			built = 0
+			return nil, cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, "Missing required parameter. payload")
 		default:
 			payload = bytes.Clone(in.Input())
 		}

@@ -52,6 +52,9 @@ func NoInput(cmd *cobra.Command, f *cmdutil.Factory) (bool, error) {
 type seenInput struct {
 	r    io.Reader
 	text bool
+	// started is set after the first read, and emptyLine when the input starts
+	// with an empty line
+	started, emptyLine bool
 	// stopped ends the input before its end
 	stopped atomic.Bool
 }
@@ -61,6 +64,11 @@ func (s *seenInput) Read(p []byte) (int, error) {
 		return 0, io.EOF
 	}
 	n, err := s.r.Read(p)
+	if n > 0 && !s.started {
+		s.started = true
+		line, _, found := bytes.Cut(p[:n], []byte("\n"))
+		s.emptyLine = found && len(bytes.TrimRight(line, "\r")) == 0
+	}
 	s.text = s.text || len(bytes.TrimSpace(p[:n])) > 0
 	return n, err
 }
@@ -110,7 +118,7 @@ func notReached(received, count int64, duration time.Duration) error {
 
 // coreDownstream are the topics of Core MQTT on which a device receives, the
 // ones which end with / have more levels
-var coreDownstream = []string{"s/ds", "s/e", "s/dt", "s/dc/", "s/ds/", "q/ds", "c/ds", "t/ds", "error", "devicecontrol/notifications"}
+var coreDownstream = []string{"s/ds", "s/e", "s/dt", "s/dc/", "s/dl/", "s/ds/", "s/dat", "s/dcr", "q/ds", "c/ds", "t/ds", "error", "devicecontrol/notifications"}
 
 // topicWarning is the warning of a topic filter of Core MQTT on which nothing
 // is expected to arrive, e.g. a mistyped one. A filter with a wildcard is not
@@ -124,5 +132,5 @@ func topicWarning(topic string) string {
 			return ""
 		}
 	}
-	return fmt.Sprintf("Warning: %s is not a known topic to receive on Core MQTT, so nothing may arrive. Known are s/ds, s/e, s/dt, s/dc/<xid>, error and devicecontrol/notifications", topic)
+	return fmt.Sprintf("Warning: %s is not a known topic to receive on Core MQTT, so nothing may arrive. Known are s/ds, s/e, s/dt, s/dc/<xid>, s/dat, error and devicecontrol/notifications", topic)
 }

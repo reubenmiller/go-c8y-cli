@@ -197,6 +197,7 @@ The program runs without arguments and without a shell, and its environment has 
 | Exit code | Meaning |
 |---|---|
 | 0 | done. Also an empty pipe (nothing is sent, with a warning), and the end of `--duration` without `--count` |
+| 1 | the login failed. Nothing was sent |
 | 100 | failed. For example a refused port, an error of the platform on `s/e`, or `connect --background` while another command holds the connection |
 | 101 | wrong use. For example no payload and no pipe, or a confirmation which is needed without a terminal |
 | 106 | `--count` was not reached within `--duration`, or no reply arrived with `--replyTopic` |

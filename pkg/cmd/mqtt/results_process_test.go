@@ -70,6 +70,7 @@ func TestEmptyInput(t *testing.T) {
 	for name, args := range map[string][]string{
 		"send":     send,
 		"publish":  publish,
+		"payload":  append(append([]string{}, publish...), "--payload", "-"),
 		"template": append(append([]string{}, publish...), "--template", "'211,' + input.value"),
 		"decode":   {"smartrest", "decode"},
 	} {
@@ -84,8 +85,13 @@ func TestEmptyInput(t *testing.T) {
 			assert.Empty(t, res.out, "%s %q", name, input)
 		}
 	}
+	// the "-" of the flag is never sent
+	res := s.pipe("\n211,1\n", append(append([]string{}, publish...), "--payload", "-")...)
+	assert.Equal(t, 100, res.code, res.errOut)
+	assert.Empty(t, res.out)
+
 	// /dev/null is no input at all
-	res := s.run(send...)
+	res = s.run(send...)
 	assert.Equal(t, 101, res.code, res.errOut)
 	assert.Contains(t, res.errOut, "no rows")
 	res = s.run(publish...)
@@ -205,16 +211,24 @@ func TestRefusedPort(t *testing.T) {
 	res = s.run("mqtt", "check", "--clientId", "dev01", "--endpoint", "core", "--cert", cert, "--key", key)
 	assert.Equal(t, 101, res.code, res.errOut)
 	assert.Equal(t, "failed", gjson.Get(res.out, "tls").String(), res.out)
-	assert.NotEqual(t, "ok", gjson.Get(res.out, "tcp").String(), res.out)
+	assert.Equal(t, "skipped", gjson.Get(res.out, "tcp").String(), res.out)
+	assert.Equal(t, "skipped", gjson.Get(res.out, "login").String(), res.out)
+
+	// a plain address has no TLS, also when the login fails
+	res = s.with("C8Y_PASSWORD=wrong").run("mqtt", "check", "--clientId", "dev01", "--endpoint", "core")
+	assert.Equal(t, 1, res.code, res.errOut)
+	assert.Equal(t, "ok", gjson.Get(res.out, "tcp").String(), res.out)
+	assert.Equal(t, "skipped", gjson.Get(res.out, "tls").String(), res.out)
+	assert.Equal(t, "failed", gjson.Get(res.out, "login").String(), res.out)
 }
 
 func TestUnknownTopicAndOperation(t *testing.T) {
 	s := newSession(t, computer(t), "t12345")
 	s.createDevice("dev01")
 
-	res := s.ok("mqtt", "subscribe", "--clientId", "dev01", "--topic", "s/dat", "--duration", "1s")
-	assert.Contains(t, res.errOut, "Warning: s/dat is not a known topic")
-	res = s.ok("mqtt", "subscribe", "--clientId", "dev01", "--topic", "s/ds,s/e,error", "--duration", "1s")
+	res := s.ok("mqtt", "subscribe", "--clientId", "dev01", "--topic", "s/sd", "--duration", "1s")
+	assert.Contains(t, res.errOut, "Warning: s/sd is not a known topic")
+	res = s.ok("mqtt", "subscribe", "--clientId", "dev01", "--topic", "s/ds,s/e,s/dat,error", "--duration", "1s")
 	assert.NotContains(t, res.errOut, "not a known topic")
 
 	agent := runAgent(s, "--supports", "c8y_restart", "--duration", "15s")
@@ -234,6 +248,10 @@ func TestInteractiveResult(t *testing.T) {
 	res = s.pipe("211,abc\n", "mqtt", "connect", "--clientId", "dev01", "--interactive", "--raw")
 	assert.Equal(t, 100, res.code, res.errOut)
 	assert.Contains(t, res.errOut, "on s/e")
+	// a row which is too long ends the input
+	res = s.pipe("211,25\n"+strings.Repeat("x", 1<<20+1)+"\n", "mqtt", "connect", "--clientId", "dev01", "--interactive")
+	assert.Equal(t, 100, res.code, res.errOut)
+	assert.Contains(t, res.errOut, "not sent: the rest of the input")
 }
 
 // proxy is a network which can be lost

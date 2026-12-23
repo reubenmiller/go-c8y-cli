@@ -180,6 +180,7 @@ func (n *cmdCheck) check(ctx context.Context, t *target, guard func(context.Cont
 	cfg := t.shareConfig()
 	cfg.UseOpen = true
 	cfg.Guard = guard
+	plain := strings.HasPrefix(doc.Address, "mqtt://") || strings.HasPrefix(doc.Address, "ws://")
 	client, err := mqttshare.Open(ctx, cfg)
 	if err != nil {
 		var userErr *mqttshare.UserError
@@ -187,23 +188,23 @@ func (n *cmdCheck) check(ctx context.Context, t *target, guard func(context.Cont
 		if errors.As(err, &userErr) || !errors.As(err, &mqttErr) {
 			return doc, err
 		}
-		plain := strings.HasPrefix(doc.Address, "mqtt://") || strings.HasPrefix(doc.Address, "ws://")
-		if errors.Is(err, mqtt.ErrNotSupported) {
+		step := doc.failedStep(err)
+		if plain {
+			doc.TLS = stepSkipped
+		}
+		if errors.Is(err, mqtt.ErrNotSupported) && mqttErr.Code == 0 {
 			// the SDK refuses the combination before it uses the network
-			doc.DNS, doc.TCP = stepSkipped, stepSkipped
+			doc.DNS, doc.TCP, doc.TLS = stepSkipped, stepSkipped, stepSkipped
 			if plain {
-				doc.TLS = stepFailed
-				doc.Login = stepSkipped
-			} else {
-				doc.TLS = stepSkipped
+				step = &doc.TLS
 			}
 		}
-		doc.fail(doc.failedStep(err), err)
+		doc.fail(step, err)
 		return doc, nil
 	}
 	defer client.Close()
 	doc.DNS, doc.TCP, doc.TLS, doc.Login, doc.Status = stepOK, stepOK, stepOK, stepOK, stepOK
-	if strings.HasPrefix(doc.Address, "mqtt://") {
+	if plain {
 		doc.TLS = stepSkipped
 	}
 	doc.Shared = client.Info().Shared

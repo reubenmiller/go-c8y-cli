@@ -250,6 +250,7 @@ func (n *cmdConnect) readRows(ctx context.Context, client mqttshare.Client, inpu
 	}
 	if err := scanner.Err(); err != nil && ctx.Err() == nil {
 		t.notice("Error: could not read the input. " + err.Error())
+		rows.problem("not sent: the rest of the input. " + err.Error())
 	}
 }
 
@@ -311,7 +312,7 @@ func (r *rowErrors) err() error {
 	if len(r.problems) == 0 {
 		return nil
 	}
-	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, "rows failed, reported on s/e:\n"+strings.Join(r.problems, "\n"))
+	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, "rows were not sent, or the platform reported on s/e:\n"+strings.Join(r.problems, "\n"))
 }
 
 // backgroundSettings are given to the background process through its standard
