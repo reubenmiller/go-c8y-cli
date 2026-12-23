@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,6 +46,8 @@ type Session struct {
 
 	// StoreToken saves the new token in the session file
 	StoreToken bool
+	// Encrypt is set when secrets of a session file have to be encrypted
+	Encrypt bool
 
 	// StateDirs are the folders for the lock, the first one which can be used
 	StateDirs []string
@@ -80,9 +83,22 @@ type Renewer struct {
 	// signedIn a login was sent by this command
 	signedIn bool
 	fromFile bool
+	// confirmed is a token which has expired by the clock of this computer, but
+	// which the platform accepts: the clock is wrong
+	confirmed string
+	// acceptedAt is when the platform last accepted a token which a request was
+	// refused with
+	acceptedAt time.Time
 	// err why the token can not be renewed
 	err error
 }
+
+// errAccepted the platform accepts the token, so the 401 has another reason
+var errAccepted = errors.New("the platform accepts the token")
+
+// recheckInterval limits how often a command which gets many 401 asks the
+// platform about its token
+const recheckInterval = 10 * time.Second
 
 // New renews the token which the command starts with
 func New(session Session, token string, platform Platform, log Logger) *Renewer {
@@ -116,6 +132,16 @@ func (r *Renewer) Err() error {
 	return r.err
 }
 
+// NeedsRenewal reports whether token has expired and is not known to be accepted
+func (r *Renewer) NeedsRenewal(token string) bool {
+	if !Expired(token) {
+		return false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return token != r.confirmed
+}
+
 // Expired reports whether the expiry time of the token has passed
 func Expired(token string) bool {
 	claims, err := authentication.ParseToken(token)
@@ -130,7 +156,8 @@ func expiry(token string) time.Time {
 }
 
 // Renew returns the token which replaces old, a token which has expired or which
-// the platform refused (rejected)
+// the platform refused (rejected). It returns old when the platform still
+// accepts it, although it has expired by the clock of this computer.
 func (r *Renewer) Renew(ctx context.Context, old string, rejected bool) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -147,6 +174,18 @@ func (r *Renewer) Renew(ctx context.Context, old string, rejected bool) (string,
 		return "", fmt.Errorf("the token was renewed already by this command")
 	}
 	if rejected {
+		// Some requests get a 401 with a valid token, for example from a
+		// microservice, which may have done something already. A new token does
+		// not help them, so only the platform decides whether the token is refused.
+		if !Expired(old) || old == r.confirmed {
+			if time.Since(r.acceptedAt) < recheckInterval {
+				return "", errAccepted
+			}
+			if !r.platform.Refused(ctx, old) {
+				r.acceptedAt = time.Now()
+				return "", errAccepted
+			}
+		}
 		r.log.Infof("The token was refused. Renewing it")
 	} else {
 		r.log.Infof("The token has expired. Renewing it")
@@ -179,6 +218,7 @@ type sessionFile struct {
 	token         string
 	password      string
 	username      string
+	tenant        string
 	totp          bool
 	mark          string
 	tokenPrefixed bool
@@ -204,14 +244,15 @@ func (r *Renewer) readFile() (*sessionFile, error) {
 	if !sameHost(values.GetString("host"), r.session.BaseURL) {
 		return nil, errors.New("the session file is for another host")
 	}
-	_, username, found := strings.Cut(values.GetString("username"), "/")
+	tenant, username, found := strings.Cut(values.GetString("username"), "/")
 	if !found {
-		username = values.GetString("username")
+		tenant, username = values.GetString("tenant"), values.GetString("username")
 	}
 	f := &sessionFile{
 		token:    values.GetString(keyToken),
 		password: values.GetString("password"),
 		username: username,
+		tenant:   tenant,
 		totp:     values.GetString("credential.totp.secret") != "",
 		// the mark holds the path and the time of the file, not the password
 		mark: r.session.File + "\n" + strconv.FormatInt(info.ModTime().UnixNano(), 10),
@@ -255,6 +296,10 @@ func (r *Renewer) renew(ctx context.Context, old string, rejected bool) (string,
 	}
 
 	key := r.session.File
+	// one lock for all paths of the same file
+	if target, err := filepath.EvalSymlinks(key); err == nil {
+		key = target
+	}
 	if key == "" {
 		key = r.session.BaseURL.Host + "\n" + r.session.Username
 	}
@@ -265,6 +310,9 @@ func (r *Renewer) renew(ctx context.Context, old string, rejected bool) (string,
 			return "", err
 		}
 		defer unlock()
+		if r.session.File != "" {
+			removeLeftovers(r.session.File)
+		}
 	}
 
 	file, err := r.readFile()
@@ -275,19 +323,25 @@ func (r *Renewer) renew(ctx context.Context, old string, rejected bool) (string,
 		return "", err
 	}
 
-	// 1. the token of the session file, renewed by another command
+	// 1. the token of the session file, renewed by another command. The expiry
+	// times are not compared, as the platform can revoke a token and then give
+	// new ones a shorter life.
+	fileExpiry := time.Time{}
 	if file != nil {
-		if token, err := r.decrypt(file.token); err == nil && token != "" && token != old &&
-			!Expired(token) && expiry(token).After(expiry(old)) {
-			if _, err := r.sameUser(token); err == nil && (!rejected || !r.platform.Refused(ctx, token)) {
-				r.log.Infof("Using the newer token of the session file")
-				r.fromFile = true
-				return token, nil
+		if token, err := r.decrypt(file.token); err == nil && token != "" && token != old {
+			if _, err := r.sameUser(token); err == nil {
+				if (!rejected && !Expired(token)) || !r.platform.Refused(ctx, token) {
+					r.log.Infof("Using the token of the session file")
+					r.fromFile = true
+					r.confirm(token)
+					return token, nil
+				}
+				fileExpiry = expiry(token)
 			}
 		}
 	}
 
-	// 2. one login with the password of the session
+	// 2. one login with the password of the session file, or of the environment
 	switch loginType := strings.ToUpper(r.session.LoginType); loginType {
 	case "", logintype.OAuth2Internal:
 	default:
@@ -313,6 +367,15 @@ func (r *Renewer) renew(ctx context.Context, old string, rejected bool) (string,
 	}
 	if stateErr != nil {
 		return "", fmt.Errorf("could not lock the session. %w", stateErr)
+	}
+
+	// The clock of this computer can be wrong. Without this check every command
+	// would sign in, although the token is valid. It is not needed when a token of
+	// the file which expires later was refused.
+	if !rejected && expiry(old).After(fileExpiry) && !r.platform.Refused(ctx, old) {
+		r.log.Infof("The platform accepts the token. Check the clock of this computer")
+		r.confirm(old)
+		return old, nil
 	}
 
 	// a login which failed is not tried again until the session changes, so that
@@ -344,9 +407,26 @@ func (r *Renewer) renew(ctx context.Context, old string, rejected bool) (string,
 		return "", err
 	}
 	state.clearFailed()
+	r.confirm(token)
 	r.log.Infof("Signed in again with the password of the session")
 	r.save(file, token)
 	return token, nil
+}
+
+// confirm keeps a token which the platform accepts from being renewed because of
+// the clock of this computer
+func (r *Renewer) confirm(token string) {
+	if Expired(token) {
+		r.confirmed = token
+	}
+}
+
+// ownsFile reports whether the session file belongs to the user of the token, and
+// not to another user whose variables are set in this terminal
+func (r *Renewer) ownsFile(file *sessionFile, token string) bool {
+	claims, err := r.sameUser(token)
+	return err == nil && strings.EqualFold(file.username, claims.User) &&
+		(file.tenant == "" || claims.Tenant == "" || strings.EqualFold(file.tenant, claims.Tenant))
 }
 
 // save writes the new token to the session file. A token which can not be saved
@@ -355,9 +435,17 @@ func (r *Renewer) save(file *sessionFile, token string) {
 	if file == nil || !r.session.StoreToken {
 		return
 	}
+	if !r.ownsFile(file, token) {
+		r.log.Infof("The new token is not saved, as the session file is for another user")
+		return
+	}
 	value := token
-	// encrypted when the file is
-	if file.tokenPrefixed || file.passPrefixed {
+	// encrypted when the file is, or as the settings say when it has no secret yet
+	encrypt := file.tokenPrefixed || file.passPrefixed
+	if file.token == "" && file.password == "" {
+		encrypt = r.session.Encrypt
+	}
+	if encrypt {
 		if r.session.Passphrase == "" {
 			r.log.Infof("The new token is not saved, as the passphrase to encrypt it is not known")
 			return

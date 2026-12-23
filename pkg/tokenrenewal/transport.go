@@ -35,7 +35,7 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 
 	token := current
-	if Expired(token) {
+	if t.Renewer.NeedsRenewal(token) {
 		if renewed, err := t.Renewer.Renew(req.Context(), token, false); err == nil {
 			token = renewed
 		}
@@ -60,7 +60,8 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		return resp, nil
 	}
 
-	if newToken := t.renewRefused(req, token); newToken != "" && replay != nil {
+	newToken, renewErr := t.Renewer.Renew(req.Context(), token, true)
+	if renewErr == nil && newToken != token && replay != nil {
 		body, err := replay()
 		if err != nil {
 			return resp, nil
@@ -82,22 +83,6 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		}
 	}
 	return resp, nil
-}
-
-// renewRefused returns the token to send the refused request with, or ""
-func (t *Transport) renewRefused(req *http.Request, token string) string {
-	// A microservice can answer 401 by itself, after it did something, so only
-	// the platform decides whether the token is refused
-	if strings.Contains(req.URL.Path, "/service/") && token == t.Renewer.Current() && !Expired(token) {
-		if !t.Renewer.platform.Refused(req.Context(), token) {
-			return ""
-		}
-	}
-	renewed, err := t.Renewer.Renew(req.Context(), token, true)
-	if err != nil || renewed == token {
-		return ""
-	}
-	return renewed
 }
 
 // replayable prepares the request so that it can be sent a second time, and

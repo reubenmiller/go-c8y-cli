@@ -46,6 +46,32 @@ func readSessionFile(path string) (*viper.Viper, error) {
 	return readSettings(path, data)
 }
 
+const tempSuffix = ".tmp"
+
+// tempPrefix starts the name of the new file while it is written
+func tempPrefix(target string) string {
+	return "." + filepath.Base(target) + ".c8y-token-"
+}
+
+// removeLeftovers removes the files of commands which were killed while they
+// wrote the session file, as they have its password. The caller holds the lock.
+func removeLeftovers(path string) {
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return
+	}
+	entries, err := os.ReadDir(filepath.Dir(target))
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if strings.HasPrefix(name, tempPrefix(target)) && strings.HasSuffix(name, tempSuffix) && entry.Type().IsRegular() {
+			_ = os.Remove(filepath.Join(filepath.Dir(target), name))
+		}
+	}
+}
+
 // writeToken replaces the token of the session file and nothing else: the other
 // fields, the comments, the order, the format and the mode of the file stay.
 // The new file is written next to the old one and then renamed over it.
@@ -70,12 +96,16 @@ func writeToken(path string, token string) error {
 		return err
 	}
 
-	tmp, err := os.CreateTemp(filepath.Dir(target), ".c8y-token-*.tmp")
+	tmp, err := os.CreateTemp(filepath.Dir(target), tempPrefix(target)+"*"+tempSuffix)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }()
-	_, err = tmp.Write(updated)
+	// with sudo the file has to stay with its user
+	err = keepOwner(tmp, info)
+	if err == nil {
+		_, err = tmp.Write(updated)
+	}
 	if err == nil {
 		err = tmp.Chmod(info.Mode().Perm())
 		// Windows has no modes of files

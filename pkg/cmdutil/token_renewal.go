@@ -49,13 +49,18 @@ func (f *Factory) tokenRenewer(cfg *config.Config, baseURL *url.URL, auth authen
 		Tenant:     cfg.GetTenant(),
 		LoginType:  cfg.GetLoginTypeRaw(),
 		TOTP:       cfg.GetString("credential.totp.secret") != "",
-		Password:   os.Getenv("C8Y_PASSWORD"),
 		Passphrase: cfg.Passphrase,
 		Secure:     cfg.SecureData,
 		StoreToken: cfg.StoreToken(),
+		Encrypt:    cfg.IsEncryptionEnabled(),
 		StateDirs:  []string{filepath.Join(cfg.GetSessionHomeDir(), ".token-renewal")},
 		// long enough for the login of another command
 		Timeout: time.Minute,
+	}
+	// The variables belong to the session of the terminal. With --session the
+	// password would go to another platform.
+	if f.sessionFileFlag() == "" {
+		session.Password = os.Getenv("C8Y_PASSWORD")
 	}
 	if dir, err := os.UserCacheDir(); err == nil {
 		session.StateDirs = append(session.StateDirs, filepath.Join(dir, "c8y", "token-renewal"))
@@ -125,7 +130,7 @@ func (f *Factory) renewExpired(token string) string {
 		return token
 	}
 	current := renewer.Current()
-	if !tokenrenewal.Expired(current) {
+	if !renewer.NeedsRenewal(current) {
 		return current
 	}
 	renewed, err := renewer.Renew(context.Background(), current, false)
@@ -163,12 +168,29 @@ type renewalPlatform struct {
 	baseURL *url.URL
 }
 
+// samePlatform refuses the requests to another address than the one of the
+// session. Without this a redirect would send the password there.
+type samePlatform struct {
+	base    http.RoundTripper
+	baseURL *url.URL
+}
+
+func (t samePlatform) RoundTrip(req *http.Request) (*http.Response, error) {
+	if !strings.EqualFold(req.URL.Scheme, t.baseURL.Scheme) || !strings.EqualFold(req.URL.Host, t.baseURL.Host) {
+		if req.Body != nil {
+			_ = req.Body.Close()
+		}
+		return nil, errors.New("the platform redirects to another address")
+	}
+	return t.base.RoundTrip(req)
+}
+
 func (p *renewalPlatform) client(auth authentication.AuthOptions) (*apiv2.Client, error) {
 	auth.DisableAutoLogin = true
 	return apiv2.NewClient(apiv2.ClientOptions{
 		BaseURL:   p.baseURL.String(),
 		Auth:      auth,
-		Transport: newBaseTransport(p.cfg),
+		Transport: samePlatform{base: newBaseTransport(p.cfg), baseURL: p.baseURL},
 		Timeout:   p.cfg.RequestTimeout(),
 		UserAgent: "go-client",
 		Retry:     &apiv2.RetryOptions{Count: apiv2.RetryNone},
@@ -195,7 +217,9 @@ func (p *renewalPlatform) Login(ctx context.Context, tenant, username, password 
 			if status >= 400 && status < 500 && status != http.StatusRequestTimeout && status != http.StatusTooManyRequests {
 				return "", fmt.Errorf("%w with status %d", tokenrenewal.ErrRefused, status)
 			}
-			return "", fmt.Errorf("the login failed with status %d", status)
+			if status != 0 {
+				return "", fmt.Errorf("the login failed with status %d", status)
+			}
 		}
 		// the message of the error is not repeated, as the request had the password
 		return "", errors.New("the login request failed")
