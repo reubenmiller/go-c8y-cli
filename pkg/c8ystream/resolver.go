@@ -327,7 +327,9 @@ func (in *Resolver) Body() (json.RawMessage, error) {
 		raw []byte
 		err error
 	)
-	if in.input != nil {
+	// with piped input, also an empty line sets input.value (to null), so that
+	// the value of the line before is not used again
+	if in.input != nil || in.r.driver != nil {
 		raw, err = in.r.body.MarshalJSONWithInput(in.input)
 	} else {
 		raw, err = in.r.body.MarshalJSON()

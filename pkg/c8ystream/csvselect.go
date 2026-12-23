@@ -150,17 +150,22 @@ func (e *selectionCSVRenderer) Write(doc jsondoc.JSONDoc) error {
 		_, werr := e.w.Write(append(doc.Raw(), '\n'))
 		return werr
 	}
+	var row string
+	if e.completion {
+		row = jsonfilter.CompletionLine(selection)
+	} else {
+		// as v2.60.0: the row is trimmed, and a document without any of the
+		// values prints no line
+		row = strings.TrimSpace(selection.CSV(e.separator))
+	}
+	if row == "" {
+		return nil
+	}
+	// the header comes from the first document with a value
 	if e.header && !e.headerDone {
 		e.headerDone = true
 		if _, err := io.WriteString(e.w, e.headerRow(selection)+"\n"); err != nil {
 			return err
-		}
-	}
-	row := selection.CSV(e.separator)
-	if e.completion {
-		row = jsonfilter.CompletionLine(selection)
-		if row == "" {
-			return nil // nothing was selected, as in v2.60.0
 		}
 	}
 	_, err = io.WriteString(e.w, row+"\n")

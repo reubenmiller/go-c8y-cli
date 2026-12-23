@@ -17,6 +17,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/spf13/cobra"
+	"github.com/tidwall/gjson"
 )
 
 type CmdExecute struct {
@@ -101,9 +102,23 @@ func (n *CmdExecute) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(context.Context) any {
-			return c8ystream.FromDocs(jsondoc.New(formatOutput(body)))
+			return c8ystream.FromDocs(documents(body)...)
 		}, nil
 	})
+}
+
+// documents are the documents of a template result: an array result is one
+// document per element (none for an empty array), as in v2.60.0, so that the
+// elements can be piped to another command
+func documents(body []byte) []jsondoc.JSONDoc {
+	if res := gjson.ParseBytes(body); res.IsArray() && gjson.ValidBytes(body) {
+		docs := make([]jsondoc.JSONDoc, 0, len(res.Array()))
+		for _, item := range res.Array() {
+			docs = append(docs, jsondoc.New([]byte(item.Raw)))
+		}
+		return docs
+	}
+	return []jsondoc.JSONDoc{jsondoc.New(formatOutput(body))}
 }
 
 func formatOutput(response []byte) []byte {
