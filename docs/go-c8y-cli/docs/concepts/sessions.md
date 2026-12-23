@@ -179,7 +179,7 @@ You can also provide additional flags to set session, as these are passed direct
 
 A token of a session expires, and the platform can revoke it. **c8y** v3 then renews it, and the command continues. A valid token is used as it is.
 
-A command renews the token when the expiry time of the token has passed, or when the platform refuses it with a 401. It does this once. A refused request is sent again once, also a `POST`, as the platform did nothing with it. A dry run (`--dry`) never renews.
+A command renews the token when the expiry time of the token has passed, or when the platform refuses it with a 401. It does this once. Before a login, **c8y** asks the platform with `GET /user/currentUser` whether it really refuses the token. So a wrong clock, or a request which gets a 401 for another reason, does not cause a login. A refused request is sent again once, also a `POST`, as the platform did nothing with it. A dry run (`--dry`) never renews.
 
 The new token comes from one of these, in this order:
 
@@ -188,7 +188,7 @@ The new token comes from one of these, in this order:
 
 The new token replaces the old one in the session file. It is encrypted when the file is, and nothing else in the file changes. Commands which run at the same time log in once. `C8Y_TOKEN` keeps the old value until the next `set-session`, and **c8y** takes the new token from the file.
 
-The password stays where it is. It is read at the moment of the login, and it is not exported, logged or stored in another place.
+The password stays where it is. It is read at the moment of the login, and it is not exported, logged or stored in another place. It is only sent to the host of the session, and a redirect to another host is not followed. With `--session`, the password of `C8Y_PASSWORD` is not used, as it belongs to the session of the terminal.
 
 There is no renewal by login in these cases. The command then fails with the 401 as before, and a warning gives the reason:
 
@@ -210,7 +210,9 @@ A renewal by login needs to read the password, so `C8Y_PASSPHRASE` has to be set
 
 ### Environment variables only (CI)
 
-With `C8Y_HOST`, `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` and no session file, an expired token is renewed with these values. The new token is only kept in memory.
+With `C8Y_HOST`, `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` and no session file, an expired token is renewed with these values. The new token is only kept in memory, so each command signs in again until `C8Y_TOKEN` has a new token. The same is true when `storage.storeToken` is `false`.
+
+After a refused login, a corrected `C8Y_PASSWORD` is only used once `C8Y_TOKEN` changes too.
 
 ### Programs and extensions
 
