@@ -2,7 +2,6 @@
 
 ## Purpose
 Commands for one device share one MQTT connection on the computer of the user.
-
 ## Requirements
 ### Requirement: Commands for one device share one connection
 The first command that connects for a tenant, endpoint and device SHALL own the connection. A later command of the same computer user for the same tenant, endpoint and device SHALL use it and SHALL not open a second one. It SHALL print once on stderr whose connection it uses.
@@ -99,4 +98,15 @@ Commands of another tenant SHALL never join. The same tenant SHALL be recognized
 #### Scenario: Another tenant
 - **WHEN** a connection of tenant A is open and `c8y mqtt disconnect --clientId dev01` runs with a session of tenant B
 - **THEN** the exit code is 4 and the connection stays open
+
+### Requirement: Background does not borrow a connection
+`c8y mqtt connect --background` SHALL start nothing and end with 100 when the connection belongs to a command which is not a background connection, and SHALL name that command. An owner which is closed by `c8y mqtt disconnect` SHALL say so on stderr.
+
+#### Scenario: A subscribe holds the connection
+- **WHEN** `c8y mqtt connect --clientId dev01 --background` runs while `c8y mqtt subscribe` owns the connection
+- **THEN** the exit code is 100 and the text names `c8y mqtt subscribe` and its pid
+
+#### Scenario: Disconnect
+- **WHEN** `c8y mqtt disconnect --clientId dev01` closes the connection of a running subscribe
+- **THEN** the subscribe prints `closed by c8y mqtt disconnect` and ends with 0
 

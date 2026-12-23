@@ -2,10 +2,9 @@
 
 ## Purpose
 `c8y mqtt agent` pretends to be a device which answers operations, to try a feature without writing an agent.
-
 ## Requirements
 ### Requirement: A pretend device answers operations
-`c8y mqtt agent` SHALL register the operations of `--supports`, and move each pending operation of the device to EXECUTING and then to SUCCESSFUL or FAILED (`--result`, `--reason`), after `--delay`. It SHALL handle each operation once, also operations that were pending before, and print each step as a JSON document. By default it SHALL execute nothing.
+`c8y mqtt agent` SHALL register the operations of `--supports`, and move each pending operation of the device to EXECUTING and then to SUCCESSFUL or FAILED (`--result`, `--reason`), after `--delay`. It SHALL handle each operation once, also operations that were pending before, and print each step as a JSON document. By default it SHALL execute nothing. For a mistyped operation name it SHALL name the one which was probably meant.
 
 #### Scenario: The full loop
 - **WHEN** `c8y mqtt agent --clientId dev01 --supports c8y_Restart --count 1` runs for a new device and `c8y operations create` with c8y_Restart is piped to `c8y operations wait`
@@ -21,7 +20,7 @@
 
 #### Scenario: Not supported
 - **WHEN** an operation arrives that is not in `--supports`
-- **THEN** it is printed as ignored and stays PENDING
+- **THEN** it is printed with the status IGNORED and stays PENDING
 
 #### Scenario: Child device
 - **WHEN** an operation for the child pump01 arrives
@@ -68,3 +67,11 @@ When the agent ends, an operation in EXECUTING SHALL be set to FAILED with the r
 #### Scenario: The owner of the connection ends
 - **WHEN** a joined agent runs a program and the owner of the connection ends
 - **THEN** the program is stopped, the agent warns that the operation stays in EXECUTING, and ends with exit code 100
+
+### Requirement: Ctrl-C ends the agent without the network
+When the agent is stopped while the status of an operation cannot be sent, it SHALL give up after a few seconds and warn about the operation.
+
+#### Scenario: The network is lost
+- **WHEN** the network is lost while the agent sends a status and Ctrl-C is pressed
+- **THEN** the agent ends within 10 s and says which status was not sent
+

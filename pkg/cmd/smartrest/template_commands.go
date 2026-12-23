@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/mqtt"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
@@ -51,7 +52,7 @@ func addSendTemplates(parent *cobra.Command, f *cmdutil.Factory) {
 		n := &sender{factory: f}
 		cmd := newTemplateCmd(t, "send", " --clientId dev01")
 		cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
-			return f.CreateModeEnabled(cmd)
+			return mqtt.ModeEnabled(f, cmd)
 		}
 		cmd.RunE = func(cmd *cobra.Command, args []string) error {
 			texts, err := templateRows(cmd, t, args)

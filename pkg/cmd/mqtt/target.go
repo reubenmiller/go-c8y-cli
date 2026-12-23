@@ -18,7 +18,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/clio"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
@@ -332,7 +331,7 @@ func (t *target) resolveIdentity(ctx context.Context, tenant string) error {
 		case hasStatus(current.Err, http.StatusForbidden):
 			t.notice("Warning: the current tenant could not be read, so the connection is recognized by the host of the session")
 		default:
-			return current.Err
+			return t.loginError(current.Err)
 		}
 	}
 	if t.username != "" {
@@ -345,6 +344,19 @@ func (t *target) resolveIdentity(ctx context.Context, tenant string) error {
 		t.login = mqttshare.Login{Kind: "user", Name: t.username}
 	}
 	return nil
+}
+
+// loginError replaces the answer of a refused login with one line. The
+// platform was only asked who the session is, so nothing was sent.
+func (t *target) loginError(err error) error {
+	if !hasStatus(err, http.StatusUnauthorized) {
+		return err
+	}
+	login := "the login of the session"
+	if auth := t.client.Auth(); auth.Username != "" && auth.Password != "" {
+		login = "the username and password of the session"
+	}
+	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitUnauthorized401, "login failed (401): check "+login+". Nothing was sent.")
 }
 
 func hasStatus(err error, status int) bool {
@@ -399,7 +411,7 @@ func (t *target) guard(ctx context.Context, prior mqttshare.Prior, waiting func(
 	id := mqttshare.DeviceID(t.flags.clientID)
 	unchecked := func(err error) error {
 		if hasStatus(err, http.StatusUnauthorized) && !t.lenient {
-			return err
+			return t.loginError(err)
 		}
 		t.notice(fmt.Sprintf("Warning: it could not be checked if a device uses the client ID. %s", err))
 		return nil
@@ -424,7 +436,7 @@ func (t *target) guard(ctx context.Context, prior mqttshare.Prior, waiting func(
 			t.notice("Warning: " + question)
 			return nil
 		}
-		if !clio.IsInteractiveTerminal(os.Stderr) {
+		if !canAsk() {
 			return cmderrors.NewUserError(question + ". There is no terminal to ask, use --force to connect anyway")
 		}
 		waiting()
@@ -447,6 +459,9 @@ func (t *target) guardAndConfirm(ctx context.Context, prior mqttshare.Prior, wai
 	}
 	if t.asked || !t.cfg.ShouldConfirm("POST") {
 		return nil
+	}
+	if err := askable(); err != nil {
+		return err
 	}
 	waiting()
 	_, err := prompt.Confirm("", fmt.Sprintf("Connect with the client ID %s", t.flags.clientID), "host "+t.identity.Host, prompt.ConfirmYes.String(), false)
@@ -492,5 +507,5 @@ func commandError(err error) error {
 	case errors.Is(err, context.Canceled):
 		return cmderrors.NewInterruptedError()
 	}
-	return cmderrors.NewUserErrorWithExitCode(code, err.Error())
+	return cmderrors.NewUserErrorWithExitCode(code, mqttshare.UserText(err).Error())
 }

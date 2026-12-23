@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/mqtt"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
@@ -22,12 +23,12 @@ const (
 )
 
 // readInput reads the rows of the standard input
-func readInput(cmd *cobra.Command, f *cmdutil.Factory) ([]byte, error) {
-	cfg, err := f.Config()
+func readInput(cmd *cobra.Command, f *cmdutil.Factory, action string) ([]byte, error) {
+	noInput, err := mqtt.NoInput(cmd, f)
 	if err != nil {
 		return nil, err
 	}
-	if f.IOStreams.IsStdinTTY() || cfg.DisableStdin() {
+	if noInput {
 		return nil, cmderrors.NewUserError("no rows. Give them as arguments or through the standard input")
 	}
 	data, err := io.ReadAll(io.LimitReader(cmd.InOrStdin(), maxInput+1))
@@ -40,6 +41,8 @@ func readInput(cmd *cobra.Command, f *cmdutil.Factory) ([]byte, error) {
 	// Windows programs start a UTF-8 file with a byte order mark
 	data = bytes.TrimPrefix(data, []byte("\ufeff"))
 	if len(bytes.TrimSpace(data)) == 0 {
+		// an empty pipe is no error, as for other commands
+		fmt.Fprintln(f.IOStreams.ErrOut, "Warning: nothing was "+action+": the standard input is empty")
 		return nil, iterator.ErrEmptyPipeInput
 	}
 	return data, nil

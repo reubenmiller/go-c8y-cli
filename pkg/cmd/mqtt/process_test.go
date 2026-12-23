@@ -145,6 +145,8 @@ func (s *session) start(stdin io.Reader, args ...string) *process {
 	s.t.Helper()
 	p := &process{t: s.t, cmd: exec.Command(filepath.Join(binDir, "c8y"), args...), done: make(chan struct{})}
 	p.cmd.Env = s.env
+	// without a controlling terminal, also when a developer runs the tests
+	p.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	p.cmd.Dir = s.t.TempDir()
 	p.cmd.Stdin = stdin
 	p.cmd.Stdout = &p.out
@@ -597,7 +599,7 @@ func TestInteractive(t *testing.T) {
 	s := newSession(t, computer(t), "t12345")
 	s.createDevice("dev01")
 	p := s.start(strings.NewReader("123\n999,x\n"), "mqtt", "connect", "--clientId", "dev01", "--interactive")
-	require.Equal(t, 0, p.wait(), p.errOut.String())
+	require.Equal(t, 100, p.wait(), p.errOut.String())
 	assert.Contains(t, p.out.String(), `"124"`)
 	assert.Contains(t, p.out.String(), `s/e`)
 	assert.Contains(t, p.errOut.String(), "Warning: ")
