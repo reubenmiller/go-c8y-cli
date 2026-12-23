@@ -31,3 +31,15 @@ func TestMQTTPolicy(t *testing.T) {
 	}
 	assert.NoError(t, CheckFlags([]string{"--onlyDevices"}))
 }
+
+// A command of a template takes the class of its group, not of its name
+func TestPolicyOfSmartRESTTemplates(t *testing.T) {
+	p := DefaultPolicy()
+	for _, command := range []string{"smartrest send getPendingOperations", "smartrest send temperature"} {
+		assert.False(t, p.IsReadCommand(command), command)
+		assert.NoError(t, p.CheckCommand(command), command)
+	}
+	for _, command := range []string{"smartrest encode executing", "smartrest encode temperature", "smartrest decode", "smartrest templates get"} {
+		assert.True(t, p.IsReadCommand(command), command)
+	}
+}

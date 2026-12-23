@@ -30,7 +30,26 @@ c8y mqtt disconnect --clientId dev01
 
 `c8y mqtt connections` lists the open connections. When the owner ends, joined subscriptions end with an error. They do not reconnect by themselves.
 
-Operations are sent once on `s/ds`. A command which subscribes later does not get the delivered ones. Ask again with `c8y mqtt publish --clientId dev01 --topic s/us --payload 500`.
+Operations are sent once on `s/ds`. A command which subscribes later does not get the delivered ones. Ask again with `c8y smartrest send 500 --clientId dev01`.
+
+## SmartREST
+
+`c8y smartrest send` publishes SmartREST rows over the same connection. It checks them with the built-in catalog of the static templates before it sends anything, and prints what the platform reports on `s/e`.
+
+```bash
+c8y smartrest send --clientId dev01 211,25
+c8y smartrest send temperature --clientId dev01 --temperature 25
+c8y smartrest send --clientId dev01 < startup.csv
+c8y smartrest send 500 --clientId dev01
+```
+
+`c8y smartrest templates list`, `templates get`, `encode` and `decode` work without a session and without network:
+
+```bash
+c8y smartrest templates get 511
+c8y smartrest encode criticalAlarm --type c8y_Overheat --text 'Too hot, stop'
+c8y smartrest decode '511,dev01,"echo \"hi\""'
+```
 
 ## Several sessions
 

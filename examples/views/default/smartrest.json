@@ -1,0 +1,11 @@
+{
+    "version": "1",
+    "definitions": [
+        {
+            "name": "smartrestTemplate",
+            "priority": 500,
+            "fragments": ["id", "name", "direction", "description"],
+            "columns": ["id", "name", "direction", "fields", "description"]
+        }
+    ]
+}
