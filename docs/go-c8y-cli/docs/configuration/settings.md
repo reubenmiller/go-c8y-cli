@@ -458,6 +458,14 @@ Enable `POST` commands. If set to `false` then all `POST` related commands will 
 |prod|Create/Update/Delete commands are disabled, so essentially it is a read-only mode|
 
 
+### session.autoRenewToken: boolean
+
+Renew the token of the session when it has expired or the platform refuses it (default `true`). The new token comes from the session file, if another command renewed it already, or from one login with the password of the session. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens).
+
+```bash
+c8y settings update session.autoRenewToken false
+```
+
 ### session.defaultusername: string
 
 Default username which is used when creating a new command via `c8y sessions create`

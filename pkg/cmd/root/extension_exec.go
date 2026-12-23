@@ -69,12 +69,16 @@ func countLeadingFlags(flags *pflag.FlagSet, args []string) int {
 
 // extensionEnv builds the environment for an extension command: the current environment,
 // the variables of the active session (without the password), and the extension variables
-func extensionEnv(f *cmdutil.Factory, ext extensions.Extension) []string {
+func extensionEnv(f *cmdutil.Factory, ext extensions.Extension, renewToken bool) []string {
 	set := map[string]string{}
 	unset := map[string]bool{}
 
 	if cfg, err := f.Config(); err == nil {
 		if client, err := f.ClientSession(); err == nil && client.Host != "" {
+			// the extension can't renew an expired token by itself
+			if renewToken {
+				client.Token = f.SessionToken(client.Token)
+			}
 			session := &c8ysession.CumulocitySession{
 				Path:     cfg.GetSessionFile(),
 				Host:     strings.TrimSuffix(apiv2.FormatBaseURL(client.URL), "/"),
@@ -146,7 +150,7 @@ func runExtension(f *cmdutil.Factory, ext extensions.Extension, exe string, args
 		Executable: exe,
 		Args:       args,
 		IsBinary:   isBinary,
-		Env:        extensionEnv(f, ext),
+		Env:        extensionEnv(f, ext, !slices.ContainsFunc(args, isHelpArg)),
 		Stdin:      f.IOStreams.In,
 		Stdout:     stdout,
 		Stderr:     f.IOStreams.ErrOut,
@@ -168,7 +172,7 @@ func completeWithBinary(f *cmdutil.Factory, ext extensions.Extension, exe string
 			Executable: exe,
 			Args:       completeArgs,
 			IsBinary:   true,
-			Env:        extensionEnv(f, ext),
+			Env:        extensionEnv(f, ext, false),
 			Stdout:     &stdout,
 			Stderr:     io.Discard,
 		})

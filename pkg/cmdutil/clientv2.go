@@ -210,6 +210,14 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 
 	// the innermost layer: it sees the responses of the network, not of the cache
 	opts.Transport = responseTransport{base: opts.Transport}
+	// An expired or refused token of the session is renewed below the cache, so
+	// that only a request which reaches the network can cause a login
+	if baseURL, parseErr := url.Parse(opts.BaseURL); parseErr == nil {
+		if renewer := f.tokenRenewer(cfg, baseURL, opts.Auth); renewer != nil {
+			opts.Auth.Token = renewer.Current()
+			opts.Transport = f.renewalTransport(cfg, renewer, baseURL, opts.Transport)
+		}
+	}
 
 	logger := f.clientSlogLogger(cfg)
 	// The cache logs like the rest of the CLI ("Using cached response. file: ..., age: ..., ttl: ...")
@@ -299,6 +307,8 @@ func (f *Factory) ConfigureRealtime(client *apiv2.Client) error {
 	if err != nil {
 		return err
 	}
+	// the websocket does not use the transport, so its token is renewed here
+	f.RenewExpiredToken(client)
 	client.Realtime().SetConnector(NewRealtimeConnector(client, cfg.IgnoreProxy()))
 	// The websocket frames are logged in the format of v2.59.0 (see websocketLogHandler)
 	realtimeLogger := f.clientSlogLogger(cfg).With("component", "realtime")

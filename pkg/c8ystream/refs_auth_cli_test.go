@@ -84,6 +84,8 @@ func TestTokenSessionNeverSignsIn(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			c := newCLI(t)
 			t.Setenv("C8Y_TOKEN", testToken)
+			// a refused token is renewed by default (see pkg/tokenrenewal)
+			t.Setenv("C8Y_SETTINGS_SESSION_AUTORENEWTOKEN", "false")
 			auth := c.serve(t, func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(status)
 				if status == http.StatusOK {

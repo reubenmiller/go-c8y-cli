@@ -145,6 +145,8 @@ func (n *CmdRun) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		return func(ctx context.Context) any {
+			// the websockets don't use the HTTP transport of the client
+			n.factory.RenewExpiredToken(client)
 			session, err := rasession.New(client, opts, config)
 			if err != nil {
 				return err
