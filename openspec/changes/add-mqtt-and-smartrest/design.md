@@ -311,6 +311,16 @@ Found by the review of CLI-A:
 - D8: a question which is answered with no gives exit code 101, as in all other commands, and not 2.
 - D10: `--useOpenConnection` is a denied flag, because the agent would send with the login of another user.
 
+## Facts found while building CLI-B
+
+- D11: the commands of the templates have the flags of `send` as own flags, not inherited ones. A number alone (`send 211`) reaches the command of the template; without a field flag it is a row as typed, so it behaves like every other row.
+- D11: required fields are not required flags of cobra. The check of the catalog names them (exit code 101), and `--noCheck` can leave them out.
+- D11: `--wait 0` subscribes to nothing, so no errors and no replies are received.
+- D11: a template with a reply (105, 123, 600, 602) without an answer within `--wait` is exit code 106. When the subscription of `s/ds` is refused (Core MQTT, no device yet) the rows are sent and the exit code is the one of the refusal (3).
+- D11: the platform sends pending operations once after the subscription of `s/ds` and again for 500. A row is printed as often as one message has it, so two equal operations are printed twice, and no operation four times.
+- D11: the hint of a late subscription of `s/ds` is left out for `send`, which subscribes for replies only.
+- D11: the commands of `encode` are not hidden commands, so help and completion show them. An annotation leaves their pages out of the docs.
+
 ## Risks / Trade-offs
 
 - [`/tmp` can be cleaned while an owner runs] → the owner renews its files every 30 s and listens again.

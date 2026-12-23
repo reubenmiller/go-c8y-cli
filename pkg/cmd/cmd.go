@@ -47,7 +47,7 @@ func init() {
 
 // Execute runs the root command
 func MainRun() {
-	rootCmd, err := root.NewCommand(buildVersion, buildBranch)
+	rootCmd, err := root.NewCommand(buildVersion, buildBranch, root.DeferTemplateCommands())
 	if err != nil {
 		os.Exit(int(cmderrors.ExitError))
 	}
@@ -58,6 +58,8 @@ func MainRun() {
 		Logger.Errorf("Could not expand aliases. %s", err)
 		os.Exit(int(cmderrors.ExitInvalidAlias))
 	}
+
+	rootCmd.AddTemplateCommands(expandedArgs)
 
 	// Completions for aliases
 	rootCmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {

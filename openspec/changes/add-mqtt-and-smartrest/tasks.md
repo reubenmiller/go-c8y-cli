@@ -15,12 +15,12 @@ Rules for all groups: read design.md, a neighbor command (`pkg/cmd/realtime/subs
 
 ## 2. CLI-B: `c8y smartrest` (branch feat/v3-smartrest, after CLI-A is merged)
 
-- [ ] 2.1 `templates list` and `templates get`, `decode`, with views and without a session.
-- [ ] 2.2 `send` with raw rows, check, `s/e`, replies, `--child`, `--mode`, `--noCheck`, `--wait` (D11).
-- [ ] 2.3 The builder for template commands: flags from fields, groups, dates, help, completion, number alias, suggestions for unknown names. The rule when it runs, with a test and the start time before and after in the PR.
-- [ ] 2.4 `encode` with the same builder, also for downstream templates, hidden in the generated docs.
-- [ ] 2.5 The tests for flag names (catalog against global flags and flags of `send`), session mode of every template command, and MCP classification.
-- [ ] 2.6 Generated docs, offline suites for every scenario of specs/smartrest-commands.
+- [x] 2.1 `templates list` and `templates get`, `decode`, with views and without a session.
+- [x] 2.2 `send` with raw rows, check, `s/e`, replies, `--child`, `--mode`, `--noCheck`, `--wait` (D11).
+- [x] 2.3 The builder for template commands: flags from fields, groups, dates, help, completion, number alias, suggestions for unknown names. The rule when it runs, with a test and the start time before and after in the PR.
+- [x] 2.4 `encode` with the same builder, also for downstream templates, hidden in the generated docs.
+- [x] 2.5 The tests for flag names (catalog against global flags and flags of `send`), session mode of every template command, and MCP classification.
+- [x] 2.6 Generated docs, offline suites for every scenario of specs/smartrest-commands.
 
 ## 3. CLI-C: `c8y mqtt agent` and the tutorial (branch feat/v3-mqtt-agent, after CLI-B is merged)
 

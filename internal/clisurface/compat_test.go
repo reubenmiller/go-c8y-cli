@@ -110,7 +110,7 @@ func allowedDifferences() map[string]string {
 
 // newGroups are the top level commands which v2.60.0 did not have at all.
 // Everything below them is new.
-var newGroups = []string{"mqtt"}
+var newGroups = []string{"mqtt", "smartrest"}
 
 func inNewGroup(key string) bool {
 	words := strings.Fields(key)
