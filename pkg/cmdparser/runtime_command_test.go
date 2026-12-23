@@ -98,3 +98,20 @@ func TestPipelineOptions(t *testing.T) {
 		}
 	}
 }
+
+// TestEncodeBody checks that a body is encoded as encoding/json did in v2.60.0
+// (sorted keys, a line break at the end) and that its numbers do not change.
+func TestEncodeBody(t *testing.T) {
+	cases := map[string]string{
+		`{"b":1.0,"a":12345678901234567890}`: `{"a":12345678901234567890,"b":1.0}` + "\n",
+		"{\n \"a\": \"<x>\"\n}":              `{"a":"\u003cx\u003e"}` + "\n",
+		`[3, 1]`:                             "[3,1]\n",
+		`plain text`:                         `plain text`,
+		`{"a":1} {"b":2}`:                    `{"a":1} {"b":2}`,
+	}
+	for in, want := range cases {
+		if got := string(encodeBody([]byte(in))); got != want {
+			t.Errorf("encodeBody(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

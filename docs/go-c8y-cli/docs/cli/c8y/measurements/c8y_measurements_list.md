@@ -31,7 +31,6 @@ List the last day of measurements for each piped device
       --dateTo string                End date or date and time of measurement occurrence
       --device strings               Source device id (accepts pipeline)
       --excelFormat[=true|false]     Results will be displayed in Excel format Note: -IncludeAll, is not supported when using using this parameter
-      --fragmentType string          Fragment name from measurement (deprecated)
       --revert[=true|false]          Return the newest instead of the oldest measurements. Must be used with dateFrom and dateTo parameters
       --type string                  Measurement type
       --unit string                  Every measurement fragment which contains 'unit' property will be transformed to use required system of units.

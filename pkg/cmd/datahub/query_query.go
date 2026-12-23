@@ -51,6 +51,9 @@ Execute a SQL query and return the first 10 rows
 
 	flags.WithOptions(
 		cmd,
+		flags.WithProcessingMode(),
+		flags.WithData(),
+		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("sql", "sql", false, "id"),
 		flags.WithCollectionProperty("rows"),
 		flags.WithPowershellName("Get-DataHubQueryResult"),

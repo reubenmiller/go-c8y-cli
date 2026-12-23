@@ -57,6 +57,8 @@ Resolve a stream of external ids to their managed objects
 		flags.WithExtendedPipelineSupport("name", "name", true, "externalId", "name", "id"),
 		flags.WithCollectionProperty("externalIds"),
 		flags.WithPowershellName("Find-ExternalId"),
+		// a search is a read (sent as POST): it asks only with --confirm
+		flags.WithSemanticMethod("GET"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.externalIdCollection+json", "application/vnd.com.nsn.cumulocity.externalid+json"),
 	)
 

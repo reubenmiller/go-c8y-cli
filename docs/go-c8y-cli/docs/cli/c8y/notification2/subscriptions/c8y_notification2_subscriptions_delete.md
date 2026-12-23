@@ -29,7 +29,7 @@ Delete all subscriptions which share the same subscription name (using client si
 ### Options
 
 ```
-      --id strings              Unique identifier of the notification subscription. (required) (accepts pipeline)
+      --id string               Unique identifier of the notification subscription. (required) (accepts pipeline)
       --processingMode string   Cumulocity processing mode
 ```
 

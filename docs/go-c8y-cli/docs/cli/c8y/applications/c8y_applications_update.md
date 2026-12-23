@@ -27,7 +27,7 @@ Update an application's availability
       --contextPath string         contextPath of the hosted application
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --externalUrl string         URL to the external application
-      --id strings                 Application id (required) (accepts pipeline)
+      --id string                  Application id (required) (accepts pipeline)
       --key string                 Shared secret of application
       --name string                Name of application
       --processingMode string      Cumulocity processing mode

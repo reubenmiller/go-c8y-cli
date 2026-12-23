@@ -23,11 +23,14 @@ Create a new application version
 ### Options
 
 ```
-      --application string      Application (accepts pipeline)
-      --file string             The ZIP file to be uploaded (a local path or an http(s) URL)
-      --processingMode string   Cumulocity processing mode
-      --tags strings            Tags assigned to the version. Version tags must be unique across all versions and version fields of application versions (required)
-      --version string          The version name (required)
+      --application string         Application (accepts pipeline)
+      --data string                data
+      --file string                The ZIP file to be uploaded (a local path or an http(s) URL)
+      --processingMode string      Cumulocity processing mode
+      --tags strings               Tags assigned to the version. Version tags must be unique across all versions and version fields of application versions (required)
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --version string             The version name (required)
 ```
 
 ### Options inherited from parent commands

@@ -58,8 +58,12 @@ Create a new version for a plugin
 		completion.WithUIPlugin("plugin", ccmd.factory.ClientV2),
 	)
 
+	// a plain string, as in v2.60.0: the last --data wins and there is no -d
+	cmd.Flags().String("data", "", "data")
+
 	flags.WithOptions(
 		cmd,
+		f.WithTemplateFlag(cmd),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("plugin", "plugin", false, "id", "name"),
 		flags.WithPipelineAliases("plugin", "id"),
@@ -89,6 +93,23 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	// --data and --template add properties to the version, which the flags
+	// override, as in v2.60.0
+	withData := cmd.Flags().Changed(flags.FlagDataName) || cmd.Flags().Changed(flags.FlagDataTemplateName)
+	if withData {
+		if err := r.Body(
+			flags.WithDataFlagValue(),
+			cmdutil.WithTemplateValue(n.factory),
+			flags.WithTemplateVariablesValue(),
+			flags.WithOverrideValue("version", "version"),
+			flags.WithStringValue("version", "version"),
+			flags.WithStringSliceValues("tags", "tags", ""),
+			flags.WithStringSliceValues("tag", "tags", ""),
+		); err != nil {
+			return err
+		}
+	}
+
 	client, err := r.Client()
 	if err != nil {
 		return err
@@ -107,10 +128,22 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, fmt.Errorf("--file is required")
 		}
 		version := in.String("version")
-		// Merge the deprecated --tags alias with --tag (both map to the version
-		// tags); drop the empty entries the cobra StringSlice default carries.
-		tags := createNonEmpty(append(in.StringSlice("tags"), in.StringSlice("tag")...))
+		// --tag replaces the values of the deprecated --tags, as in v2.60.0; drop
+		// the empty entries the cobra StringSlice default carries.
+		tags := createNonEmpty(in.StringSlice("tag"))
+		if len(tags) == 0 {
+			tags = createNonEmpty(in.StringSlice("tags"))
+		}
+		var body []byte
+		if withData {
+			if body, err = in.Body(); err != nil {
+				return nil, err
+			}
+		}
 		return func(ctx context.Context) any {
+			if body != nil {
+				ctx = c8ystream.WithFormDataJSON(ctx, "applicationVersion", body)
+			}
 			// SubmitUpload (not Submit): the multipart body can't be prepared for
 			// the confirmation prompt without blocking. CreateFromFile opens the
 			// local path / downloads the URL when the call runs.

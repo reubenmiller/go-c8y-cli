@@ -398,7 +398,9 @@ func (f *Factory) CheckPostCommandError(err error) error {
 	printLogEntries := !cfg.ShowProgress()
 
 	if cErr, ok := err.(cmderrors.CommandError); ok {
-		if cErr.StatusCode == 401 {
+		// once for a new error: an error which was logged before already has the
+		// hint, and CheckCommandError logs it again at the end, as in v2.60.0
+		if cErr.StatusCode == 401 && !cErr.Processed {
 			logg.Error(fmt.Sprintf("Authentication failed (statusCode=%d). Try to run set-session again, or check the password", cErr.StatusCode))
 		}
 
@@ -421,6 +423,11 @@ func (f *Factory) CheckPostCommandError(err error) error {
 
 				cErr.Processed = true
 			}
+			outErr = cErr
+		} else if outErr != nil {
+			// a silent error is also done with, so a second call does not
+			// repeat the hint above
+			cErr.Processed = true
 			outErr = cErr
 		}
 	} else {

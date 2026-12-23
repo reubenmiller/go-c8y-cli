@@ -23,10 +23,13 @@ Replace application version's tags
 ### Options
 
 ```
-      --application string      Application (accepts pipeline)
-      --processingMode string   Cumulocity processing mode
-      --tag strings             Tag assigned to the version. Version tags must be unique across all versions and version fields of application versions
-      --version string          Application version
+      --application string         Application (accepts pipeline)
+  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
+      --processingMode string      Cumulocity processing mode
+      --tag strings                Tag assigned to the version. Version tags must be unique across all versions and version fields of application versions
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --version string             Application version
 ```
 
 ### Options inherited from parent commands

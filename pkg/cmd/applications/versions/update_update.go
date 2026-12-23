@@ -7,6 +7,7 @@ package versions
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -57,6 +58,8 @@ Replace application version's tags
 
 	flags.WithOptions(
 		cmd,
+		flags.WithData(),
+		f.WithTemplateFlag(cmd),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("application", "application", false, "id", "name"),
 		flags.WithCollectionProperty("-"),
@@ -80,6 +83,16 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	// the body of v2.60.0: the tags, with the properties of --data and --template
+	if err := r.Body(
+		flags.WithDataFlagValue(),
+		flags.WithStringSliceValues("tag", "tags", ""),
+		cmdutil.WithTemplateValue(n.factory),
+		flags.WithTemplateVariablesValue(),
+	); err != nil {
+		return err
+	}
+
 	client, err := r.Client()
 	if err != nil {
 		return err
@@ -91,9 +104,13 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		version := in.String("version")
-		tags := in.StringSlice("tag")
+		body, err := in.Body()
+		if err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context) any {
-			return client.Applications.Versions.Update(ctx, appID, version, versions.UpdateOptions{Tags: tags})
+			ctx = c8ystream.WithRequestBody(ctx, http.MethodPut, body)
+			return client.Applications.Versions.Update(ctx, appID, version, versions.UpdateOptions{})
 		}, nil
 	})
 }

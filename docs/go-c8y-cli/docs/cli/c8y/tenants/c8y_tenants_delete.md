@@ -23,7 +23,7 @@ Delete a tenant by name (from the management tenant)
 ### Options
 
 ```
-      --id strings              Tenant id (accepts pipeline)
+      --id string               Tenant id (accepts pipeline)
       --processingMode string   Cumulocity processing mode
 ```
 

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonfilter"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output/shape"
@@ -49,7 +50,7 @@ func (s *shapingRenderer) Write(doc jsondoc.JSONDoc) error {
 // shape the documents in a stage.
 func columnsInRenderer(cfg *config.Config) bool {
 	switch cfg.GetOutputFormat() {
-	case config.OutputCSV, config.OutputCSVWithHeader, config.OutputTSV, config.OutputTable:
+	case config.OutputCSV, config.OutputCSVWithHeader, config.OutputTSV, config.OutputCompletion, config.OutputTable:
 		// the columns are the same with --flatten (the renderer flattens), see
 		// flattenUnlessColumns
 		return true
@@ -69,14 +70,14 @@ func newColumnSelector(cfg *config.Config) *columnSelector {
 }
 
 // selectionCSVActive reports whether the output should be rendered through the
-// selection-aware CSV path: a CSV/TSV format together with an explicit
+// selection-aware CSV path: a CSV/TSV/completion format together with an explicit
 // --select or a view (which can apply). In that combination the selector, not
 // the generic leaf-path CSV encoder, owns the columns, so array elements
 // flatten to indexed columns (body.measurements.0.time) and an unmatched
 // column keeps a stable empty column, matching the v1 jsonfilter path.
 func selectionCSVActive(cfg *config.Config) bool {
 	switch cfg.GetOutputFormat() {
-	case config.OutputCSV, config.OutputCSVWithHeader, config.OutputTSV:
+	case config.OutputCSV, config.OutputCSVWithHeader, config.OutputTSV, config.OutputCompletion:
 	default:
 		return false
 	}
@@ -113,6 +114,7 @@ type selectionCSVRenderer struct {
 	cols       *columnSelector
 	all        *shape.Selector // every property, while no columns are resolved
 	separator  string
+	completion bool // the rows are lines of the completion format
 	header     bool
 	headerDone bool
 }
@@ -127,11 +129,12 @@ func newSelectionCSVRenderer(w io.Writer, cfg *config.Config, cols *columnSelect
 		header = true
 	}
 	return &selectionCSVRenderer{
-		all:       shape.NewSelector("**"),
-		w:         w,
-		cols:      cols,
-		separator: separator,
-		header:    header,
+		all:        shape.NewSelector("**"),
+		w:          w,
+		cols:       cols,
+		separator:  separator,
+		completion: cfg.GetOutputFormat() == config.OutputCompletion,
+		header:     header,
 	}
 }
 
@@ -153,10 +156,15 @@ func (e *selectionCSVRenderer) Write(doc jsondoc.JSONDoc) error {
 			return err
 		}
 	}
-	if _, err := io.WriteString(e.w, selection.CSV(e.separator)+"\n"); err != nil {
-		return err
+	row := selection.CSV(e.separator)
+	if e.completion {
+		row = jsonfilter.CompletionLine(selection)
+		if row == "" {
+			return nil // nothing was selected, as in v2.60.0
+		}
 	}
-	return nil
+	_, err = io.WriteString(e.w, row+"\n")
+	return err
 }
 
 func (e *selectionCSVRenderer) Close() error { return nil }

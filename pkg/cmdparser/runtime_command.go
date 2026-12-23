@@ -8,15 +8,18 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/internal/integration/models"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/clio"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mapbuilder"
@@ -405,6 +408,14 @@ func (n *RuntimeCmd) newRequestTemplate(cmd *cobra.Command, r *c8ystream.Runner)
 		return nil, cmderrors.NewUserError(err)
 	}
 
+	// as v2.60.0: the path parameter of the pipeline flag without a value and
+	// without piped input is reported as missing, before anything is looked up
+	if name := pipelineName(inputIterators); name != "" && strings.Contains(n.options.Path.Template, "{"+name+"}") && !stdinPiped(cmd, cfg) {
+		if values, err := flags.GetFlagStringValues(cmd, name); err == nil && strings.Join(values, "") == "" {
+			return nil, fmt.Errorf("missing required parameters. [%s]", name)
+		}
+	}
+
 	// path parameters
 	req.path = flags.NewStringTemplate(n.options.Path.Template)
 	if err := flags.WithPathParameters(cmd, req.path, inputIterators, n.options.Path.Options...); err != nil {
@@ -529,12 +540,7 @@ func (t *requestTemplate) build(in *c8ystream.Resolver) (apiv2.RequestOptions, e
 			return opts, cmderrors.NewUserError(err)
 		}
 		if len(contents) > 0 {
-			// the template output is indented; send it compact, as v1 did
-			var compact bytes.Buffer
-			if json.Compact(&compact, contents) == nil {
-				contents = compact.Bytes()
-			}
-			opts.Body = contents
+			opts.Body = encodeBody(contents)
 			if opts.ContentType == "" {
 				opts.ContentType = types.MimeTypeApplicationJSON
 			}
@@ -545,6 +551,41 @@ func (t *requestTemplate) build(in *c8ystream.Resolver) (apiv2.RequestOptions, e
 		opts.PrepareRequest = t.progress
 	}
 	return opts, nil
+}
+
+// pipelineName is the name of the pipeline flag, "" without one
+func pipelineName(it *flags.RequestInputIterators) string {
+	if it.PipeOptions == nil {
+		return ""
+	}
+	return it.PipeOptions.Name
+}
+
+// encodeBody encodes a JSON body as v2.60.0 sent the body of an extension
+// command (encoding/json of the parsed value): compact, with sorted keys and a
+// line break at the end. Any other body is sent as it is.
+func encodeBody(contents []byte) []byte {
+	if !json.Valid(contents) {
+		return contents
+	}
+	// keep the numbers as they are written, e.g. an id with more digits than a float64 holds
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(contents))
+	decoder.UseNumber()
+	out := &bytes.Buffer{}
+	if decoder.Decode(&value) != nil || json.NewEncoder(out).Encode(value) != nil {
+		return contents
+	}
+	return out.Bytes()
+}
+
+// stdinPiped reports whether the command reads piped input
+func stdinPiped(cmd *cobra.Command, cfg *config.Config) bool {
+	if cfg.DisableStdin() {
+		return false
+	}
+	file, ok := cmd.InOrStdin().(*os.File)
+	return !ok || clio.HasPipedInput(file)
 }
 
 // headerValue returns the value of a header for the current item
