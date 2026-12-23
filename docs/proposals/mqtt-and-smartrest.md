@@ -29,7 +29,7 @@ From the Cumulocity documentation, read on 2026-12-23. The links are at the end.
 Four of these shape the design:
 
 1. **Two protocol versions.** Core MQTT refuses MQTT 5. The SDK example `examples/device-enrollment` uses `paho.golang`, which speaks MQTT 5 only, so it works with the MQTT Service but not with Core MQTT.
-2. **A client ID can be connected once.** Connecting with the ID of a real device takes that device offline, and a subscription to `s/ds` collects its operations. The tool has to protect users from this.
+2. **A client ID can be connected once.** Connecting with the ID of a real device takes that device offline, and a subscription to `s/ds` collects its operations. The tool has to protect users from this. It also means that a separate `publish` would disconnect a running `subscribe` with the same client ID, so the commands must share one connection.
 3. **MQTT Service isolates devices.** A client sees only the messages of its own client ID. `subscribe '#'` does not show what other devices publish. Applications read those messages through the Messaging Service (Apache Pulsar, port 6651).
 4. **Only passwords and certificates are documented.** A CLI session that holds only a token (for example after SSO) has no documented way to connect. It needs device credentials.
 
@@ -92,10 +92,72 @@ c8y util repeat 100 | c8y mqtt publish --clientId dev01 --topic s/us --template 
 - `--count`, `--duration` and Ctrl-C end a subscription as in the other subscribe commands.
 - `--dry` prints the endpoint, client ID and messages, and does not connect.
 
+### One connection for several commands
+
+A user wants to watch `s/ds` in one terminal and publish in another, as the same device. Two connections cannot do this: the broker closes the first one. So commands for the same device share a connection.
+
+**The first command that stays open owns the connection. Later commands for the same device join it.** There is nothing extra to start or to learn:
+
+```sh
+# Terminal 1: connects, and keeps the connection
+c8y mqtt subscribe --clientId dev01 --topic s/ds --topic s/e
+
+# Terminal 2: finds the open connection and publishes through it
+c8y mqtt publish --clientId dev01 --topic s/us --payload "211,25"
+c8y smartrest send temperature --clientId dev01 --temperature 26
+```
+
+Terminal 2 prints `Using the open connection of dev01 (c8y mqtt subscribe, pid 4211)` on standard error. If no connection is open, `publish` connects, sends and disconnects, as before. This is how `ssh` shares a connection with ControlMaster.
+
+Every command that stays open can be the owner: `subscribe`, `agent`, and a new `connect` for two more cases:
+
+```sh
+# Keep a device online, for scripts and CI
+c8y mqtt connect --clientId dev01 --background
+c8y mqtt publish --clientId dev01 --topic s/us --payload "114,c8y_Restart"
+c8y mqtt subscribe --clientId dev01 --topic s/ds --count 1
+c8y mqtt disconnect --clientId dev01
+
+# One terminal for both directions: type SmartREST rows, see the replies
+c8y mqtt connect --clientId dev01 --topic s/ds --interactive
+```
+
+For one question and one answer, a single command is enough. It subscribes first, so the reply cannot be missed:
+
+```sh
+c8y mqtt publish --clientId dev01 --topic s/us --payload 123 --replyTopic s/ds --count 1
+```
+
+How it works:
+
+- The owner listens on a local socket (a Unix domain socket, which Windows 10 and later also support). The name is a hash of host, tenant, endpoint and client ID, so a command never joins the connection of another tenant or endpoint.
+- The socket lies in a folder that only the current user can open. It carries messages, never credentials.
+- The owner subscribes to a topic once and gives each message to every command that asked for it. It unsubscribes when the last one leaves.
+- A joined command publishes with the login of the owner. If it was given another certificate or user, it fails instead of silently using the wrong one.
+- The session mode and the confirmation are checked in the command that the user runs, so joining is not a way around them.
+- When the owner ends, joined subscriptions end with a clear error and a non-zero exit code. They do not reconnect by themselves, because two of them would push each other out.
+- After a crash, the next command finds a dead socket, removes it and connects itself. A lock file decides when two commands start at the same moment.
+- `c8y mqtt connections` lists the open connections with their owner.
+- A command that joins `s/ds` later does not get the operations that were already delivered. It prints a hint to ask again with `c8y smartrest send 500`.
+
+This works on one computer and for one user. A connection from another computer, or the real device, is still replaced, which is what the next section is about.
+
+Other ways that were considered:
+
+| Option | Why not as the main way |
+|---|---|
+| Only an interactive command | cannot be used from a second terminal or a script |
+| Always a background process | something to start, stop and forget; still available as `connect --background` |
+| A local MQTT broker on `localhost` that forwards to Cumulocity | works with any MQTT tool, but opens a port that every program on the computer can use, and needs topic and login rules of its own. thin-edge.io already does this well |
+| Add a suffix to the client ID | the platform would see another device |
+
+The sharing is part of the CLI. In the SDK one `mqtt.Conn` can publish and subscribe at the same time from several goroutines, so a program does not need it.
+
 ### Protecting real devices
 
 - `--clientId` is required. There is no hidden default that could match a device.
-- If the platform reports the device with this external ID as connected, the command asks first. `--force` skips the question, and a run without a terminal fails instead of asking. The MQTT Service does not support this connection status, so there the command warns when the device exists.
+- A command that joins an open connection of the same user does not ask, because nobody is disconnected.
+- Otherwise, if the platform reports the device with this external ID as connected, the command asks first. `--force` skips the question, and a run without a terminal fails instead of asking. The MQTT Service does not support this connection status, so there the command warns when the device exists.
 - Publish, subscribe and agent all count as writes, for the session mode and for `c8y mcp serve`. Subscribing counts too, because it can take over a connection and collect operations.
 
 ## Part 2: SmartREST
@@ -160,7 +222,7 @@ c8y mqtt agent --clientId dev01 --supports c8y_Restart --delay 20s --result fail
 c8y mqtt agent --clientId dev01 --on c8y_Command=./handle-command.sh
 ```
 
-It connects, sends templates 114 and 500, subscribes to `s/ds`, and moves each operation to EXECUTING and then SUCCESSFUL or FAILED. Each step is printed as JSON. In another terminal, `c8y operations create ... | c8y operations wait` completes the loop, which also makes it useful in CI.
+It connects, sends templates 114 and 500, subscribes to `s/ds`, and moves each operation to EXECUTING and then SUCCESSFUL or FAILED. Each step is printed as JSON. Rows sent with `c8y smartrest send` from another terminal go through the same connection. There, `c8y operations create ... | c8y operations wait` completes the loop, which also makes it useful in CI.
 
 Safety: by default nothing from the tenant is executed. The agent only pretends. A script runs only when the user names it with `--on`, and it gets the operation on standard input, never as part of a command line.
 
@@ -208,14 +270,14 @@ This needs the Pulsar client, username and password, and the "Mqtt service messa
 
 ## Offline tests
 
-The fake server gets a small MQTT broker (`mochi-mqtt/server`, MIT, test tool only). It handles the common static templates by calling the existing REST handlers, sends new operations to `s/ds`, reports bad rows on `s/e`, and refuses what the real endpoint refuses. Anything it does not support is an error, never silence.
+The fake server gets a small MQTT broker (`mochi-mqtt/server`, MIT, test tool only). It replaces the older of two connections with the same client ID, as the platform does, so the shared connection is tested for real. It handles the common static templates by calling the existing REST handlers, sends new operations to `s/ds`, reports bad rows on `s/e`, and refuses what the real endpoint refuses. Anything it does not support is an error, never silence.
 
 ## Suggested order
 
 | Step | Content | Why here |
 |---|---|---|
 | 0 | Live probe of the open points below | settles facts before the API is fixed |
-| 1 | SDK `mqtt` and `smartrest`; `c8y mqtt check`, `publish`, `subscribe`; S1 and S3; fake broker for Core MQTT | useful alone, and the base for the rest |
+| 1 | SDK `mqtt` and `smartrest`; `c8y mqtt check`, `publish`, `subscribe`, `connect` with the shared connection; S1 and S3; fake broker for Core MQTT | useful alone, and the base for the rest |
 | 2 | S2, templates by name | the largest gain in ease of use |
 | 3 | S4, the test agent | tests whole features |
 | 4 | S5, template collections | for people with their own protocol |
@@ -229,6 +291,7 @@ Everything is additive, so it does not hold up the v3 release and can follow in 
 - Which error does each endpoint give for a wrong password, a missing permission and a client ID that does not match the certificate?
 - What reaches `s/e` for an unknown template, a missing field and a bad number, and how fast?
 - Is the MQTT Service subscribed on the test tenant, and may the test user connect to it? If not, the maintainer has to set it up.
+- What does each endpoint do when a client ID connects a second time (close code, delay)? Can the same client ID be connected to Core MQTT and the MQTT Service at the same time?
 - Does Core MQTT over WebSocket work with username and password? One documentation page lists it, another says it is not supported for devices with certificates.
 
 ## Decisions needed
@@ -238,6 +301,7 @@ Everything is additive, so it does not hold up the v3 release and can follow in 
 - **Q3. SmartREST style.** (a) Recommended: names with flags (S2) on top of raw rows (S1). (b) Raw rows only.
 - **Q4. Agent.** (a) Recommended: simulate by default, scripts only with `--on`. (b) Simulate only, no scripts.
 - **Q5. Messaging Service.** (a) Recommended: a separate extension, later. (b) Inside the CLI. (c) Not planned.
+- **Q6. Shared connection.** (a) Recommended: the first open command owns the connection, later ones join it, plus `connect` for background and interactive use. (b) Only an explicit `c8y mqtt connect` can be joined. (c) No sharing: one interactive command does both directions.
 
 ## Sources
 
