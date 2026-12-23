@@ -283,10 +283,6 @@ func (t *target) resolve(ctx context.Context, client func() (*apiv2.Client, erro
 	if err := t.loadCertificate(); err != nil {
 		return err
 	}
-	// the token is the password of the MQTT connection
-	if t.certificate == nil && t.flags.host == "" {
-		t.factory.RenewExpiredToken(t.client)
-	}
 	auth := t.client.Auth()
 	if t.certificate == nil {
 		switch {
