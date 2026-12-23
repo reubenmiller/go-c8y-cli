@@ -2,9 +2,6 @@ package certificate_authority
 
 import (
 	"context"
-	"strings"
-
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 
@@ -73,12 +70,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		return func(ctx context.Context) any {
-			res := client.TrustedCertificates.CertificateAuthority.Get(ctx, certificateauthority.GetOptions{})
-			// no certificate authority in the tenant is reported as v2.60.0 did
-			if res.Err != nil && strings.Contains(res.Err.Error(), "no certificate authority found") {
-				res.Err = cmderrors.NewUserError("item: not found")
-			}
-			return res
+			return notFoundAsV260(client.TrustedCertificates.CertificateAuthority.Get(ctx, certificateauthority.GetOptions{}))
 		}, nil
 	})
 }

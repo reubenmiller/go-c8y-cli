@@ -2,6 +2,7 @@ package certificate_authority
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 
@@ -60,6 +61,10 @@ Delete certificate authority
 
 // RunE executes the command
 func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
+	cfg, err := n.factory.Config()
+	if err != nil {
+		return err
+	}
 	r, err := c8ystream.NewRunner(cmd, n.factory)
 	if err != nil {
 		return err
@@ -73,7 +78,12 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 			// A tenant without a certificate authority has nothing to delete,
 			// which is not an error (v2.59.0 exited 0). The SDK reports it as
 			// the not-found error of the lookup (rule R10).
-			return client.TrustedCertificates.CertificateAuthority.Delete(ctx, certificateauthority.DeleteOptions{}).IgnoreNotFound()
+			res := client.TrustedCertificates.CertificateAuthority.Delete(ctx, certificateauthority.DeleteOptions{}).IgnoreNotFound()
+			if res.Err == nil && !cfg.DryRun() {
+				cs := n.factory.IOStreams.ColorScheme()
+				_, _ = fmt.Fprintf(n.factory.IOStreams.ErrOut, "%s Deleted certificate-authority for tenant %s\n", cs.SuccessIconWithColor(cs.Red), n.factory.GetTenant())
+			}
+			return res
 		}, nil
 	})
 }
