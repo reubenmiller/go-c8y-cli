@@ -10,6 +10,8 @@ package configuration
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -120,7 +122,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			ctx, link := cmdutil.WithLinkRecorder(ctx)
 			res := client.Repository.Configuration.Update(ctx, ref, configuration.UpdateOptions{
 				Body: body,
-				File: configuration.UploadFileOptions{FilePath: file},
+				File: c8ybinary.RepositoryFile(file),
 			})
 			return linkResult(res, link)
 		}, nil

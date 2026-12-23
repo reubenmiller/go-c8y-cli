@@ -9,7 +9,11 @@
 package configuration
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -120,6 +124,10 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		// the body of the jsonnet template is indented: send it on one line
+		if compact := new(bytes.Buffer); json.Compact(compact, body) == nil {
+			body = compact.Bytes()
+		}
 		file, err := in.File("file")
 		if err != nil {
 			return nil, err
@@ -128,7 +136,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			ctx, link := cmdutil.WithLinkRecorder(ctx)
 			res := client.Repository.Configuration.Create(ctx, configuration.CreateOptions{
 				Body: body,
-				File: configuration.UploadFileOptions{FilePath: file},
+				File: c8ybinary.RepositoryFile(file),
 			})
 			return linkResult(res, link)
 		}, nil

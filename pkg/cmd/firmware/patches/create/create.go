@@ -8,6 +8,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -159,7 +161,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			URL:               urlValue,
 		}
 		if file != "" {
-			opt.File = firmwarepatches.UploadFileOptions{FilePath: file}
+			opt.File = c8ybinary.RepositoryFile(file)
 		}
 		return func(ctx context.Context) any {
 			return client.Repository.Firmware.Patches.Create(ctx, fwID, opt)

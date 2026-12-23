@@ -108,11 +108,18 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if body, err := in.Body(); err == nil && len(body) > 0 {
 			_ = json.Unmarshal(body, &properties)
 		}
+		// --type is the type of the object only: the file part keeps the type of
+		// the file, as in v2.60.0
+		if v := in.String("type"); v != "" {
+			if properties == nil {
+				properties = map[string]any{}
+			}
+			properties["type"] = v
+		}
 		opt := binaries.CreateOptions{
-			FilePath:    file,
-			Name:        in.String("name"),
-			ContentType: in.String("type"),
-			Properties:  properties,
+			FilePath:   file,
+			Name:       in.String("name"),
+			Properties: properties,
 		}
 		// A template-built object is rendered pretty (3-space indent), matching v1
 		// where the jsonnet body carried its own indentation; a plain --data object

@@ -180,3 +180,20 @@ func barDecorators(basename string) []mpb.BarOption {
 		),
 	}
 }
+
+// RepositoryFile is the upload of the file of a repository item (configuration,
+// software or firmware version) as v2.60.0 sent it: a global binary whose type
+// is the media type of the file extension, without parameters.
+func RepositoryFile(path string) core.UploadFileOptions {
+	contentType, _, err := mime.ParseMediaType(mime.TypeByExtension(filepath.Ext(path)))
+	if err != nil {
+		contentType = "application/octet-stream"
+	}
+	return core.UploadFileOptions{
+		FilePath: path,
+		Properties: map[string]any{
+			"c8y_Global": map[string]any{},
+			"type":       contentType,
+		},
+	}
+}
