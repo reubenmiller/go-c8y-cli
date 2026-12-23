@@ -101,6 +101,7 @@ type Runner struct {
 	jobLimitReached atomic.Bool // --maxJobs stopped the command with input left
 	noJobLimit      bool        // --maxJobs does not apply, see unlimitedJobs
 	fileReceived    atomic.Bool // a response with a body was received (--outputFile)
+	bodyWritten     atomic.Bool // the response was written as it is (see writeBody)
 
 	// tmplInput is the current item's raw input, kept pointed at the item being
 	// produced so the --outputTemplate evaluation can bind it as input.value.
@@ -548,6 +549,7 @@ func (r *Runner) Client() (*apiv2.Client, error) {
 	}
 	r.installOutputTemplateCapture(client)
 	r.installOutputFileCapture(client)
+	r.installTextResponseCapture(client)
 	r.installViewCapture(client)
 	r.installSilentSuccessMessage(client)
 	r.client = client
@@ -711,7 +713,9 @@ func (r *Runner) run(newProducer func() Producer) error {
 	}
 	// A response with a body and no document (an empty list) writes an empty
 	// --outputFile, unless the command failed (e.g. its --outputTemplate)
-	received := func() bool { return r.fileReceived.Load() && len(collector.Errors) == 0 }
+	received := func() bool {
+		return r.fileReceived.Load() && !r.bodyWritten.Load() && len(collector.Errors) == 0
+	}
 	renderer, err := newRenderer(r.Cmd.OutOrStdout(), cfg, cols, received)
 	if err != nil {
 		return err
@@ -878,6 +882,7 @@ func (r *Runner) producer(build Build) Producer {
 			if isBinaryResult(result) {
 				// a download writes --outputFileRaw itself (see binary)
 				markRawFileHandled(ctx)
+				markDownload(ctx)
 			}
 			seq := r.adaptItem(result, item)
 			if r.assert != nil {
@@ -895,6 +900,8 @@ func (r *Runner) producer(build Build) Producer {
 		}
 		if r.tmpl != nil {
 			job = r.wrapTemplateJob(r.tmpl, r.tmplFlags, job)
+		} else {
+			job = r.wrapTextResponseJob(job)
 		}
 		return job, nil
 	})

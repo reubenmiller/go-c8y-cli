@@ -4,11 +4,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"iter"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/fileutilities"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -293,20 +291,11 @@ func (r *Runner) binary(res op.Result[core.BinaryResponse], item string) output.
 		}
 		resp := res.Data
 		defer resp.Close()
-		if path := r.Config.GetOutputFileRaw(); path != "" {
-			fields := map[string]string{"id": item, "filename": resp.FileName()}
-			if _, err := fileutilities.WriteToFile(resp.Reader(), path, false, false, fields); err != nil {
-				yield(jsondoc.Empty(), err)
-				return
-			}
-			// finish the download progress bar before anything else is printed
-			r.Factory.IOStreams.WaitForProgressIndicator()
-			return
-		}
-		if _, err := io.Copy(r.Cmd.OutOrStdout(), resp.Reader()); err != nil {
+		if err := r.writeBody(resp.Reader(), map[string]string{"id": item, "filename": resp.FileName()}); err != nil {
 			yield(jsondoc.Empty(), err)
 			return
 		}
+		// finish the download progress bar before anything else is printed
 		r.Factory.IOStreams.WaitForProgressIndicator()
 	}
 }
