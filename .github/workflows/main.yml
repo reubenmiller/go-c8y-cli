@@ -203,6 +203,30 @@ jobs:
       shell: bash
       timeout-minutes: 15
 
+  # The renewal of session tokens is shared between processes (file lock, atomic
+  # write of the session file), so it is also tested on macOS and Windows. Ubuntu
+  # runs it as part of test-offline.
+  test-token-renewal:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Set up Go
+      uses: actions/setup-go@v6
+      with:
+        go-version-file: go.mod
+        # Not the shared setup-go cache, which the build job owns
+        cache: false
+
+    - name: Token renewal tests
+      run: go test ./pkg/tokenrenewal/ -count=1 -timeout 15m
+      shell: bash
+      timeout-minutes: 25
+
   test-examples:
     runs-on: ${{ matrix.os }}
     needs: [build]

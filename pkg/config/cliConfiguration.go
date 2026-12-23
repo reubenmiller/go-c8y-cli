@@ -350,6 +350,9 @@ const (
 	// SettingsSessionAlwaysIncludePassword should the password always be included in the session variables or not
 	SettingsSessionAlwaysIncludePassword = "settings.session.alwaysIncludePassword"
 
+	// SettingsSessionAutoRenewToken renew an expired or refused token of the session
+	SettingsSessionAutoRenewToken = "settings.session.autoRenewToken"
+
 	// SettingsSessionTokenValidFor interval which the token must be valid for in order to reuse it
 	SettingsSessionTokenValidFor = "settings.session.tokenValidFor"
 
@@ -665,6 +668,7 @@ func (c *Config) bindSettings() {
 		WithBindEnv(SettingsPinEntry, ""),
 		WithBindEnv(SettingsSessionAlwaysIncludePassword, false),
 		WithBindEnv(SettingsSessionTokenValidFor, "8h"),
+		WithBindEnv(SettingsSessionAutoRenewToken, true),
 		WithBindEnv(SettingsSessionHide, false),
 		WithBindEnv(SettingsLoginType, ""),
 
@@ -1173,6 +1177,11 @@ func (c *Config) SessionProviderSecrets() []string {
 // AlwaysIncludePassword password when setting a session
 func (c *Config) AlwaysIncludePassword() bool {
 	return c.viper.GetBool(SettingsSessionAlwaysIncludePassword)
+}
+
+// AutoRenewToken renew an expired or refused token of the session
+func (c *Config) AutoRenewToken() bool {
+	return c.viper.GetBool(SettingsSessionAutoRenewToken)
 }
 
 // TokenValidFor minimum validity of a token in order to reuse it

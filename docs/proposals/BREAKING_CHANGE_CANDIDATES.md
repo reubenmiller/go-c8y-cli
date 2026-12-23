@@ -352,6 +352,10 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.
 
+### 32. Do not export `C8Y_PASSWORD` for BASIC sessions
+
+`set-session` exports `C8Y_PASSWORD` for a session with BASIC authentication, as `v2.60.0`. c8y can read the password from the session file, so the variable is not needed for c8y itself. Leaving it out keeps the password away from child processes and logs. It can break scripts and other tools which read the variable. Source: openspec/changes/renew-session-tokens.
+
 ### Exit codes and errors
 
 | Change | v2.59.0 | v3 | Source |

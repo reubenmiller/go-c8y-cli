@@ -81,6 +81,10 @@ To keep the sessions and extensions of version 3 separate, set another folder be
 export C8Y_SESSION_HOME="$HOME/.cumulocity-v3"
 ```
 
+## Expired tokens are renewed
+
+Version 3 renews the token of a session when it has expired or was revoked, and saves the new token in the session file. In version 2 the command fails until you run `set-session` again. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens), also for how to turn it off.
+
 ## Report a problem
 
 Create an [issue](https://github.com/reubenmiller/go-c8y-cli/issues) and include the output of `c8y version`. Mention if the same command works with version 2, and don't include credentials or tenant names.
