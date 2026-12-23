@@ -130,10 +130,10 @@ c8y mqtt publish --clientId dev01 --topic s/us --payload 123 --replyTopic s/ds -
 
 How it works:
 
-- The owner listens on a local socket (a Unix domain socket, which Windows 10 and later also support). The name is a hash of host, tenant, endpoint and client ID, so a command never joins the connection of another tenant or endpoint.
+- The owner listens on a local socket (a Unix domain socket, which Windows 10 and later also support). The name is a hash of tenant, endpoint and client ID, so a command never joins the connection of another tenant or endpoint (see "Several sessions" below).
 - The socket lies in a folder that only the current user can open. It carries messages, never credentials.
 - The owner subscribes to a topic once and gives each message to every command that asked for it. It unsubscribes when the last one leaves.
-- A joined command publishes with the login of the owner. If it was given another certificate or user, it fails instead of silently using the wrong one.
+- A joined command publishes with the login of the owner.
 - The session mode and the confirmation are checked in the command that the user runs, so joining is not a way around them.
 - When the owner ends, joined subscriptions end with a clear error and a non-zero exit code. They do not reconnect by themselves, because two of them would push each other out.
 - After a crash, the next command finds a dead socket, removes it and connects itself. A lock file decides when two commands start at the same moment.
@@ -141,6 +141,21 @@ How it works:
 - A command that joins `s/ds` later does not get the operations that were already delivered. It prints a hint to ask again with `c8y smartrest send 500`.
 
 This works on one computer and for one user. A connection from another computer, or the real device, is still replaced, which is what the next section is about.
+
+#### Several sessions
+
+Each terminal can have its own c8y session. What counts is the tenant and the user behind the session, not the session file:
+
+| Terminal 2 compared with terminal 1 | Result |
+|---|---|
+| another tenant | its own connection. Both run side by side, also with the same client ID |
+| same tenant, same user (also through another session file) | joins the open connection |
+| same tenant, another user or certificate | stops with an error that names the owner. The platform would see the same device, so a second connection would close the first, and joining would send with the wrong login. `--useOpenConnection` joins anyway |
+
+- The tenant is recognized by its ID and its own domain name (`domainName` of the current tenant), not by the host in the session. The same tenant reached through a custom domain is still the same device to the platform. A connection without a session, with only a certificate, can compare only the host it was given, and the help says so.
+- The owner keeps the tenant and login it started with. Switching the session in its terminal with `set-session` changes the next commands there, not the open connection.
+- `c8y mqtt connections` lists the open connections of all sessions, with host, tenant, user, client ID and endpoint. `c8y mqtt disconnect` closes only a connection of the tenant of the current session.
+- The sockets lie in one folder per operating system user, not in the session folder, so sessions from different session folders find each other.
 
 Other ways that were considered:
 
