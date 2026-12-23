@@ -2,8 +2,8 @@ Start after the fix of finding P4 (token first) is merged in the CLI. Test first
 
 ## 1. Platform renewal
 
-- [ ] 1.1 Live check through the GitHub workflow, without changing the tenant: does a request with a valid bearer token return a new token after the renewal timeout, and in which header? Does a login with a password count as a parallel session? Write the answers into design.md.
-- [ ] 1.2 If it works: take the new token from the response and save it (D4). If not: remove source 2 from D1.
+- [x] 1.1 Live check through the GitHub workflow, without changing the tenant: does a request with a valid bearer token return a new token after the renewal timeout, and in which header? Does a login with a password count as a parallel session? Write the answers into design.md. (Not confirmed: the renewal timeout is 1 day.)
+- [x] 1.2 If it works: take the new token from the response and save it (D4). If not: remove source 2 from D1. (Removed.)
 
 ## 2. Renewal
 

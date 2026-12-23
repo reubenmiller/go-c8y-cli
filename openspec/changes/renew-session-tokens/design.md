@@ -13,12 +13,30 @@ Facts of the platform (https://cumulocity.com/docs/authentication/oai-secure/):
 - Without session management, a token cannot be renewed. A new login is needed.
 - The number of parallel sessions of a user is limited, and the oldest one ends. A login on every command can therefore end the sessions of the user in the browser.
 
+## Live check
+
+Done on 2026-12-23 with a read-only test in PR CI (reubenmiller/go-c8y#347, closed without merging). It used two password logins with `POST /tenant/oauth/token`.
+
+Seen on the test tenant:
+
+- The session configuration is in `GET /tenant/loginOptions/OAUTH2_INTERNAL`. The list of login options does not have it.
+- Renewal timeout 1 day, absolute timeout 14 days, 5 parallel sessions per user.
+- A token is valid for 2 days (`basic-token.lifespan.seconds`). Its claims are `aud exp iat iss jti nbf sub tci ten tfa xsrfToken`.
+- The login returns the token in the body (`access_token`) and sets no cookie. A request with the bearer token returns no cookie and no token before the renewal timeout.
+- After a second login, the first token still works.
+
+Not confirmed:
+
+- Whether a bearer token gets a new token after the renewal timeout, and where it is. A job cannot wait for 1 day, and the check must not change the timeout.
+- Whether a password login counts as a parallel session. Two logins stay below the limit of 5. The docs say that the oldest session ends when the limit is passed, so c8y keeps logins rare (D2, D4, D6).
+
 ## Decisions
 
-**D1: Three sources, the password last.**
+**D1: Two sources, the password last.**
 1. The token in the session file, when it is for the same host and user and expires later than the one in the environment.
-2. The new token of the platform. This needs no password. The live check (task 1.1) has to show how it arrives for a client that sends a bearer token. If it does not work, this source is dropped and the design says so.
-3. One login with the password of the session.
+2. One login with the password of the session.
+
+A new token from the platform was planned as a source between these two. It is dropped, because the live check could not confirm it (see "Live check").
 
 **D2: Only when needed.** Before a request, when the expiry time of the token has passed. After a 401, once for each command: the refused request is sent again one time, also a POST, because the platform refused it before it did anything. A second 401 is returned to the user. `--dry` never renews.
 
@@ -34,7 +52,7 @@ Facts of the platform (https://cumulocity.com/docs/authentication/oai-secure/):
 
 **D8: MCP.** `c8y mcp serve` already renews its session. It turns the renewal off for the commands it starts, so that there is one owner.
 
-**D9: Without a stored password.** `storage.storePassword` `false` is a supported way of working: the first two sources still work. The docs recommend it when the live check confirms the second source.
+**D9: Without a stored password.** `storage.storePassword` `false` is a supported way of working: the first source still works. An expired token then needs `set-session`.
 
 ## Risks
 
