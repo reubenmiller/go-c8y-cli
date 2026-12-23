@@ -120,7 +120,7 @@ Use credentials from environment variables (e.g. for CI)
       --maxOutput int                     Maximum number of output bytes returned to the agent per command. Default: 100000
       --maxTimeout duration               Maximum timeout the agent can request per command. Default: 10m
       --mode string                       Maximum mode the agent can use: prod (read only), qual (create, update) or dev (create, update, delete). Default: dev. The agent uses the session's mode (prod if none), which the user can raise up to this maximum in the session picker or with the mode prompt
-      --noDefaultDeny[=true|false]        Don't include the default deny list: mcp, sessions, settings, cli, alias, completion, extensions, microservices getBootstrapUser, deviceregistration getCredentials, remoteaccess connect run, remoteaccess server
+      --noDefaultDeny[=true|false]        Don't include the default deny list: mcp, sessions, settings, cli, alias, completion, extensions, microservices getBootstrapUser, deviceregistration getCredentials, remoteaccess connect run, remoteaccess server, mqtt connect, mqtt disconnect
       --noNotify[=true|false]             Don't show a desktop notification when the session picker opens in the browser
       --policy string                     Policy file (json, yaml or toml). Flags override the values in the file
       --read stringArray                  Additional commands to treat as read-only, e.g. extension commands. Can be used multiple times

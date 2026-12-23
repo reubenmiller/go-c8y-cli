@@ -98,6 +98,7 @@ import (
 	sessionsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/sessions"
 	settingsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/settings"
 	smartgroupsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/smartgroups"
+	smartrestCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/smartrest"
 	softwareCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/software"
 	softwareVersionsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/software/versions"
 	softwareVersionsCreateCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/software/versions/create"
@@ -152,6 +153,10 @@ type CmdRoot struct {
 
 	Factory *cmdutil.Factory
 
+	// addTemplateCommands is set while the commands of the SmartREST templates
+	// are not built yet
+	addTemplateCommands func()
+
 	log         *logger.Logger
 	activitylog *activitylogger.ActivityLogger
 	dataview    *dataview.DataView
@@ -170,7 +175,34 @@ func (c *CmdRoot) Execute() error {
 	return err
 }
 
-func NewCmdRoot(f *cmdutil.Factory, version, buildDate string) *CmdRoot {
+// Option changes how the command tree is built
+type Option func(*rootOptions)
+
+type rootOptions struct {
+	deferTemplateCommands bool
+}
+
+// DeferTemplateCommands leaves out the commands of the SmartREST templates, so
+// that they are only built when they are used, see AddTemplateCommands. The
+// c8y binary does this to start fast.
+func DeferTemplateCommands() Option {
+	return func(o *rootOptions) { o.deferTemplateCommands = true }
+}
+
+// AddTemplateCommands builds the deferred commands when the arguments, after the
+// aliases were expanded, can use them
+func (c *CmdRoot) AddTemplateCommands(args []string) {
+	if c.addTemplateCommands != nil && smartrestCmd.NeedsTemplateCommands(args) {
+		c.addTemplateCommands()
+		c.addTemplateCommands = nil
+	}
+}
+
+func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *CmdRoot {
+	options := rootOptions{}
+	for _, opt := range opts {
+		opt(&options)
+	}
 	ccmd := &CmdRoot{
 		Factory: f,
 	}
@@ -351,6 +383,13 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string) *CmdRoot {
 		ccmd.Factory.WithTemplateCompletion(flags.FlagOutputTemplate),
 	)
 
+	smartREST := smartrestCmd.NewSubCommand(f)
+	if options.deferTemplateCommands {
+		ccmd.addTemplateCommands = smartREST.AddTemplateCommands
+	} else {
+		smartREST.AddTemplateCommands()
+	}
+
 	// Child commands
 	commands := []*cobra.Command{
 		cliCmd.NewSubCommand(f).GetCommand(),
@@ -383,6 +422,7 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string) *CmdRoot {
 		activityLogCmd.NewSubCommand(f).GetCommand(),
 		mcpCmd.NewSubCommand(f).GetCommand(),
 		mqttCmd.NewSubCommand(f).GetCommand(),
+		smartREST.GetCommand(),
 		extension.NewCmdExtension(f),
 	}
 

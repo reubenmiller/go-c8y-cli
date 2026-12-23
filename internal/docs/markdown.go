@@ -89,7 +89,7 @@ func GenMarkdownTree(cmd *cobra.Command, dir string) error {
 func GenMarkdownTreeCustom(cmd *cobra.Command, dir string, filePrepender, linkHandler func(string, ...string) string) error {
 	for _, c := range cmd.Commands() {
 		_, forceGeneration := c.Annotations["markdown:generate"]
-		if c.Hidden && !forceGeneration {
+		if (c.Hidden && !forceGeneration) || c.Annotations["markdown:hidden"] != "" {
 			continue
 		}
 

@@ -289,6 +289,11 @@ func TestMutatingCommandsAreModeGuarded(t *testing.T) {
 func TestSharedFlagTypes(t *testing.T) {
 	types := map[string]map[string][]string{} // flag -> type -> commands
 	walk(commandTree(t), func(c *cobra.Command) {
+		// the flags of these commands are the fields of a SmartREST row, e.g.
+		// the device is the ID in the row, not a device of the platform
+		if strings.HasPrefix(path(c), "smartrest encode ") {
+			return
+		}
 		for _, name := range sharedFlagNames {
 			f := c.Flags().Lookup(name)
 			if f == nil {

@@ -90,7 +90,7 @@ func ShouldIgnoreSessionFile(args []string) bool {
 }
 
 // Initialize initializes the configuration manager and c8y client
-func NewCommand(buildVersion, buildBranch string) (*CmdRoot, error) {
+func NewCommand(buildVersion, buildBranch string, opts ...Option) (*CmdRoot, error) {
 	if buildVersion == "" {
 		buildVersion = "0.0.0"
 	}
@@ -155,7 +155,7 @@ func NewCommand(buildVersion, buildBranch string) (*CmdRoot, error) {
 	// Register the template resolver so the configuration can lookup values as needed
 	configHandler.RegisterTemplateResolver(cmdutil.NewTemplateResolver(cmdFactory))
 
-	rootCmd := NewCmdRoot(cmdFactory, buildVersion, "")
+	rootCmd := NewCmdRoot(cmdFactory, buildVersion, "", opts...)
 
 	// Add reference to root command
 	cmdFactory.SetCommand(rootCmd.Command)

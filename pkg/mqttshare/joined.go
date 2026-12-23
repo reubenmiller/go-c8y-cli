@@ -226,8 +226,8 @@ func (j *joined) Subscribe(ctx context.Context, topics ...string) *stream.Stream
 		return stream.New(stream.Config[mqtt.Message]{Ctx: ctx, Err: err})
 	}
 	for _, t := range res.Already {
-		if t == "s/ds" {
-			j.cfg.notice(fmt.Sprintf("s/ds is subscribed already, so operations which were delivered are not sent again. Ask for them with: c8y mqtt publish --clientId %s --topic s/us --payload 500", j.cfg.Identity.ClientID))
+		if t == "s/ds" && !j.cfg.QuietResubscribe {
+			j.cfg.notice(fmt.Sprintf("s/ds is subscribed already, so operations which were delivered are not sent again. Ask for them with: c8y smartrest send --clientId %s 500", j.cfg.Identity.ClientID))
 		}
 	}
 	var once sync.Once

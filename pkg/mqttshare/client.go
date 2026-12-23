@@ -86,6 +86,9 @@ type Config struct {
 	Guard func(ctx context.Context, prior Prior, waiting func()) error
 	// Connect opens the MQTT connection
 	Connect func(ctx context.Context, onState func(stream.State, error)) (*mqtt.Conn, error)
+	// QuietResubscribe leaves out the hint about operations which were
+	// delivered before, for a command which only reads replies
+	QuietResubscribe bool
 	// Notice receives messages for the user
 	Notice func(string)
 }
