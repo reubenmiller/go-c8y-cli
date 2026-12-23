@@ -1,0 +1,51 @@
+package cmdutil
+
+import (
+	"encoding/base64"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// A websocket does not use the HTTP transport, so an expired token is renewed
+// when the realtime client or a remote access connection is prepared
+func TestRenewExpiredTokenOfAWebsocket(t *testing.T) {
+	token := func(expires time.Duration) string {
+		claims := fmt.Sprintf(`{"sub":"peter","ten":"t1","exp":%d}`, time.Now().Add(expires).Unix())
+		return "e30." + base64.RawURLEncoding.EncodeToString([]byte(claims)) + ".c2ln"
+	}
+	expired, renewed := token(-time.Minute), token(time.Hour)
+	logins := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		logins++
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{"access_token":%q}`, renewed)
+	}))
+	defer server.Close()
+	t.Setenv("C8Y_SESSION", "")
+	t.Setenv("C8Y_SESSION_HOME", t.TempDir())
+	f := newClientTestFactory(t, map[string]any{
+		"host": server.URL, "tenant": "t1", "username": "peter", "token": expired,
+		config.SettingsLoginType: "OAUTH2_INTERNAL",
+	})
+	t.Setenv("C8Y_PASSWORD", "secret")
+
+	client, err := f.ClientV2()
+	require.NoError(t, err)
+	assert.Equal(t, 0, logins, "no login before it is needed")
+	require.NoError(t, f.ConfigureRealtime(client))
+	assert.Equal(t, renewed, client.Auth().Token)
+	assert.Equal(t, 1, logins)
+
+	// another client of the command has the new token
+	client, err = f.ClientV2()
+	require.NoError(t, err)
+	assert.Equal(t, renewed, client.Auth().Token)
+	assert.Equal(t, 1, logins)
+}

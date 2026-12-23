@@ -211,6 +211,7 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string) *CmdRoot {
 				// Command "listAssets" is deprecated,
 				fmt.Fprintf(f.IOStreams.ErrOut, "Command \"%s\" is deprecated, %s\n", cmd.CommandPath(), notice)
 			}
+			f.SetExecutingCommand(cmd)
 			cmdErr := ccmd.checkSessionExists(cmd, args)
 
 			if cmdErr != nil {
