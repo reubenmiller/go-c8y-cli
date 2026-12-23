@@ -32,6 +32,8 @@ In version 3, `%2B` is searched as the three characters `%2B`. In the URL of `c8
 | `microservices serviceusers get` with an unknown name | No output, exit code 0 | Exit code 4 |
 | `operations wait` with several failing ids | Only the last error, exit code 100 | One error per id, exit code 104 |
 | `ui applications plugins list` with an unknown application | No output, exit code 0 | Exit code 4 |
+| `ui applications plugins install`, `replace`, `update` or `delete` with an unknown application id | Exit code 99 | Exit code 4 |
+| `firmware versions install` or `software versions install` with an unknown version | Exit code 101 | Exit code 4 |
 
 ### Commands which now stop before they send a request
 
@@ -41,22 +43,23 @@ Version 2 sent an incomplete request in these cases. Version 3 reports the missi
 - `applications createHostedApplication` without a name
 - `userroles addRoleToGroup` without `--role`
 - `devices statistics list` with a `--date` which is not a date
+- `firmware versions install` and `software versions install` with neither a name nor a version
 
-A few messages also differ, for example the list of missing properties of `configuration create`, `configuration send` and `software versions uninstall`.
+A few messages also differ, for example the list of missing properties of `configuration create` and `software versions uninstall`.
 
 ## Requests
 
-- With `--includeAll`, a list can send one more request than version 2 after a page which is not full. The output is the same. For example, 3,000 devices take 3 requests instead of 2.
+- With `--includeAll`, a list can send one more request than version 2 after a page which is not full. The output is the same. For example, `c8y inventory list --includeAll` sends 3 requests instead of 2 for 3,000 objects. The lists which page by id or by time, such as devices, alarms and events, don't send more requests.
 - `--totalPages` on the inventory lists (devices, device groups, software, firmware and similar) keeps the order by name. Version 2 ordered by id.
 - `--includeAll` with an explicit `--orderBy` keeps your order. Version 2 replaced it with the order by id.
 - Some name lookups request another page size or another order.
 
 ## Output
 
-- `--withTotalPages` and `--withTotalElements` with `--select` print each item, and not the whole response. A path such as `statistics.totalElements` matches nothing. `c8y api` is not affected.
+- `--withTotalPages` and `--withTotalElements` print each item, and not the whole response with its `statistics`. With `--select`, a path such as `statistics.totalElements` matches nothing. `c8y api` is not affected.
 - `--progress` shows one line.
 - `--dry` sends nothing in cases where version 2 uploaded a file, for example `configuration create --file`.
-- With `--outputFile`, piped input and several pages write every document. Version 2 kept only the last one.
+- With `--outputFile`, piped input and `--totalPages` write every document. Version 2 kept only the last item of the input, or only the first page.
 
 ## Flags which accept several values
 
