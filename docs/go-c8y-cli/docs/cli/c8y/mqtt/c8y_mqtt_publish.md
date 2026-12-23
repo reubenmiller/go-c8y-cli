@@ -13,6 +13,9 @@ Lines from the pipeline are sent one after the other, one message for each line.
 On the MQTT Service a device user may only use SmartREST topics, other topics
 need a certificate, and no client receives its own messages there.
 
+An empty pipe sends nothing (exit code 0, with a warning). Publishing asks for
+confirmation when the session asks: without a terminal give --force.
+
 ```
 c8y mqtt publish [flags]
 ```

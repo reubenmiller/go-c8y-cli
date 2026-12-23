@@ -1,6 +1,7 @@
 package mqtt
 
 import (
+	"cmp"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -44,6 +45,9 @@ type checkDoc struct {
 	Hint     string `json:"hint,omitempty"`
 	ClientID string `json:"clientId,omitempty"`
 	Shared   bool   `json:"shared"`
+
+	// err is the error of Error, which gives the exit code
+	err error
 }
 
 // fail marks the step which failed, the ones before it as ok and the ones
@@ -61,10 +65,10 @@ func (d *checkDoc) fail(step *string, err error) {
 			*s = stepOK
 		}
 	}
-	d.Status, d.Error = stepFailed, err.Error()
+	d.Status, d.Error, d.err = stepFailed, mqttshare.UserText(err).Error(), err
 	var mqttErr *mqtt.Error
 	if errors.As(err, &mqttErr) {
-		d.Hint = mqttErr.Hint
+		d.Hint = mqttshare.UserHint(mqttErr)
 	}
 }
 
@@ -138,7 +142,11 @@ func newCmdCheck(f *cmdutil.Factory) *cobra.Command {
 		Long: `Check DNS, TCP, TLS and login of the MQTT endpoints, one document for each.
 
 Without --clientId nothing is sent and the login is skipped, and no proxy is
-used. The exit code is 0 when at least one of the tested endpoints works.`,
+used. The exit code is 0 when at least one of the tested endpoints works, and
+else the one which publish would have.
+
+With --clientId the command opens a connection as the device, so it does not run
+in the prod mode: add --sessionMode dev to allow it for one command.`,
 		Example: heredoc.Doc(`
 			$ c8y mqtt check --clientId dev01
 			Check Core MQTT and the MQTT Service with the login of the session
@@ -150,7 +158,7 @@ used. The exit code is 0 when at least one of the tested endpoints works.`,
 			if n.conn.clientID == "" {
 				return nil
 			}
-			return f.CreateModeEnabled(cmd)
+			return ModeEnabled(f, cmd)
 		},
 		RunE: n.RunE,
 	}
@@ -172,6 +180,7 @@ func (n *cmdCheck) check(ctx context.Context, t *target, guard func(context.Cont
 	cfg := t.shareConfig()
 	cfg.UseOpen = true
 	cfg.Guard = guard
+	plain := strings.HasPrefix(doc.Address, "mqtt://") || strings.HasPrefix(doc.Address, "ws://")
 	client, err := mqttshare.Open(ctx, cfg)
 	if err != nil {
 		var userErr *mqttshare.UserError
@@ -179,12 +188,23 @@ func (n *cmdCheck) check(ctx context.Context, t *target, guard func(context.Cont
 		if errors.As(err, &userErr) || !errors.As(err, &mqttErr) {
 			return doc, err
 		}
-		doc.fail(doc.failedStep(err), err)
+		step := doc.failedStep(err)
+		if plain {
+			doc.TLS = stepSkipped
+		}
+		if errors.Is(err, mqtt.ErrNotSupported) && mqttErr.Code == 0 {
+			// the SDK refuses the combination before it uses the network
+			doc.DNS, doc.TCP, doc.TLS = stepSkipped, stepSkipped, stepSkipped
+			if plain {
+				step = &doc.TLS
+			}
+		}
+		doc.fail(step, err)
 		return doc, nil
 	}
 	defer client.Close()
 	doc.DNS, doc.TCP, doc.TLS, doc.Login, doc.Status = stepOK, stepOK, stepOK, stepOK, stepOK
-	if strings.HasPrefix(doc.Address, "mqtt://") {
+	if plain {
 		doc.TLS = stepSkipped
 	}
 	doc.Shared = client.Info().Shared
@@ -260,16 +280,8 @@ func (n *cmdCheck) RunE(cmd *cobra.Command, args []string) error {
 		for i := range docs {
 			ok = ok || docs[i].Status == stepOK
 			if failure == nil && docs[i].Status != stepOK {
-				switch {
-				case errs[i] != nil:
-					failure = commandError(errs[i])
-				case docs[i].Login == stepFailed:
-					failure = commandError(errors.Join(mqtt.ErrNotAuthorized, errors.New(docs[i].Error)))
-				case docs[i].TCP == stepFailed:
-					failure = commandError(errors.Join(context.DeadlineExceeded, errors.New(docs[i].Error)))
-				default:
-					failure = commandError(errors.New(docs[i].Error))
-				}
+				// the same error and exit code as of publish
+				failure = commandError(cmp.Or(errs[i], docs[i].err))
 			}
 		}
 		return func(context.Context) any {

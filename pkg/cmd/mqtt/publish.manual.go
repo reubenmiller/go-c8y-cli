@@ -47,7 +47,10 @@ when there is one, and else connects, sends and disconnects.
 
 Lines from the pipeline are sent one after the other, one message for each line.
 On the MQTT Service a device user may only use SmartREST topics, other topics
-need a certificate, and no client receives its own messages there.`,
+need a certificate, and no client receives its own messages there.
+
+An empty pipe sends nothing (exit code 0, with a warning). Publishing asks for
+confirmation when the session asks: without a terminal give --force.`,
 		Example: heredoc.Doc(`
 			$ c8y mqtt publish --clientId dev01 --topic s/us --payload "211,25"
 			Send a temperature measurement as the device dev01
@@ -62,7 +65,7 @@ need a certificate, and no client receives its own messages there.`,
 			Publish to a free topic of the MQTT Service with a device certificate
 		`),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return f.CreateModeEnabled(cmd)
+			return ModeEnabled(f, cmd)
 		},
 		RunE: n.RunE,
 	}
@@ -111,6 +114,8 @@ type publisher struct {
 	ctx     context.Context
 	sent    int
 	all     bool // the user answered "yes to all"
+	// failed is set when no message can be sent, so it is reported once
+	failed bool
 }
 
 func (p *publisher) open(ctx context.Context, r *c8ystream.Runner) error {
@@ -139,6 +144,9 @@ func (p *publisher) confirm(msg mqtt.Message) error {
 	// the answer of the protection question counts for the first message
 	if p.all || (p.t.asked && p.sent == 0) || !p.t.cfg.ShouldConfirm("POST") {
 		return nil
+	}
+	if err := askable(); err != nil {
+		return err
 	}
 	result, err := prompt.Confirm(fmt.Sprintf("(job: %d)", p.sent+1), fmt.Sprintf("Publish to %s as %s", msg.Topic, p.t.flags.clientID), "host "+p.t.identity.Host, prompt.ConfirmYes.String(), false)
 	p.all = result == prompt.ConfirmYesToAll
@@ -175,9 +183,11 @@ func (p *publisher) send(ctx context.Context, r *c8ystream.Runner, payload []byt
 		return documents(), nil
 	}
 	if err := p.open(ctx, r); err != nil {
+		p.failed = true
 		return nil, err
 	}
 	if err := p.confirm(msg); err != nil {
+		p.failed = !canAsk()
 		return nil, err
 	}
 	if len(p.n.replies) > 0 && p.replies == nil {
@@ -307,7 +317,7 @@ func templatePayload(body []byte) []byte {
 }
 
 // RunE publishes the messages
-func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) error {
+func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) (result error) {
 	if err := requireClientID(n.conn.clientID); err != nil {
 		return err
 	}
@@ -345,8 +355,30 @@ func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	var fileContent []byte
+	noInput, err := NoInput(cmd, n.factory)
+	if err != nil {
+		return err
+	}
+	if sources == 0 && noInput {
+		return cmderrors.NewUserError("--payload, --file or --template is required")
+	}
+	// the messages come from the standard input
+	built := 0
+	var input *seenInput
 	_, reference := iterator.InputReference(n.payload)
+	if !noInput && (!cmd.Flags().Changed("payload") || reference) && !cmd.Flags().Changed("file") {
+		input = &seenInput{r: cmd.InOrStdin()}
+		cmd.SetIn(input)
+		// an empty pipe sends nothing, and is no error as for other commands
+		defer func() {
+			if built == 0 && noItems(result) && input.blank() {
+				fmt.Fprintln(n.factory.IOStreams.ErrOut, "Warning: nothing was sent: the standard input is empty")
+				result = nil
+			}
+		}()
+	}
+
+	var fileContent []byte
 	switch {
 	case useTemplate:
 		if err := r.Input(); err != nil {
@@ -371,6 +403,14 @@ func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) error {
 	p := &publisher{n: n, t: t, needSubscribe: len(n.replies) > 0}
 	defer p.close()
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		built++
+		if p.failed {
+			// no further lines are read
+			if input != nil {
+				input.stopped.Store(true)
+			}
+			return func(context.Context) any { return documents() }, nil
+		}
 		var payload []byte
 		switch {
 		case useTemplate:
@@ -383,6 +423,10 @@ func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) error {
 			payload = fileContent
 		case cmd.Flags().Changed("payload") && !reference:
 			payload = []byte(n.payload)
+		case reference && input != nil && input.emptyLine:
+			// the pipeline would give the "-" of the flag as the payload
+			built = 0
+			return nil, cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, "Missing required parameter. payload")
 		default:
 			payload = bytes.Clone(in.Input())
 		}

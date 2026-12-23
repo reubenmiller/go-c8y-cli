@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/clio"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
@@ -55,7 +58,13 @@ connection.
 
 In the background the process has no terminal. It gets the credentials of the
 session once, and keeps running until "c8y mqtt disconnect", --duration or the
-end of the connection. Messages of --topic which no command reads are dropped.`,
+end of the connection. Messages of --topic which no command reads are dropped.
+--background succeeds when a background connection is open already. When another
+command holds the connection, nothing is started (exit code 100).
+
+With --interactive and rows from a pipe or a file, the exit code is 100 when a
+row could not be sent or the platform reported an error on s/e. The command asks
+for confirmation when the session asks: without a terminal give --force.`,
 		Example: heredoc.Doc(`
 			$ c8y mqtt connect --clientId dev01 --topic s/ds
 			Stay connected and print the operations of dev01
@@ -72,7 +81,7 @@ end of the connection. Messages of --topic which no command reads are dropped.`,
 			if n.child {
 				return nil // the command which started it has checked the mode
 			}
-			return f.CreateModeEnabled(cmd)
+			return ModeEnabled(f, cmd)
 		},
 		RunE: n.RunE,
 	}
@@ -124,6 +133,17 @@ func (n *cmdConnect) RunE(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
+	// with piped rows the errors of the platform fail the command
+	var rows *rowErrors
+	if n.interactive {
+		if file, ok := cmd.InOrStdin().(*os.File); !ok || !clio.IsTerminal(file) {
+			rows = &rowErrors{sent: map[string]bool{}}
+			if !slices.Contains(n.topics, smartrest.TopicErrors) {
+				n.topics = append(n.topics, smartrest.TopicErrors)
+			}
+		}
+	}
+
 	var client mqttshare.Client
 	defer func() {
 		if client != nil {
@@ -158,15 +178,19 @@ func (n *cmdConnect) RunE(cmd *cobra.Command, args []string) error {
 			if t.cfg.RawOutput() {
 				p.raw = cmd.OutOrStdout()
 			}
+			if rows != nil {
+				p.seen = rows.see
+			}
+			t.warnTopics(n.topics)
 			lctx, cancel := context.WithCancel(ctx)
-			seq, err := listen(lctx, client, n.topics, 0, p)
+			seq, err := listen(lctx, client, n.topics, limit{}, p)
 			if err != nil {
 				cancel()
 				return nil, err
 			}
 			if n.interactive {
 				go func() {
-					n.readRows(lctx, client, cmd.InOrStdin(), t)
+					n.readRows(lctx, client, cmd.InOrStdin(), t, rows)
 					select {
 					case <-lctx.Done():
 					case <-time.After(replyWait):
@@ -176,7 +200,17 @@ func (n *cmdConnect) RunE(cmd *cobra.Command, args []string) error {
 			}
 			return func(yield func(jsondoc.JSONDoc, error) bool) {
 				defer cancel()
-				seq(yield)
+				ok := true
+				seq(func(doc jsondoc.JSONDoc, err error) bool {
+					more := yield(doc, err)
+					ok = ok && more && err == nil
+					return more
+				})
+				if ok && rows != nil {
+					if err := rows.err(); err != nil {
+						yield(jsondoc.Empty(), err)
+					}
+				}
 			}, nil
 		}()
 		if err != nil {
@@ -193,7 +227,7 @@ func (n *cmdConnect) RunE(cmd *cobra.Command, args []string) error {
 }
 
 // readRows publishes each line. A problem of a row is only a warning.
-func (n *cmdConnect) readRows(ctx context.Context, client mqttshare.Client, input io.Reader, t *target) {
+func (n *cmdConnect) readRows(ctx context.Context, client mqttshare.Client, input io.Reader, t *target, rows *rowErrors) {
 	scanner := bufio.NewScanner(input)
 	scanner.Buffer(nil, maxRow)
 	for scanner.Scan() && ctx.Err() == nil {
@@ -208,13 +242,77 @@ func (n *cmdConnect) readRows(ctx context.Context, client mqttshare.Client, inpu
 		if err != nil {
 			t.notice("Warning: " + err.Error())
 		}
+		rows.add(line, records)
 		if err := client.Publish(ctx, mqtt.Message{Topic: smartrest.TopicUpstream, Payload: []byte(line)}); err != nil {
-			t.notice("Error: " + err.Error())
+			t.notice("Error: " + mqttshare.UserText(err).Error())
+			rows.problem("not sent: " + line)
 		}
 	}
 	if err := scanner.Err(); err != nil && ctx.Err() == nil {
 		t.notice("Error: could not read the input. " + err.Error())
+		rows.problem("not sent: the rest of the input. " + err.Error())
 	}
+}
+
+// rowErrors are the rows of the interactive mode which failed. A nil value
+// keeps nothing.
+type rowErrors struct {
+	mu       sync.Mutex
+	sent     map[string]bool
+	problems []string
+}
+
+// add remembers the templates of a row which is about to be sent
+func (r *rowErrors) add(line string, records []smartrest.Record) {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	id, _, _ := strings.Cut(line, ",")
+	r.sent[id] = true
+	for _, record := range records {
+		r.sent[record.ID] = true
+	}
+}
+
+func (r *rowErrors) problem(text string) {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.problems = append(r.problems, text)
+}
+
+// see keeps the errors of s/e which are about the own rows
+func (r *rowErrors) see(msg mqtt.Message) {
+	if msg.Topic != smartrest.TopicErrors {
+		return
+	}
+	records, err := smartrest.Parse(msg.Payload)
+	if err != nil {
+		r.problem(string(msg.Payload))
+		return
+	}
+	for _, record := range records {
+		r.mu.Lock()
+		// a row names the template which failed, or none. Rows of other
+		// templates belong to another command on the same connection.
+		if len(record.Fields) == 0 || record.Fields[0] == "" || r.sent[record.Fields[0]] {
+			r.problems = append(r.problems, record.String())
+		}
+		r.mu.Unlock()
+	}
+}
+
+func (r *rowErrors) err() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.problems) == 0 {
+		return nil
+	}
+	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, "rows were not sent, or the platform reported on s/e:\n"+strings.Join(r.problems, "\n"))
 }
 
 // backgroundSettings are given to the background process through its standard
@@ -263,6 +361,19 @@ func childEnv() []string {
 	return env
 }
 
+// backgroundCommand is the command of a connection which stays without a
+// terminal
+const backgroundCommand = "c8y mqtt connect --background"
+
+// background is the answer of --background when the device is connected
+// already: a success only when that connection stays
+func background(info mqttshare.Info, clientID string) ([]jsondoc.JSONDoc, error) {
+	if info.Command != backgroundCommand {
+		return nil, cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, fmt.Sprintf("not started in the background: the connection of %s belongs to %s (pid %d) and ends with it", clientID, info.Command, info.PID))
+	}
+	return []jsondoc.JSONDoc{connectionDocument(info)}, nil
+}
+
 func (n *cmdConnect) startBackground(ctx context.Context, r *c8ystream.Runner, t *target, duration time.Duration) ([]jsondoc.JSONDoc, error) {
 	if err := t.resolve(ctx, r.Client); err != nil {
 		return nil, err
@@ -273,7 +384,7 @@ func (n *cmdConnect) startBackground(ctx context.Context, r *c8ystream.Runner, t
 	switch {
 	case err == nil:
 		defer existing.Close()
-		return []jsondoc.JSONDoc{connectionDocument(existing.Info())}, nil
+		return background(existing.Info(), n.conn.clientID)
 	case !errors.Is(err, mqttshare.ErrNoOwner):
 		return nil, err
 	}
@@ -285,6 +396,7 @@ func (n *cmdConnect) startBackground(ctx context.Context, r *c8ystream.Runner, t
 		return nil, err
 	}
 
+	t.warnTopics(n.topics)
 	logFile, err := mqttshare.LogPath(t.identity)
 	if err != nil {
 		return nil, err
@@ -324,7 +436,7 @@ func (n *cmdConnect) startBackground(ctx context.Context, r *c8ystream.Runner, t
 		// another command may have connected the device meanwhile
 		if existing, err := mqttshare.Open(ctx, cfg); err == nil {
 			defer existing.Close()
-			return []jsondoc.JSONDoc{connectionDocument(existing.Info())}, nil
+			return background(existing.Info(), n.conn.clientID)
 		}
 		return nil, cmderrors.NewUserErrorWithExitCode(answer.ExitCode, answer.Error)
 	}
@@ -382,7 +494,7 @@ func (n *cmdConnect) runChild(cmd *cobra.Command) error {
 	case <-ctx.Done():
 	case <-client.Done():
 		if err := client.Err(); err != nil {
-			fmt.Fprintln(cmd.ErrOrStderr(), err)
+			fmt.Fprintln(cmd.ErrOrStderr(), mqttshare.UserText(err))
 		}
 	}
 	return nil
@@ -406,7 +518,7 @@ func (n *cmdConnect) openChild(ctx context.Context, cmd *cobra.Command, s backgr
 		}
 	}
 	share := t.shareConfig()
-	share.Command = "c8y mqtt connect --background"
+	share.Command = backgroundCommand
 	share.Hold = true
 	client, err := mqttshare.Open(ctx, share)
 	if err != nil {

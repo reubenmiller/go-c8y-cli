@@ -132,7 +132,7 @@ func TestAgentPendingIgnoredAndChildren(t *testing.T) {
 	restarts := steps(agent.out.String(), "c8y_Restart")
 	assert.Equal(t, 5, count(restarts, "EXECUTING"), agent.out.String())
 	assert.Equal(t, 5, count(restarts, "SUCCESSFUL"), agent.out.String())
-	assert.Equal(t, []string{"ignored"}, steps(agent.out.String(), "c8y_Command"), agent.out.String())
+	assert.Equal(t, []string{"IGNORED"}, steps(agent.out.String(), "c8y_Command"), agent.out.String())
 	assert.Contains(t, agent.out.String(), `"device":"dev01:pump01"`)
 }
 

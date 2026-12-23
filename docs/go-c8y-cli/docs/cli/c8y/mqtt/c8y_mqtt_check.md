@@ -9,7 +9,11 @@ Check the connection to the MQTT endpoints
 Check DNS, TCP, TLS and login of the MQTT endpoints, one document for each.
 
 Without --clientId nothing is sent and the login is skipped, and no proxy is
-used. The exit code is 0 when at least one of the tested endpoints works.
+used. The exit code is 0 when at least one of the tested endpoints works, and
+else the one which publish would have.
+
+With --clientId the command opens a connection as the device, so it does not run
+in the prod mode: add --sessionMode dev to allow it for one command.
 
 ```
 c8y mqtt check [flags]

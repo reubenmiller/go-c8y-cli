@@ -30,6 +30,8 @@ c8y mqtt publish --clientId dev01 --topic s/us --payload "211,25"
 c8y mqtt disconnect --clientId dev01
 ```
 
+`--background` does not take over the connection of a command which runs in a terminal: it starts nothing and ends with exit code 100, because that connection ends with its owner.
+
 `c8y mqtt connections` lists the open connections. When the owner ends, joined subscriptions end with an error. They do not reconnect by themselves.
 
 Operations are sent once on `s/ds`. A command which subscribes later does not get the delivered ones. Ask again with `c8y smartrest send 500 --clientId dev01`.

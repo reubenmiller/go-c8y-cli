@@ -2,6 +2,7 @@ package mqtt
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/signal"
 	"syscall"
@@ -14,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mqttshare"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/mqtt"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
 	"github.com/spf13/cobra"
 )
@@ -36,7 +38,11 @@ The command stays connected, so other commands for the same client ID use its
 connection. Operations of the device are sent once on s/ds. Core MQTT refuses
 s/ds until the device exists: send "100,<name>,<type>" to s/us first. On the MQTT
 Service a device user may only use SmartREST topics, and no client receives its
-own messages. With "c8y mcp serve" give --count or --duration.`,
+own messages. With "c8y mcp serve" give --count or --duration.
+
+The end of --duration is a normal end (exit code 0), but with --count the exit
+code is 106 when fewer messages arrived. The command asks for confirmation like
+the commands which send: without a terminal give --force.`,
 		Example: heredoc.Doc(`
 			$ c8y mqtt subscribe --clientId dev01 --topic s/ds --topic s/e
 			Receive the operations and the errors of the device dev01
@@ -45,14 +51,14 @@ own messages. With "c8y mcp serve" give --count or --duration.`,
 			Wait for one operation and print its fields
 		`),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return f.CreateModeEnabled(cmd)
+			return ModeEnabled(f, cmd)
 		},
 		RunE: n.RunE,
 	}
 	cmd.SilenceUsage = true
 	addConnectionFlags(cmd, &n.conn, "core")
 	addReceiveFlags(cmd, &n.topics, &n.decode)
-	cmd.Flags().Int64("count", 0, "Stop after this number of messages")
+	cmd.Flags().Int64("count", 0, "Stop after this number of messages. With --duration the exit code is 106 when fewer arrived")
 	flags.WithOptions(cmd, flags.WithSemanticMethod("POST"))
 	cmdutil.DisableAuthCheck(cmd)
 	return cmd
@@ -77,9 +83,15 @@ func stopContext(parent context.Context, duration time.Duration) (context.Contex
 	}
 }
 
+// limit is --count and --duration
+type limit struct {
+	count    int64
+	duration time.Duration
+}
+
 // listen yields the messages of topics until the command is stopped. Without
 // topics it waits.
-func listen(ctx context.Context, client mqttshare.Client, topics []string, count int64, p printer) (output.Seq, error) {
+func listen(ctx context.Context, client mqttshare.Client, topics []string, l limit, p printer) (output.Seq, error) {
 	if len(topics) == 0 {
 		return func(yield func(jsondoc.JSONDoc, error) bool) {
 			select {
@@ -100,8 +112,23 @@ func listen(ctx context.Context, client mqttshare.Client, topics []string, count
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
 		defer cancel()
 		defer s.Close()
-		receive(ctx, client, s.Items(), count, p, yield)
+		received, ok := receive(ctx, client, s.Items(), l.count, p, yield)
+		if ok && received < l.count && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			yield(jsondoc.Empty(), notReached(received, l.count, l.duration))
+		}
 	}, nil
+}
+
+// warnTopics warns about topics of Core MQTT on which nothing is expected
+func (t *target) warnTopics(topics []string) {
+	if t.endpoint != mqtt.Core {
+		return
+	}
+	for _, topic := range topics {
+		if warning := topicWarning(topic); warning != "" {
+			t.notice(warning)
+		}
+	}
 }
 
 // RunE subscribes to the topics
@@ -159,7 +186,8 @@ func (n *cmdSubscribe) RunE(cmd *cobra.Command, args []string) error {
 			if t.cfg.RawOutput() {
 				p.raw = cmd.OutOrStdout()
 			}
-			return listen(ctx, client, n.topics, count, p)
+			t.warnTopics(n.topics)
+			return listen(ctx, client, n.topics, limit{count: count, duration: duration}, p)
 		}()
 		if err != nil {
 			stop()

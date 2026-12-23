@@ -10,6 +10,9 @@ Explain SmartREST rows: print the template and its fields as JSON, without a
 session and without network. Rows are given as arguments or through the
 standard input. The quoting follows the direction of the template.
 
+The standard input can also be the output of "c8y mqtt subscribe": the payload of
+each message is decoded, and the document gets its topic.
+
 ```
 c8y smartrest decode [row...] [flags]
 ```
@@ -20,7 +23,7 @@ c8y smartrest decode [row...] [flags]
 $ c8y smartrest decode '511,dev01,"echo \"hi\""'
 Explain an operation which the platform sent
 
-$ c8y mqtt subscribe --clientId dev01 --topic s/ds --raw --count 1 | c8y smartrest decode
+$ c8y mqtt subscribe --clientId dev01 --topic s/ds --count 1 | c8y smartrest decode
 Explain a received message
 
 ```

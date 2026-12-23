@@ -6,7 +6,7 @@ In this tutorial you create a device in Cumulocity, send data as this device, an
 
 You need:
 
-* %%c8y%% version 3 with an active session in the `dev` or `qual` mode. The `mqtt` commands do not run in the `prod` mode.
+* %%c8y%% version 3 with an active session in the `dev` or `qual` mode. The commands which connect (also `mqtt check --clientId`) do not run in the `prod` mode. Change the mode of the session with `set-session --mode dev` or `c8y settings update mode dev`, or add `--sessionMode dev` to one command.
 * Two terminals in the same folder. Terminal 1 is the device. Terminal 2 is you.
 * `jq` for the device user and for the script of your own.
 
@@ -76,7 +76,7 @@ c8y mqtt publish --clientId dev01 --topic s/us --payload 123 --replyTopic s/ds -
 
 The reply is the row `124,<id>`.
 
-Commands which send ask for a confirmation when your session is set up to ask. Answer the question, or add `--force`. When the device exists and this computer did not connect it before, the commands print a warning. When the platform shows it as connected, they ask first.
+`mqtt publish`, `mqtt subscribe`, `mqtt connect`, `mqtt agent` and `smartrest send` ask for a confirmation when your session is set up to ask. Answer the question, or add `--force`. A script has no terminal to answer in, so it needs `--force` (or `C8Y_SETTINGS_CI=true`). When the device exists and this computer did not connect it before, the commands print a warning. When the platform shows it as connected, they ask first.
 
 ## 4. Watch in one terminal, send in the other
 
@@ -150,6 +150,8 @@ c8y mqtt agent --clientId dev01 --supports c8y_Restart --delay 10s --result fail
 c8y operations create --device dev01 --template "{c8y_Restart: {}}" | c8y operations wait --duration 30s --status SUCCESSFUL --status FAILED
 ```
 
+With both `--status` flags `operations wait` ends with exit code 0 also for a `FAILED` operation. In a script, leave out `--status FAILED` when a failed operation must fail the script.
+
 ## 7. Run a script of your own
 
 With `--on` the agent starts your program for an operation. The program gets the operation as JSON on standard input, for example:
@@ -189,6 +191,16 @@ c8y operations create --device dev01 --template "{c8y_Command: {text: 'reboot'}}
 The first operation is `SUCCESSFUL` with the output of `uptime`. The second one is `FAILED` with `command not allowed`.
 
 The program runs without arguments and without a shell, and its environment has none of the passwords and tokens of c8y. It is stopped after `--onTimeout` (default 60 seconds). On Windows give an `.exe`, `.bat` or `.cmd` file.
+
+## Exit codes for scripts
+
+| Exit code | Meaning |
+|---|---|
+| 0 | done. Also an empty pipe (nothing is sent, with a warning), and the end of `--duration` without `--count` |
+| 1 | the login failed. Nothing was sent |
+| 100 | failed. For example a refused port, an error of the platform on `s/e`, or `connect --background` while another command holds the connection |
+| 101 | wrong use. For example no payload and no pipe, or a confirmation which is needed without a terminal |
+| 106 | `--count` was not reached within `--duration`, or no reply arrived with `--replyTopic` |
 
 ## 8. Clean up
 

@@ -505,6 +505,7 @@ func (o *owner) serve(conn net.Conn) {
 			c.handled.Store(f.ID)
 		}
 		if f.Type == typeDisconnect {
+			o.cfg.notice("closed by c8y mqtt disconnect")
 			o.end(nil)
 		}
 	}
@@ -519,7 +520,7 @@ func (o *owner) handle(c *serverClient, f frame) {
 		defer cancel()
 		err := o.conn.Publish(ctx, mqtt.Message{Topic: f.Topic, Payload: f.Payload, QoS: f.QoS, Retain: f.Retain})
 		if err != nil {
-			c.fail(f.ID, errorCode(err), err.Error())
+			c.fail(f.ID, errorCode(err), UserText(err).Error())
 			return
 		}
 		c.send(frame{Type: typeOK, ID: f.ID})
@@ -566,7 +567,7 @@ func (o *owner) subscribe(c *serverClient, f frame) {
 	s := o.conn.Subscribe(ctx, f.Topics...)
 	if err := s.Err(); err != nil {
 		cancel()
-		c.fail(f.ID, errorCode(err), err.Error())
+		c.fail(f.ID, errorCode(err), UserText(err).Error())
 		return
 	}
 	o.mu.Lock()
@@ -603,7 +604,7 @@ func (o *owner) subscribe(c *serverClient, f frame) {
 				return
 			}
 			if err != nil {
-				c.send(frame{Type: typeEnd, Sub: f.ID, Code: errorCode(err), Message: err.Error()})
+				c.send(frame{Type: typeEnd, Sub: f.ID, Code: errorCode(err), Message: UserText(err).Error()})
 				return
 			}
 			c.send(frame{Type: typeMessage, Sub: f.ID, Topic: msg.Topic, Payload: msg.Payload, QoS: msg.QoS, Retain: msg.Retain, Time: &msg.Time})

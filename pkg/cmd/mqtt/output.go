@@ -62,10 +62,15 @@ type printer struct {
 	decode bool
 	// raw prints only the payload
 	raw io.Writer
+	// seen is called with each message
+	seen func(mqtt.Message)
 }
 
 // print returns the documents of a message
 func (p printer) print(msg mqtt.Message) ([]jsondoc.JSONDoc, error) {
+	if p.seen != nil {
+		p.seen(msg)
+	}
 	if p.raw != nil {
 		_, err := fmt.Fprintf(p.raw, "%s\n", msg.Payload)
 		return nil, err

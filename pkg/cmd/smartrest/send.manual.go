@@ -76,7 +76,11 @@ doubled: "say ""hi""".
 
 Errors of the platform on s/e are printed, and the exit code is then 100. No
 error is not a proof of success, because s/e is a debugging aid. Replies of
-templates like 123 and the pending operations of 500 are printed.`,
+templates like 123 and the pending operations of 500 are printed.
+
+An empty pipe sends nothing (exit code 0, with a warning), and no rows and no
+pipe is an error (exit code 101). Sending asks for confirmation when the session
+asks: without a terminal give --force.`,
 		Example: heredoc.Doc(`
 			$ c8y smartrest send --clientId dev01 211,25
 			Send a temperature measurement as the device dev01
@@ -95,12 +99,12 @@ templates like 123 and the pending operations of 500 are printed.`,
 		`),
 		Args: cobra.ArbitraryArgs,
 		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return f.CreateModeEnabled(cmd)
+			return mqtt.ModeEnabled(f, cmd)
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			texts := args
 			if len(texts) == 0 {
-				data, err := readInput(cmd, f)
+				data, err := readInput(cmd, f, "sent")
 				if err != nil {
 					return err
 				}

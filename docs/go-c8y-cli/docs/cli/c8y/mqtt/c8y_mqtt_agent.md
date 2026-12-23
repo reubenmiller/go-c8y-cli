@@ -28,6 +28,10 @@ kind. Create one after the other when it matters which is which, and set left
 over EXECUTING operations to FAILED before the next test. With "c8y mcp serve"
 give --count or --duration.
 
+With --count the exit code is 106 when --duration ends before this many
+operations were handled. The command asks for confirmation when the session
+asks: without a terminal give --force.
+
 ```
 c8y mqtt agent [flags]
 ```
@@ -52,7 +56,7 @@ Run your own program for one command operation
       --brokerUrl string                 Another broker address: mqtts://host:port, mqtt://host:port or wss://host/mqtt (settings.mqtt.coreUrl and settings.mqtt.serviceUrl)
       --cert string                      Device certificate (PEM file). Default: <clientId>.crt in the current folder
       --clientId string                  MQTT client ID, the device which the command connects as (required)
-      --count int                        Stop after this number of operations
+      --count int                        Stop after this number of operations. With --duration the exit code is 106 when fewer were handled
       --deviceName string                Name of the device, when it is created
       --deviceType string                Type of the device, when it is created
       --duration string                  Stop after this duration, e.g. 30s or 5m (default: no limit)

@@ -49,7 +49,7 @@ const (
 	statusExecuting  = "EXECUTING"
 	statusSuccessful = "SUCCESSFUL"
 	statusFailed     = "FAILED"
-	statusIgnored    = "ignored"
+	statusIgnored    = "IGNORED"
 )
 
 // operationFragments is the fragment of the operation of each static template.
@@ -111,7 +111,11 @@ operation stays in EXECUTING.
 SmartREST operations have no ID: the platform changes the oldest operation of a
 kind. Create one after the other when it matters which is which, and set left
 over EXECUTING operations to FAILED before the next test. With "c8y mcp serve"
-give --count or --duration.`,
+give --count or --duration.
+
+With --count the exit code is 106 when --duration ends before this many
+operations were handled. The command asks for confirmation when the session
+asks: without a terminal give --force.`,
 		Example: heredoc.Doc(`
 			$ c8y mqtt agent --clientId dev01 --supports c8y_Restart,c8y_Command
 			Register the two operations and answer each one with SUCCESSFUL
@@ -123,7 +127,7 @@ give --count or --duration.`,
 			Run your own program for one command operation
 		`),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return f.CreateModeEnabled(cmd)
+			return ModeEnabled(f, cmd)
 		},
 		RunE: n.RunE,
 	}
@@ -136,7 +140,7 @@ give --count or --duration.`,
 	cmd.Flags().StringVar(&n.reason, "reason", "", "Failure reason of --result failed")
 	cmd.Flags().StringVar(&n.deviceName, "deviceName", "", "Name of the device, when it is created")
 	cmd.Flags().StringVar(&n.deviceType, "deviceType", "", "Type of the device, when it is created")
-	cmd.Flags().Int64("count", 0, "Stop after this number of operations")
+	cmd.Flags().Int64("count", 0, "Stop after this number of operations. With --duration the exit code is 106 when fewer were handled")
 	cmd.Flags().String("duration", "", "Stop after this duration, e.g. 30s or 5m (default: no limit)")
 	completion.WithOptions(cmd,
 		completion.WithValidateSet("result", "successful", resultFailed),
@@ -233,8 +237,11 @@ func (n *cmdAgent) RunE(cmd *cobra.Command, args []string) error {
 					ended = ended || !yield(doc, err)
 					return !ended
 				}
-				if err := a.run(ctx, emit); err != nil {
+				switch err := a.run(ctx, emit); {
+				case err != nil:
 					emit(jsondoc.Empty(), commandError(err))
+				case !ended && a.answered < a.limit && errors.Is(ctx.Err(), context.DeadlineExceeded):
+					emit(jsondoc.Empty(), notReached(a.answered, a.limit, duration))
 				}
 			})
 		}, nil
@@ -312,10 +319,50 @@ func (n *cmdAgent) operations(cmd *cobra.Command, a *agent) ([]string, error) {
 	known := knownFragments()
 	for _, name := range supported {
 		if !slices.Contains(known, name) {
-			fmt.Fprintf(n.factory.IOStreams.ErrOut, "Warning: no static template sends %s, so these operations are not received\n", name)
+			warning := fmt.Sprintf("Warning: no static template sends %s, so these operations are not received", name)
+			if meant := similarFragment(name, known); meant != "" && !a.supported[meant] {
+				warning = fmt.Sprintf("Warning: no static template sends %s. Did you mean %s? %s operations are ignored and stay PENDING", name, meant, meant)
+			}
+			fmt.Fprintln(n.factory.IOStreams.ErrOut, warning)
 		}
 	}
 	return supported, nil
+}
+
+// similarFragment is the known operation which a mistyped name probably means
+func similarFragment(name string, known []string) string {
+	for _, fragment := range known {
+		if strings.EqualFold(name, fragment) {
+			return fragment
+		}
+	}
+	best, meant := 3, ""
+	for _, fragment := range known {
+		if d := distance(strings.ToLower(name), strings.ToLower(fragment)); d < best {
+			best, meant = d, fragment
+		}
+	}
+	return meant
+}
+
+// distance is the number of letters to add, remove or change
+func distance(a, b string) int {
+	row := make([]int, len(b)+1)
+	for j := range row {
+		row[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		diagonal := row[0]
+		row[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			diagonal, row[j] = row[j], min(row[j]+1, row[j-1]+1, diagonal+cost)
+		}
+	}
+	return row[len(b)]
 }
 
 // start connects, registers the operations and subscribes
@@ -336,7 +383,7 @@ func (a *agent) start(ctx context.Context, r *c8ystream.Runner, rows []smartrest
 	lasting := context.WithoutCancel(ctx)
 	errorRows := a.client.Subscribe(lasting, smartrest.TopicErrors)
 	if err := errorRows.Err(); err != nil {
-		a.t.notice("Warning: errors of the platform can not be received. " + err.Error())
+		a.t.notice("Warning: errors of the platform can not be received. " + mqttshare.UserText(err).Error())
 	} else {
 		go a.printErrors(errorRows.Items())
 	}
@@ -399,6 +446,18 @@ func (a *agent) publish(ctx context.Context, child string, record smartrest.Reco
 		case <-time.After(time.Second):
 		}
 	}
+}
+
+// stopGrace is how long the status of an operation may still take after Ctrl-C
+const stopGrace = 2 * time.Second
+
+// sendStatus sends the status of an operation also while the agent is stopped,
+// but then only for a short time: the network may be lost
+func (a *agent) sendStatus(stop context.Context, child string, record smartrest.Record) error {
+	ctx, cancel := context.WithCancel(context.WithoutCancel(stop))
+	defer cancel()
+	defer context.AfterFunc(stop, func() { time.AfterFunc(stopGrace, cancel) })()
+	return a.send(ctx, child, record)
 }
 
 // send is publish with a time limit, which also covers a lost connection
@@ -608,7 +667,10 @@ func (a *agent) answer(ctx context.Context, child string, record smartrest.Recor
 	}
 	// the status of a running operation is sent also while the command stops
 	lasting := context.WithoutCancel(ctx)
-	if err := a.send(lasting, child, smartrest.Executing(fragment)); err != nil {
+	if err := a.sendStatus(ctx, child, smartrest.Executing(fragment)); err != nil {
+		if ctx.Err() != nil {
+			a.t.notice(fmt.Sprintf("Warning: the status EXECUTING of the operation %s could not be sent. %s", fragment, mqttshare.UserText(err)))
+		}
 		return true, a.ending(ctx, err)
 	}
 	started := time.Now()
@@ -655,7 +717,7 @@ func (a *agent) answer(ctx context.Context, child string, record smartrest.Recor
 		stopCtx, cancel := context.WithTimeout(lasting, 2*time.Second)
 		defer cancel()
 		if err := a.publish(stopCtx, child, smartrest.Failed(fragment, reason)); err != nil {
-			a.t.notice(fmt.Sprintf("Warning: the operation %s stays in EXECUTING. %s", fragment, err))
+			a.t.notice(fmt.Sprintf("Warning: the operation %s stays in EXECUTING. %s", fragment, mqttshare.UserText(err)))
 			return true, a.client.Err()
 		}
 		yield(document(finish(statusFailed, "", reason)), nil)
@@ -670,7 +732,10 @@ func (a *agent) answer(ctx context.Context, child string, record smartrest.Recor
 		outcome.output = fitResult(fragment, outcome.output)
 		row = smartrest.Successful(fragment, outcome.output)
 	}
-	if err := a.send(lasting, child, row); err != nil {
+	if err := a.sendStatus(ctx, child, row); err != nil {
+		if ctx.Err() != nil {
+			a.t.notice(fmt.Sprintf("Warning: the operation %s stays in EXECUTING. %s", fragment, mqttshare.UserText(err)))
+		}
 		return true, a.ending(ctx, err)
 	}
 	return !yield(document(finish(status, outcome.output, outcome.failure)), nil), nil

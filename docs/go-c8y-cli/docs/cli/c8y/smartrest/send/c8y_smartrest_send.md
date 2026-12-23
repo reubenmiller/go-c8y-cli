@@ -19,6 +19,10 @@ Errors of the platform on s/e are printed, and the exit code is then 100. No
 error is not a proof of success, because s/e is a debugging aid. Replies of
 templates like 123 and the pending operations of 500 are printed.
 
+An empty pipe sends nothing (exit code 0, with a warning), and no rows and no
+pipe is an error (exit code 101). Sending asks for confirmation when the session
+asks: without a terminal give --force.
+
 ```
 c8y smartrest send [row...] [flags]
 ```
