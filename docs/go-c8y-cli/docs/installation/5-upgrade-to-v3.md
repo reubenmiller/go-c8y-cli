@@ -2,7 +2,7 @@
 title: Upgrade from version 2 to version 3
 ---
 
-This page lists what you notice when you switch from %%c8y%% v2.60.0 to version 3. It describes `v3.0.0-beta.1` and later. Version 3 works with the same sessions, settings, views, templates and extensions. To try it next to version 2, see [Version 3 (beta)](./4-v3-beta.md).
+This page lists what you notice when you switch from %%c8y%% v2.60.0 to version 3. It describes the version after `v3.0.0-beta.1`. The first beta has a few more differences, which are fixed since then. Version 3 works with the same sessions, settings, views, templates and extensions. To try it next to version 2, see [Version 3 (beta)](./4-v3-beta.md).
 
 Version 3 keeps the commands and flags of v2.60.0. Commands, output, exit codes and requests are meant to be the same. The differences below are intended. If you find another one, please [report it](https://github.com/reubenmiller/go-c8y-cli/issues).
 
@@ -56,7 +56,7 @@ A few messages also differ, for example the list of missing properties of `confi
 
 ## Output
 
-- `--withTotalPages` and `--withTotalElements` print each item, and not the whole response with its `statistics`. With `--select`, a path such as `statistics.totalElements` matches nothing. `c8y api` is not affected.
+- `--withTotalPages` and `--withTotalElements` with `--output csv` or `--output table` and without `--select` show each value of the response in its own column. Version 2 printed the response as JSON (csv) or one column per top-level property (table). With `--select`, for example `--select statistics.totalElements`, the output is the same.
 - `--progress` shows one line.
 - `--dry` sends nothing in cases where version 2 uploaded a file, for example `configuration create --file`.
 - With `--outputFile`, piped input and `--totalPages` write every document. Version 2 kept only the last item of the input, or only the first page.
@@ -67,6 +67,8 @@ Commands which only read, such as `applications get --id` or `tenants get --id`,
 
 ## New in version 3
 
+- An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.
+- If a script sets `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` itself, an expired token causes a login. Version 2 failed with status 401.
 - `c8y mqtt` sends and receives MQTT messages as a device.
 - `c8y smartrest` sends, converts and looks up SmartREST messages.
 - `c8y datahub configuration list`, `c8y datahub scheduler list`, `c8y datahub tenant get`, `c8y datahub users list` and `c8y identity find`.

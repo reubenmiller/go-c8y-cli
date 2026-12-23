@@ -37,7 +37,7 @@ import (
 // response); a named view is resolved up front.
 func (r *Runner) viewStage(cols *columnSelector) output.Stage {
 	cfg := r.Config
-	if len(cfg.GetJSONSelect()) > 0 || cfg.RawOutput() {
+	if len(cfg.GetJSONSelect()) > 0 || cfg.WholeResponse() {
 		return nil
 	}
 
@@ -92,7 +92,7 @@ type viewResponse struct {
 // the responses (--view auto, with no --select and no --raw).
 func (r *Runner) viewDetectionActive() bool {
 	cfg := r.Config
-	if len(cfg.GetJSONSelect()) > 0 || cfg.RawOutput() {
+	if len(cfg.GetJSONSelect()) > 0 || cfg.WholeResponse() {
 		return false
 	}
 	return strings.EqualFold(cfg.ViewOption(), config.ViewsAuto)

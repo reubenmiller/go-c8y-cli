@@ -1334,6 +1334,13 @@ func (c *Config) RawOutput() bool {
 	return c.viper.GetBool(SettingsRawOutput)
 }
 
+// WholeResponse reports whether a list prints the response as received, with its
+// statistics, instead of its items: with --raw, --withTotalPages or
+// --withTotalElements. Only --raw also forces the json output format.
+func (c *Config) WholeResponse() bool {
+	return c.RawOutput() || c.WithTotalPages() || c.WithTotalElements()
+}
+
 // IgnoreAcceptHeader ignore accept header
 func (c *Config) IgnoreAcceptHeader() bool {
 	return c.viper.GetBool(SettingsIgnoreAcceptHeader)
