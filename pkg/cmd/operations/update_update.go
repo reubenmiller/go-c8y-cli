@@ -112,6 +112,9 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if body, err = in.ApplyOverrideFirst(body, "agent", "agentId"); err != nil {
 			return nil, err
 		}
+		if body, err = c8ystream.BodyRefs(body, "deviceId", "agentId"); err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context) any {
 			return client.Operations.Update(ctx, id, operations.UpdateOptions{Body: body})
 		}, nil

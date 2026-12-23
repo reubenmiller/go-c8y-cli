@@ -147,6 +147,37 @@ func TestColonNameIsAName(t *testing.T) {
 	}
 }
 
+// P3: a write which carries its device or group in the body looks a name with a
+// ":" up as a name, and is not sent to the object "id:10004" points to.
+func TestColonNameInTheBodyIsAName(t *testing.T) {
+	c := newCLI(t)
+	c.serve(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, `{"managedObjects":[]}`)
+	})
+	for _, args := range [][]string{
+		{"events", "create", "--type", "t", "--text", "t", "--device", "id:10004"},
+		{"alarms", "create", "--type", "t", "--text", "t", "--severity", "MAJOR", "--device", "id:10004"},
+		{"measurements", "create", "--type", "t", "--device", "id:10004"},
+		{"measurements", "createBulk", "--type", "t", "--device", "id:10004"},
+		{"operations", "create", "--data", "a=1", "--device", "id:10004"},
+		{"operations", "create", "--data", "a=1", "--device", "1", "--agent", "id:10004"},
+		{"operations", "update", "--id", "1", "--status", "FAILED", "--agent", "id:10004"},
+		{"bulkoperations", "create", "--operation", "a=1", "--group", "id:10004"},
+		{"deviceregistration", "register", "--id", "1", "--group", "id:10004"},
+		{"notification2", "subscriptions", "create", "--name", "n", "--context", "mo", "--device", "id:10004"},
+		{"configuration", "send", "--url", "http://example.com", "--device", "id:10004"},
+		{"software", "versions", "uninstall", "--software", "s", "--version", "v", "--device", "id:10004"},
+		{"software", "versions", "install", "--software", "s", "--version", "v", "--url", "http://example.com", "--device", "id:10004"},
+		{"firmware", "versions", "install", "--firmware", "f", "--version", "v", "--url", "http://example.com", "--device", "id:10004"},
+	} {
+		_, code, message, requests := c.run(t, noPipe, append(args, "--force")...)
+		if code == cmderrors.ExitOK || !slices.ContainsFunc(requests, func(r string) bool { return strings.Contains(r, "id%3A10004") }) ||
+			slices.ContainsFunc(requests, func(r string) bool { return !strings.HasPrefix(r, "GET ") }) {
+			t.Errorf("%v: exit %d %s, requests %v", args, code, message, requests)
+		}
+	}
+}
+
 // Usergroups and certificates are found by name as in v2.60.0: ignoring the
 // case, with wildcards, and a name is never a reference of the SDK.
 func TestGroupAndCertificateNames(t *testing.T) {

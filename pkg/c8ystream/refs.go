@@ -2,6 +2,7 @@ package c8ystream
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 
 	c8ydata "github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
@@ -11,6 +12,8 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 // NameOrID turns the value of a flag into a go-c8y resolver reference: all
@@ -24,6 +27,23 @@ func NameOrID(value string) string {
 		return value
 	}
 	return "name:" + value
+}
+
+// BodyRefs turns the references at the given paths of a request body into names
+// or ids, see NameOrID. The SDK resolves them when it sends the body, and would
+// read a device named "id:1" or "query:x" as a reference to another object.
+func BodyRefs(body []byte, paths ...string) (json.RawMessage, error) {
+	for _, path := range paths {
+		value := gjson.GetBytes(body, path)
+		if value.Type != gjson.String || value.Str == "" || c8ydata.IsID(value.Str) {
+			continue
+		}
+		var err error
+		if body, err = sjson.SetBytes(body, path, NameOrID(value.Str)); err != nil {
+			return nil, err
+		}
+	}
+	return json.RawMessage(body), nil
 }
 
 // firstOfList returns the value without surrounding space. Of a comma list it

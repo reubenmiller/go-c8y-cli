@@ -130,6 +130,9 @@ func (n *UninstallCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 
+		if body, err = c8ystream.BodyRefs(body, "deviceId", "agentId"); err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context) any {
 			return client.Operations.Create(ctx, operations.CreateOptions{Body: body})
 		}, nil
