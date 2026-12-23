@@ -167,7 +167,7 @@ func TestColonNameInTheBodyIsAName(t *testing.T) {
 		{"bulkoperations", "create", "--operation", "a=1", "--group", "id:10004"},
 		{"deviceregistration", "register", "--id", "1", "--group", "id:10004"},
 		{"notification2", "subscriptions", "create", "--name", "n", "--context", "mo", "--device", "id:10004"},
-		{"configuration", "send", "--url", "http://example.com", "--device", "id:10004"},
+		{"configuration", "send", "--url", "http://example.com", "--configurationType", "t", "--device", "id:10004"},
 		{"software", "versions", "uninstall", "--software", "s", "--version", "v", "--device", "id:10004"},
 		{"software", "versions", "install", "--software", "s", "--version", "v", "--url", "http://example.com", "--device", "id:10004"},
 		{"firmware", "versions", "install", "--firmware", "f", "--version", "v", "--url", "http://example.com", "--device", "id:10004"},
