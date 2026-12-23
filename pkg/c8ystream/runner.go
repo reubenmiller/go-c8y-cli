@@ -90,7 +90,8 @@ type Runner struct {
 	dropPageSize      atomic.Bool        // a list sends no page size, see noPageSize
 	noDefaultPageSize bool               // see NoDefaultPageSize
 	noConfirm         bool               // see NoConfirm
-	getPageSize       int                // page size of the GET requests of a call (0: none), see defaultPageSizeHook
+	noDelay           bool
+	getPageSize       int // page size of the GET requests of a call (0: none), see defaultPageSizeHook
 
 	viewMu          sync.Mutex           // guards viewResp against the response middleware
 	viewResp        *viewResponse        // the latest response, which --view auto matches
@@ -172,6 +173,12 @@ func checkTenantFlag(cmd *cobra.Command) error {
 // Scripts run them in dev and qual mode without --force.
 func (r *Runner) NoConfirm() {
 	r.noConfirm = true
+}
+
+// NoDelay is for a command which gives --delay a meaning of its own, so the
+// results are not delayed too.
+func (r *Runner) NoDelay() {
+	r.noDelay = true
 }
 
 // Input reads piped stdin one item per line (the default driver). With no
@@ -867,7 +874,7 @@ func (r *Runner) producer(build Build) Producer {
 			}
 			return seq
 		})
-		if r.submission != nil {
+		if r.submission != nil && !r.noDelay {
 			job = r.submission.withDelays(job)
 		}
 		// --outputFileRaw writes the unshaped response, so it wraps the job

@@ -2,6 +2,8 @@
 title: MQTT connections
 ---
 
+New here? Start with the tutorial [Try a device with MQTT](../tutorials/mqtt-device.md).
+
 `c8y mqtt` connects as a device to Core MQTT (port 8883) or, with `--endpoint service`, to the MQTT Service (port 9883). `--clientId` says which device. The commands use the username and password of the session, or a device certificate (`--cert` and `--key`, or `<clientId>.crt` and `<clientId>.key` in the current folder).
 
 MQTT does not accept tokens. A session with only a token (for example after SSO) needs a certificate (`c8y devices enroll`) or a device user (`c8y deviceregistration register-basic`, then `--sessionUsername` and `--sessionPassword`).
@@ -51,6 +53,16 @@ c8y smartrest encode criticalAlarm --type c8y_Overheat --text 'Too hot, stop'
 c8y smartrest decode '511,dev01,"echo \"hi\""'
 ```
 
+## The test agent
+
+`c8y mqtt agent` pretends to be a device. It registers the operations of `--supports`, and moves each pending operation to `EXECUTING` and then to `SUCCESSFUL` or `FAILED`. By default it executes nothing. `--on <operation>=<program>` starts a program of your own, without a shell and with the operation as JSON on standard input.
+
+```bash
+c8y mqtt agent --clientId dev01 --supports c8y_Restart,c8y_Command
+```
+
+It is a test tool, not a device agent. It joins a connection of `connect`, and other commands use the connection of the agent. A connection has one agent.
+
 ## Several sessions
 
 Each terminal can have its own session.
@@ -68,6 +80,14 @@ Each terminal can have its own session.
 - The local socket is in `/tmp/c8y-mqtt-<uid>` (Windows: `%LOCALAPPDATA%\c8y\mqtt`). Set `C8Y_MQTT_SOCKET_DIR` for another folder. Only its owner may open it. It carries messages, never passwords, tokens or keys.
 - On the MQTT Service a device user may only use SmartREST topics, free topics need a certificate, and no client receives its own messages.
 - Core MQTT refuses `s/ds` until the device exists. Send `100,<name>,<type>` to `s/us` first.
+
+Limits of the test agent:
+
+- The static templates have no operation ID. `501`, `502` and `503` change the oldest operation of a kind. An operation which an earlier run left in `EXECUTING` gets the next result, so set it to `FAILED` first.
+- It replaces the list of supported operations of the device, and does not restore it.
+- When the command which owns a shared connection ends, the agent can not answer any more. A running operation stays in `EXECUTING`. The same happens when the agent is killed.
+- It answers the static templates only, not SmartREST 2.0 templates of your own and not JSON via MQTT.
+- On Windows only the program of `--on` itself is stopped at `--onTimeout`, not the programs which it started.
 
 ## Protection of real devices
 

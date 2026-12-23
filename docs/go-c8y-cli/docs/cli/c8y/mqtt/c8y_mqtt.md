@@ -9,7 +9,7 @@ Send and receive MQTT messages as a device
 Send and receive MQTT messages as a device, over Core MQTT or the MQTT Service.
 
 Commands for the same device share one connection: the first command which stays
-open (subscribe or connect) owns it, and later commands join it, also from other
+open (subscribe, connect or agent) owns it, and later commands join it, also from other
 terminals. A client ID can be connected once only.
 
 ### Options inherited from parent commands

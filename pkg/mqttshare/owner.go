@@ -23,6 +23,7 @@ const (
 	queueLines  = 256
 	queueBytes  = 4 << 20
 	roleAdmin   = "admin" // of the commands connections and disconnect
+	roleAgent   = "agent" // of a command which answers operations
 	stateOnline = "connected"
 )
 
@@ -63,7 +64,9 @@ type owner struct {
 	state    string
 	lost     bool
 	clients  map[*serverClient]struct{}
-	topics   map[string]int
+	// agent is the joined command which answers the operations
+	agent  *serverClient
+	topics map[string]int
 }
 
 func newOwner(cfg Config, lock *os.File, lockPath, sockPath string, startedAt time.Time) *owner {
@@ -414,8 +417,21 @@ func (o *owner) greet(c *serverClient, f frame) bool {
 		return refuse(codeOtherDevice, "the connection is for another device")
 	case (f.Login == nil || *f.Login != o.cfg.Login) && !f.UseOpen:
 		return refuse(codeOtherLogin, "the connection has another login")
+	case f.Role == roleAgent && o.cfg.Hold && !o.claimAgent(c):
+		return refuse(codeAgentRunning, "the connection has an agent already")
 	}
 	c.send(reply)
+	return true
+}
+
+// claimAgent makes c the agent of the connection, unless there is one already
+func (o *owner) claimAgent(c *serverClient) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.cfg.Agent || (o.agent != nil && o.agent != c) {
+		return false
+	}
+	o.agent = c
 	return true
 }
 
@@ -427,6 +443,9 @@ func (o *owner) serve(conn net.Conn) {
 		closing := o.closing
 		if !closing {
 			delete(o.clients, c)
+		}
+		if o.agent == c {
+			o.agent = nil
 		}
 		o.mu.Unlock()
 		// on closing, Close says bye after the end of the MQTT connection
