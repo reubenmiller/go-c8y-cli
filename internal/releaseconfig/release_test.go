@@ -54,6 +54,16 @@ func Test_ReleaseTaskFailsOnADirtyTree(t *testing.T) {
 	}
 }
 
+// If a commit has two tags, GoReleaser prefers v3.0.0-beta.2 to v3.0.0, so the workflows
+// have to name the tag they were started for
+func Test_WorkflowsNameTheTagToRelease(t *testing.T) {
+	for _, name := range []string{"release.yml", "publish-linux-packages.yml"} {
+		if !strings.Contains(readFile(t, ".github/workflows/"+name), "GORELEASER_CURRENT_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}") {
+			t.Errorf("%s must set GORELEASER_CURRENT_TAG", name)
+		}
+	}
+}
+
 // The hook copies each binary into the PowerShell module. If a copy fails, the release has
 // to fail too, otherwise the pwsh image has no c8y
 func Test_PowerShellCopyHookFails(t *testing.T) {

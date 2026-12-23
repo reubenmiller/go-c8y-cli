@@ -8,6 +8,7 @@ import (
 // PowerShell (and the PowerShell Gallery) only accept letters and digits in the pre-release part
 // of a module version, so the dots of a tag must not get into the manifest.
 func TestResolveVersion(t *testing.T) {
+	t.Setenv("GORELEASER_CURRENT_TAG", "")
 	tests := []struct {
 		tag        string
 		version    string
@@ -48,6 +49,7 @@ func TestResolveVersion(t *testing.T) {
 // GoReleaser also accepts a lightweight tag, so the module must not get the version of the
 // annotated tag before it. The tags of the extension SDK are not versions of the module
 func TestResolveVersionOfALightweightTag(t *testing.T) {
+	t.Setenv("GORELEASER_CURRENT_TAG", "")
 	dir := t.TempDir()
 	git := func(args ...string) {
 		t.Helper()
@@ -71,6 +73,16 @@ func TestResolveVersionOfALightweightTag(t *testing.T) {
 	}
 	want := GitVersion{Version: "3.0.0", Prerelease: "beta1", IsPrerelease: true}
 	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+
+	// the final release can be on the commit of the last beta
+	t.Setenv("GORELEASER_CURRENT_TAG", "v3.0.0")
+	got, err = ResolveVersion(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (GitVersion{Version: "3.0.0"}); got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

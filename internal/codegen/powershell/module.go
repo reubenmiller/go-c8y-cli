@@ -48,15 +48,18 @@ var nonAlphanumeric = regexp.MustCompile(`[^0-9A-Za-z]`)
 
 // ResolveVersion ports Get-GitVersion: git describe with a GITHUB_REF
 // fallback, defaulting to 0.0.0. It also reads lightweight tags, as a release from
-// one would otherwise get the version of the annotated tag before it.
+// one would otherwise get the version of the annotated tag before it. A commit can have
+// more than one tag, so GORELEASER_CURRENT_TAG is used first, as GoReleaser does.
 func ResolveVersion(dir string) (GitVersion, error) {
-	version := ""
-	cmd := exec.Command("git", "describe", "--tags", "--match", "v*")
-	cmd.Dir = dir
-	if out, err := cmd.Output(); err == nil {
-		version = strings.TrimSpace(string(out))
-	} else if ref := os.Getenv("GITHUB_REF"); ref != "" {
-		version = ref[strings.LastIndex(ref, "/")+1:]
+	version := os.Getenv("GORELEASER_CURRENT_TAG")
+	if version == "" {
+		cmd := exec.Command("git", "describe", "--tags", "--match", "v*")
+		cmd.Dir = dir
+		if out, err := cmd.Output(); err == nil {
+			version = strings.TrimSpace(string(out))
+		} else if ref := os.Getenv("GITHUB_REF"); ref != "" {
+			version = ref[strings.LastIndex(ref, "/")+1:]
+		}
 	}
 
 	if !versionPattern.MatchString(version) {
