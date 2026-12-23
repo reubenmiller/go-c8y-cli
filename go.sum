@@ -178,10 +178,6 @@ github.com/pkg/errors v0.9.1/go.mod h1:bwawxfHBFNV+L2hUp1rHADufV3IMtnDRdf1r5NINE
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/pquerna/otp v1.5.0 h1:NMMR+WrmaqXU4EzdGJEE1aUUI0AMRzsp96fFFWNPwxs=
 github.com/pquerna/otp v1.5.0/go.mod h1:dkJfzwRKNiegxyNb54X/3fLwhCynbMspSyWKnvi1AEg=
-github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223152021-9d78d35b448e h1:/5n1I3ZwbHhh4OZGH7DE7nyMNSoINcA5Qv9Bx9AsMV4=
-github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223152021-9d78d35b448e/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
-github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223181425-e32bbfed03f7 h1:9ID2yl2WjNxQW3RMvD8GkAdG3wLOWv/n2UI1BlLocHQ=
-github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223181425-e32bbfed03f7/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
 github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223182142-e70505b0aa2a h1:m67yLXMWY49RyfaPVRj+bVwnLvhaKhEljq2nb2q3NLI=
 github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223182142-e70505b0aa2a/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
 github.com/rivo/uniseg v0.1.0/go.mod h1:J6wj4VEh+S6ZtnVlnTBMWIodfgj8LQOQFoIToxlJtxc=
