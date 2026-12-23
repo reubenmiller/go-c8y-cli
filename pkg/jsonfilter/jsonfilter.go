@@ -351,7 +351,7 @@ func (f JSONFilters) applySelection(selector *shape.Selector, item *gjson.Result
 	case f.AsTSV:
 		line = sel.CSV("\t")
 	case f.AsCompletionFormat:
-		line = convertSelectionToLine(sel)
+		line = CompletionLine(sel)
 	case f.Flatten:
 		if v, err := sel.FlatJSON(); err == nil {
 			line = string(v)
@@ -440,9 +440,9 @@ func IsScalarArray(node gjson.Result) bool {
 	return scalar
 }
 
-// convertSelectionToLine renders a selection in the completion format:
+// CompletionLine renders a selection in the completion format:
 // "{value}\t{key1}: {value1} | {key2}: {value2}"
-func convertSelectionToLine(sel *shape.Selection) string {
+func CompletionLine(sel *shape.Selection) string {
 	buf := bytes.Buffer{}
 	for i, key := range sel.Keys() {
 		if i != 0 {

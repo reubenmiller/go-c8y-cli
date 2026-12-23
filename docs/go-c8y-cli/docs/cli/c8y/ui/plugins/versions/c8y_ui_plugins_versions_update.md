@@ -23,10 +23,13 @@ Replace tags assigned to a version of a plugin
 ### Options
 
 ```
-      --plugin string           Plugin (accepts pipeline)
-      --processingMode string   Cumulocity processing mode
-      --tag strings             Tag assigned to the version. Version tags must be unique across all versions and version fields of plugin versions
-      --version string          Version
+  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
+      --plugin string              Plugin (accepts pipeline)
+      --processingMode string      Cumulocity processing mode
+      --tag strings                Tag assigned to the version. Version tags must be unique across all versions and version fields of plugin versions
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --version string             Version
 ```
 
 ### Options inherited from parent commands

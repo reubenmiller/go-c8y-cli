@@ -6,6 +6,7 @@ package tenants
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -57,6 +58,8 @@ Enable a feature for a specific tenant
 
 	flags.WithOptions(
 		cmd,
+		flags.WithData(),
+		f.WithTemplateFlag(cmd),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("tenant", "tenant", false, "tenantId", "owner.tenant.id", "tenant", "id"),
 		flags.WithPowershellName("Update-FeatureByTenant"),
@@ -78,6 +81,17 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	// the body of v2.60.0, with the properties of --data and --template
+	if err := r.Body(
+		flags.WithDataFlagValue(),
+		flags.WithDefaultBoolValue("active", "active", ""),
+		cmdutil.WithTemplateValue(n.factory),
+		flags.WithTemplateVariablesValue(),
+		flags.WithRequiredProperties("active"),
+	); err != nil {
+		return err
+	}
+
 	client, err := r.Client()
 	if err != nil {
 		return err
@@ -86,9 +100,13 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		key := in.String("key")
 		tenant := in.String("tenant")
-		active := in.Bool("active")
+		body, err := in.Body()
+		if err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context) any {
-			return client.Features.Tenants.SetForTenant(ctx, key, tenant, tenantoverrides.SetForTenantOptions{Active: active})
+			ctx = c8ystream.WithRequestBody(ctx, http.MethodPut, body)
+			return client.Features.Tenants.SetForTenant(ctx, key, tenant, tenantoverrides.SetForTenantOptions{})
 		}, nil
 	})
 }

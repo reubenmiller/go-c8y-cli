@@ -23,7 +23,7 @@ Remove UI plugin
 ### Options
 
 ```
-      --id strings              Plugin (required) (accepts pipeline)
+      --id string               Plugin (required) (accepts pipeline)
       --processingMode string   Cumulocity processing mode
 ```
 

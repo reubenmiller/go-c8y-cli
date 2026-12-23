@@ -13,6 +13,7 @@ Modes:
   slow         waits 2 seconds before it answers
   unavailable  answers 503
   error        answers 500 with the error of the platform
+  unauthorized answers 401 with the error of the platform
   notfound     answers every GET with 404 and the error of the platform
   data         answers the collections (events, alarms, measurements, operations,
                audit records and managed objects) with 8 items each, filtered by
@@ -129,6 +130,8 @@ class Handler(BaseHTTPRequestHandler):
             status, out = 503, {}
         elif mode == "error":
             status, out = 500, {"error": "general/internalError", "message": "Internal Server Error"}
+        elif mode == "unauthorized":
+            status, out = 401, {"error": "security/Unauthorized", "message": "Invalid credentials!"}
         elif mode == "notfound" and self.command == "GET":
             status, out = 404, {"error": "inventory/Not Found", "message": "Finding device data from database failed", "info": "https://cumulocity.com/api"}
         elif mode == "data" and self.command == "GET" and path in COLLECTIONS:

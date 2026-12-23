@@ -123,9 +123,13 @@ func (n *AddRoleToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		// Carry the role's self link on the reference body. A piped role supplies
-		// its self/id; a role name is turned into its canonical self link. The
-		// SDK sends a self link unchanged and writes it over the body.
-		roleSelf := cmdparser.RoleSelfLink(client.BaseURL().String(), in.String("role"))
+		// its self/id; a role name is turned into its canonical self link (a name
+		// with wildcards is looked up). The SDK sends a self link unchanged and
+		// writes it over the body.
+		roleSelf, err := cmdparser.ResolveRoleSelf(apiv2.WithTenant(in.ResolveContext(), tenant), client, in.String("role"))
+		if err != nil {
+			return nil, err
+		}
 		opt := rolegroups.AssignRoleOptions{
 			Tenant: tenant,
 			Body:   body,

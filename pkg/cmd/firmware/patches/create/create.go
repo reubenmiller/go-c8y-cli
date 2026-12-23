@@ -54,7 +54,7 @@ Create a new patch with an empty version number and url
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().String("firmware", "", "Firmware package id where the version will be added to (accepts pipeline)")
+	cmd.Flags().StringSlice("firmware", []string{""}, "Firmware package id where the version will be added to (accepts pipeline)")
 	cmd.Flags().String("version", "", "Patch version, i.e. 1.0.0")
 	cmd.Flags().String("url", "", "URL to the firmware patch")
 	cmd.Flags().String("dependencyVersion", "", "Existing firmware version that the patch is dependent on")
@@ -87,6 +87,8 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	// v2.60.0 did not ask before this command, see Runner.NoConfirm
+	r.NoConfirm()
 
 	if err := r.InputFlag("firmware"); err != nil {
 		return err

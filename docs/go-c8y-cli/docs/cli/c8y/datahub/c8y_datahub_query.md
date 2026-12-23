@@ -23,10 +23,14 @@ Execute a SQL query and return the first 10 rows
 ### Options
 
 ```
-      --format string    The response format, which is either DREMIO or PANDAS
-      --limit int        The maximum number of query results (default 1000)
-      --sql string       The SQL query to execute (accepts pipeline)
-      --version string   The version of the high-performance API (default "v1")
+  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
+      --format string              The response format, which is either DREMIO or PANDAS
+      --limit int                  The maximum number of query results (default 1000)
+      --processingMode string      Cumulocity processing mode
+      --sql string                 The SQL query to execute (accepts pipeline)
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --version string             The version of the high-performance API (default "v1")
 ```
 
 ### Options inherited from parent commands

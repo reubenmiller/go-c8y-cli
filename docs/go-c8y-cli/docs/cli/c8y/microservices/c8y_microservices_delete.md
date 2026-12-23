@@ -26,7 +26,7 @@ Delete a microservice by name
 ### Options
 
 ```
-      --id strings                    Microservice id (required) (accepts pipeline)
+      --id string                     Microservice id (required) (accepts pipeline)
       --processingMode string         Cumulocity processing mode
       --unsubscribeAll[=true|false]   Force deletion by unsubscribing all tenants from the application first and then deleting the application itself.
 ```

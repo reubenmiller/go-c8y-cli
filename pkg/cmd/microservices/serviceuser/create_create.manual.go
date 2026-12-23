@@ -94,6 +94,8 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	// v2.60.0 did not ask before this command, see Runner.NoConfirm
+	r.NoConfirm()
 	client, err := r.Client()
 	if err != nil {
 		return err

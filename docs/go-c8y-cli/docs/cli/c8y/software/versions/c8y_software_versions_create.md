@@ -32,7 +32,7 @@ Create a new version with an empty version number and url
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --file string                File to be uploaded
       --processingMode string      Cumulocity processing mode
-      --software string            Software package id where the version will be added to (accepts pipeline)
+      --software strings           Software package id where the version will be added to (accepts pipeline)
       --template string            Body template
       --templateVars stringArray   Body template variables
       --url string                 URL to the software package

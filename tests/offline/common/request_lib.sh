@@ -62,3 +62,15 @@ verbose_log() {
         sed -E 's/in [0-9]+ms/in Nms/; s/^Response time: [0-9]+ms/Response time: Nms/' |
         grep -v -E '^(Binding authorization|Failed to read configuration|command:|activityLog path|activityLog is disabled)'
 }
+
+# form_json <name> prints the JSON of the multipart part with that name of the logged requests,
+# compact and with sorted keys
+form_json() {
+    python3 - "$LOG" "$1" <<'PY'
+import json, sys
+text = open(sys.argv[1], encoding="latin-1").read()
+for part in text.split('name="%s"' % sys.argv[2])[1:]:
+    value, _ = json.JSONDecoder().raw_decode(part[part.index("{"):])
+    print(json.dumps(value, sort_keys=True, separators=(",", ":")))
+PY
+}

@@ -26,7 +26,7 @@ Update plugin availability to SHARED
       --availability string        Access level for other tenants
       --contextPath string         contextPath of the plugin
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
-      --id strings                 Plugin (required) (accepts pipeline)
+      --id string                  Plugin (required) (accepts pipeline)
       --key string                 Shared secret of the plugin
       --name string                Name of the plugin
       --processingMode string      Cumulocity processing mode

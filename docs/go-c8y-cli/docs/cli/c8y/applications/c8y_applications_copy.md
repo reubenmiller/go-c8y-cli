@@ -23,7 +23,7 @@ Copy an application
 ### Options
 
 ```
-      --id strings              Application id (required) (accepts pipeline)
+      --id string               Application id (required) (accepts pipeline)
       --processingMode string   Cumulocity processing mode
 ```
 

@@ -53,7 +53,7 @@ Create a new version with an empty version number and url
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().String("firmware", "", "Firmware package id where the version will be added to (accepts pipeline)")
+	cmd.Flags().StringSlice("firmware", []string{""}, "Firmware package id where the version will be added to (accepts pipeline)")
 	cmd.Flags().String("version", "", "Version name, i.e. 1.0.0. If left blank than the version")
 	cmd.Flags().String("url", "", "URL to the firmware package")
 	cmd.Flags().String("file", "", "File to be uploaded")
@@ -84,6 +84,8 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	// v2.60.0 did not ask before this command, see Runner.NoConfirm
+	r.NoConfirm()
 
 	if err := r.InputFlag("firmware"); err != nil {
 		return err

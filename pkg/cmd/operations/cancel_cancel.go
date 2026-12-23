@@ -46,7 +46,7 @@ Cancel an operation
 	cmd.SilenceUsage = true
 
 	cmd.Flags().StringSlice("id", []string{""}, "Operation id (required) (accepts pipeline)")
-	cmd.Flags().String("status", "FAILED", "Operation status")
+	cmd.Flags().String("status", "", "Operation status")
 	cmd.Flags().String("failureReason", "User cancelled operation", "Reason for the failure")
 
 	flags.WithOptions(
@@ -77,7 +77,8 @@ func (n *CancelCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	err = r.Body(
 		flags.WithDataFlagValue(),
-		flags.WithStringValue("status", "status"),
+		// as v2.60.0: a cancel always sends FAILED, only a template changes it
+		flags.WithStaticStringValue("status", "FAILED"),
 		flags.WithStringValue("failureReason", "failureReason"),
 		cmdutil.WithTemplateValue(n.factory),
 		flags.WithTemplateVariablesValue(),
