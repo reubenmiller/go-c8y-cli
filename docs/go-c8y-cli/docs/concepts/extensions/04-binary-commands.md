@@ -260,6 +260,8 @@ With the [Go SDK](#go-sdk), use `extsdk.PrintSessions` with `extsdk.SessionSumma
 
 The [extension SDK](https://pkg.go.dev/github.com/reubenmiller/go-c8y-cli/pkg/extsdk) is a small Go module which reads the runtime context, creates a [go-c8y v2](https://github.com/reubenmiller/go-c8y) client for the active session, and writes JSON output for c8y to format.
 
+The go-c8y v2 client is not in a released SDK yet. `v0.0.1`, which new projects use, creates a go-c8y v1 client. See [creating a binary extension](/docs/tutorials/extensions/creating-a-binary-extension/#add-a-command-which-uses-the-api) for how to use the SDK of the `v3` branch.
+
 ```go
 ctx, err := extsdk.FromEnv()
 client, err := ctx.Client()
