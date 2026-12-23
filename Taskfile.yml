@@ -475,10 +475,16 @@ tasks:
   # ---------------------------------------------------------------
   release:
     desc: Publish release
+    summary: |
+      Fails when the git tree is dirty or HEAD has no tag, so nothing is skipped silently.
+      To build everything without publishing, use:
+
+        task release -- --snapshot
     cmds:
+      - go version
       - git status
       - git diff
-      - goreleaser release --clean --auto-snapshot
+      - goreleaser release --clean --timeout 2h {{.CLI_ARGS}}
 
   release-extsdk:
     desc: "Tag a release of the extension Go SDK and push the tag. Usage: task release-extsdk -- v0.1.0"
