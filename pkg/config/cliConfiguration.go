@@ -385,6 +385,12 @@ const (
 	// SettingsDefaultsHelp default help level used by --help, i.e. all, local, global or a category of global flags
 	SettingsDefaultsHelp = "settings.defaults.help"
 
+	// SettingsMQTTCoreURL address of Core MQTT, when it is not the host of the session
+	SettingsMQTTCoreURL = "settings.mqtt.coreUrl"
+
+	// SettingsMQTTServiceURL address of the MQTT Service, when it is not the host of the session
+	SettingsMQTTServiceURL = "settings.mqtt.serviceUrl"
+
 	// SettingsDefaultsInsecure allow insecure SSL connections
 	SettingsDefaultsInsecure = "settings.defaults.insecure"
 
@@ -573,6 +579,8 @@ func (c *Config) bindSettings() {
 		WithBindEnv(SettingsStorageStoreToken, true),
 		WithBindEnv(SettingsModeConfirmation, "PUT POST DELETE"),
 		WithBindEnv(SettingsProcessingMode, nil),
+		WithBindEnv(SettingsMQTTCoreURL, ""),
+		WithBindEnv(SettingsMQTTServiceURL, ""),
 
 		WithBindEnv(SettingsEncryptionEnabled, true),
 		WithBindEnv(SettingsActivityLogEnabled, true),
