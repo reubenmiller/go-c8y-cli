@@ -266,7 +266,7 @@ func (r *Runner) deferMissingParameter(name string, err error) error {
 	}
 	// another required flag has no value: the path is reported first
 	r.primaryName = ""
-	if pathErr := (&Resolver{r: r, ctx: r.runCtx}).missingPathParams(); pathErr != nil {
+	if _, pathErr := (&Resolver{r: r, ctx: r.runCtx}).missingPathParams(); pathErr != nil {
 		return pathErr
 	}
 	return err
@@ -274,21 +274,51 @@ func (r *Runner) deferMissingParameter(name string, err error) error {
 
 // missingPathParams returns the error of the path parameters without a value
 // for the item, or nil.
-func (in *Resolver) missingPathParams() error {
+//
+// abort is true when the value is missing for every item: v2.60.0 stopped at the
+// first one. An item of the input which has no value itself is a reference
+// without a match (exit code 4), and the items after it are used.
+func (in *Resolver) missingPathParams() (abort bool, err error) {
 	var missing []string
+	noMatch := false
+	abort = true
 	for _, p := range pathParams[in.r.commandKey()] {
+		if in.hasValue(p.flag) {
+			continue
+		}
+		fromItem := in.isPrimary(p.flag)
+		if fromItem && in.r.driver != nil {
+			noMatch = true
+			continue
+		}
+		if fromItem || in.r.flagRefersToInput(p.flag) {
+			abort = false
+		}
 		// the child type is validated (not only required), before the others
-		if p.flag == "childType" && !in.hasValue(p.flag) {
-			return errChildType
+		if p.flag == "childType" {
+			return abort, errChildType
 		}
-		if !in.hasValue(p.flag) {
-			missing = append(missing, p.placeholder)
-		}
+		missing = append(missing, p.placeholder)
 	}
-	if len(missing) == 0 {
-		return nil
+	if len(missing) > 0 {
+		return abort, missingPathError(missing...)
 	}
-	return missingPathError(missing...)
+	if noMatch {
+		return false, cmderrors.ErrNoMatchesFound
+	}
+	return false, nil
+}
+
+// isPrimary reports whether the flag takes the item of the input.
+func (in *Resolver) isPrimary(name string) bool {
+	return name == in.r.primaryName && (!in.r.pipeOverride || in.r.Cmd.Flags().Changed(name))
+}
+
+// flagRefersToInput reports whether the value of the flag comes from the pipe
+// (`-` or `-.path`).
+func (r *Runner) flagRefersToInput(name string) bool {
+	values, err := flags.GetFlagStringValues(r.Cmd, name)
+	return err == nil && anyInputReference(values)
 }
 
 // hasValue reports whether the flag has a value for the item. A flag which the
@@ -297,7 +327,7 @@ func (in *Resolver) hasValue(name string) bool {
 	if in.r.Cmd.Flags().Lookup(name) == nil {
 		return true
 	}
-	if name == in.r.primaryName && (!in.r.pipeOverride || in.r.Cmd.Flags().Changed(name)) {
+	if in.isPrimary(name) {
 		return in.primary != ""
 	}
 	values, err := flags.GetFlagStringValues(in.r.Cmd, name)

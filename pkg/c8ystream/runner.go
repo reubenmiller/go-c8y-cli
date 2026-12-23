@@ -825,8 +825,14 @@ func (r *Runner) producer(build Build) Producer {
 		var call Call
 		if r.primaryRequired && in.primary == "" {
 			err = cmderrors.ErrNoMatchesFound
-		} else if err = in.missingPathParams(); err == nil {
-			call, err = build(in)
+		} else {
+			var abort bool
+			if abort, err = in.missingPathParams(); err != nil && abort {
+				return nil, err
+			}
+			if err == nil {
+				call, err = build(in)
+			}
 		}
 		if err != nil {
 			// A per-item build/validation error (e.g. a missing required body
