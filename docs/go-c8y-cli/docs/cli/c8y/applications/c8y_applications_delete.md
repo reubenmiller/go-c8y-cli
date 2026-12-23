@@ -23,7 +23,7 @@ Delete an application
 ### Options
 
 ```
-      --id strings                    Application id (required) (accepts pipeline)
+      --id string                     Application id (required) (accepts pipeline)
       --processingMode string         Cumulocity processing mode
       --unsubscribeAll[=true|false]   Force deletion by unsubscribing all tenants from the application first and then deleting the application itself.
 ```

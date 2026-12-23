@@ -23,7 +23,7 @@ Cancel a running Dremio job
 ### Options
 
 ```
-      --id strings              The unique identifier of a Dremio job (required) (accepts pipeline)
+      --id string               The unique identifier of a Dremio job (required) (accepts pipeline)
       --processingMode string   Cumulocity processing mode
 ```
 

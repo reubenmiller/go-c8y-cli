@@ -25,7 +25,7 @@ Upload an application binary
 ```
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --file string                File to be uploaded as a binary (required)
-      --id strings                 Application id (required) (accepts pipeline)
+      --id string                  Application id (required) (accepts pipeline)
       --processingMode string      Cumulocity processing mode
       --template string            Body template
       --templateVars stringArray   Body template variables

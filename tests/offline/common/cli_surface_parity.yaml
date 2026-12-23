@@ -1,0 +1,394 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# The command surface and behaviors of v2.60.0: confirmations of create commands, the data flags,
+# the types of flags of commands which change data, extension commands, and log lines.
+config:
+  env:
+    # c8y also turns on the CI mode (no prompts) when it finds the variables of a CI system
+    CI: "false"
+    BUILD_ID: ""
+    BUILD_NUMBER: ""
+    RUN_ID: ""
+    CI_APP_ID: ""
+    CI_BUILD_ID: ""
+    CI_BUILD_NUMBER: ""
+    CI_NAME: ""
+    CONTINUOUS_INTEGRATION: ""
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+    C8Y_SETTINGS_DEFAULTS_CACHE: false
+    C8Y_SETTINGS_DEFAULTS_DRY: false
+
+tests:
+  It does not ask before software versions create:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev c8y software versions create --software 12345 --version 1.0.0 --url http://example.com/a </dev/null >/dev/null
+      echo "exit=$?"
+      requests | grep -v '^GET ' | cut -d' ' -f1,2 | cut -d'?' -f1
+    exit-code: 0
+    stdout:
+      contains:
+        - 'exit=0'
+        - 'POST /inventory/managedObjects/12345/childAdditions'
+    stderr:
+      not-contains:
+        - 'did not confirm'
+
+  It does not ask before firmware versions create:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev c8y firmware versions create --firmware 12345 --version 1.0.0 --url http://example.com/a </dev/null >/dev/null
+      echo "exit=$?"
+      requests | grep -v '^GET ' | cut -d' ' -f1,2 | cut -d'?' -f1
+    exit-code: 0
+    stdout:
+      contains:
+        - 'exit=0'
+        - 'POST /inventory/managedObjects/12345/childAdditions'
+    stderr:
+      not-contains:
+        - 'did not confirm'
+
+  It does not ask before firmware patches create:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev c8y firmware patches create --firmware 12345 --version 1.0.1 --dependencyVersion 1.0.0 --url http://example.com/a </dev/null >/dev/null
+      echo "exit=$?"
+      requests | grep -v '^GET ' | cut -d' ' -f1,2 | cut -d'?' -f1
+    exit-code: 0
+    stdout:
+      contains:
+        - 'exit=0'
+        - 'POST /inventory/managedObjects/12345/childAdditions'
+    stderr:
+      not-contains:
+        - 'did not confirm'
+
+  It does not ask before microservices create:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      dir=$(mktemp -d)
+      printf '{"name":"surface-ms","contextPath":"surface-ms"}' > "$dir/cumulocity.json"
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev c8y microservices create --file "$dir/cumulocity.json" --name surface-ms </dev/null >/dev/null
+      echo "exit=$?"
+      requests | grep -v '^GET ' | cut -d' ' -f1,2 | cut -d'?' -f1
+    exit-code: 0
+    stdout:
+      contains:
+        - 'exit=0'
+        - 'POST /application/applications'
+    stderr:
+      not-contains:
+        - 'did not confirm'
+
+  It does not ask before microservices serviceusers create:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev c8y microservices serviceusers create --name surface-ms-user --tenants t12345 </dev/null >/dev/null
+      echo "exit=$?"
+      requests | grep -v '^GET ' | cut -d' ' -f1,2 | cut -d'?' -f1
+    exit-code: 0
+    stdout:
+      contains:
+        - 'exit=0'
+        - 'POST /application/applications'
+    stderr:
+      not-contains:
+        - 'did not confirm'
+
+  It does not ask before applications createHostedApplication:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev c8y applications createHostedApplication --name surface-app --skipUpload </dev/null >/dev/null
+      echo "exit=$?"
+      requests | grep -v '^GET ' | cut -d' ' -f1,2 | cut -d'?' -f1
+    exit-code: 0
+    stdout:
+      contains:
+        - 'exit=0'
+        - 'POST /application/applications'
+    stderr:
+      not-contains:
+        - 'did not confirm'
+
+  It still asks before applications create:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=dev c8y applications create --name surface-asks --type HOSTED --key surface-asks --contextPath surface-asks </dev/null
+      echo "exit=$?"
+      echo "writes=$(requests | grep -vc '^GET ')"
+    exit-code: 0
+    stdout:
+      contains:
+        - 'exit=101'
+        - 'writes=0'
+    stderr:
+      contains:
+        - 'User did not confirm action'
+
+  It does not ask before identity find:
+    command: |
+      env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=prod c8y identity find --name surface-unknown --type c8y_Serial </dev/null
+      true
+    exit-code: 0
+    stderr:
+      not-contains:
+        - 'did not confirm'
+        - 'Confirm ('
+
+  It runs identity find as a read of the MCP server:
+    command: |
+      (
+        printf '%s\n' \
+          '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \
+          '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+          '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"c8y_read","arguments":{"command":"identity find --name surface-mcp"}}}'
+        sleep 3
+      ) | env -u C8Y_SETTINGS_CI C8Y_SETTINGS_SESSION_MODE=prod c8y mcp serve 2>/dev/null | grep '"id":2'
+    exit-code: 0
+    stdout:
+      contains:
+        - '"id":2'
+      not-contains:
+        - 'exit code'
+        - 'did not confirm'
+
+  It sends the data flags of features tenants enable:
+    command: |
+      c8y features tenants enable --key k --tenant t1 --data a=1 --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"body":{"a":1,"active":true},"method":"PUT","path":"/features/k/by-tenant/t1"}'
+
+  It sends the data flags of features tenants disable:
+    command: |
+      c8y features tenants disable --key k --tenant t1 --data a=1 --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"body":{"a":1,"active":false},"method":"PUT","path":"/features/k/by-tenant/t1"}'
+
+  It sends the data flags of features tenants update:
+    command: |
+      c8y features tenants update --key k --tenant t1 --template '{x: var("n", "")}' --templateVars n=two --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"body":{"active":false,"x":"two"},"method":"PUT","path":"/features/k/by-tenant/t1"}'
+
+  It sends the data flags of applications versions update:
+    command: |
+      c8y applications versions update --application 123 --version 1.0 --tag a --data b=1 --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"body":{"b":1,"tags":["a"]},"method":"PUT","path":"/application/applications/123/versions/1.0"}'
+
+  It sends the data flags of ui plugins versions update:
+    command: |
+      c8y ui plugins versions update --plugin 123 --version 1.0 --template '{tags: ["a"], b: 1}' --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"body":{"b":1,"tags":["a"]},"method":"PUT","path":"/application/applications/123/versions/1.0"}'
+
+  It accepts --processingMode on datahub query:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      c8y datahub query --sql "select 1" --processingMode TRANSIENT >/dev/null
+      grep -i "^X-Cumulocity-Processing-Mode" "$LOG"
+    exit-code: 0
+    stdout:
+      contains:
+        - 'TRANSIENT'
+
+  It accepts --template on datahub query:
+    command: |
+      c8y datahub query --sql 'select 1' --template '{format: "PANDAS"}' --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '"format":"PANDAS"'
+        - '"sql":"select 1"'
+
+  It adds --data and --template to the version of applications versions create:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      dir=$(mktemp -d)
+      echo content > "$dir/a.zip"
+      c8y applications versions create --application 123 --version 1.0 --tags a --file "$dir/a.zip" --data extra=1 --template "{other: true}" >/dev/null
+      form_json applicationVersion
+      grep -c content "$LOG"
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"extra":1,"other":true,"tags":["a"],"version":"1.0"}'
+        - '1'
+
+  It adds --data and --template to the version of ui plugins versions create:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      dir=$(mktemp -d)
+      echo content > "$dir/a.zip"
+      c8y ui plugins versions create --plugin 123 --version 1.0 --tags a --file "$dir/a.zip" --data extra=1 --template "{other: true}" >/dev/null
+      form_json applicationVersion
+      grep -c content "$LOG"
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"extra":1,"other":true,"tags":["a"],"version":"1.0"}'
+        - '1'
+
+  It uses the last --id of applications delete:
+    command: |
+      c8y applications delete --id 10038 --id 10039 --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '/applications/10039'
+      not-contains:
+        - '/applications/10038'
+
+  It uses the last --id of tenants delete:
+    command: |
+      c8y tenants delete --id t100 --id t200 --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '/tenants/t200'
+      not-contains:
+        - '/tenants/t100'
+
+  It creates a version for every value of a repeated --software of software versions create:
+    command: |
+      c8y software versions create --software 111 --software 222 --version 1.0.0 --url http://example.com/a --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '/managedObjects/111/childAdditions'
+        - '/managedObjects/222/childAdditions'
+
+  It creates a version for every value of a comma separated --software of software versions create:
+    command: |
+      c8y software versions create --software 111,222 --version 1.0.0 --url http://example.com/a --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '/managedObjects/111/childAdditions'
+        - '/managedObjects/222/childAdditions'
+
+  It creates a version for every value of a repeated --firmware of firmware versions create:
+    command: |
+      c8y firmware versions create --firmware 111 --firmware 222 --version 1.0.0 --url http://example.com/a --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '/managedObjects/111/childAdditions'
+        - '/managedObjects/222/childAdditions'
+
+  It creates a version for every value of a comma separated --firmware of firmware versions create:
+    command: |
+      c8y firmware versions create --firmware 111,222 --version 1.0.0 --url http://example.com/a --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '/managedObjects/111/childAdditions'
+        - '/managedObjects/222/childAdditions'
+
+  It creates a version for every value of a repeated --firmware of firmware patches create:
+    command: |
+      c8y firmware patches create --firmware 111 --firmware 222 --version 1.0.1 --dependencyVersion 1.0.0 --url http://example.com/a --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '/managedObjects/111/childAdditions'
+        - '/managedObjects/222/childAdditions'
+
+  It creates a version for every value of a comma separated --firmware of firmware patches create:
+    command: |
+      c8y firmware patches create --firmware 111,222 --version 1.0.1 --dependencyVersion 1.0.0 --url http://example.com/a --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '/managedObjects/111/childAdditions'
+        - '/managedObjects/222/childAdditions'
+
+  It sets the status FAILED with operations cancel, whatever --status says:
+    command: |
+      c8y operations cancel --id 12 --status SUCCESSFUL --dry --dryFormat json | c8y util show --select method,path,body -o json -c
+    exit-code: 0
+    stdout:
+      contains:
+        - '"status":"FAILED"'
+      not-contains:
+        - 'SUCCESSFUL'
+
+  It sends the body of an extension command with sorted keys and a line break:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      c8y kitchensink body booleanDefault >/dev/null
+      grep -x '{"active":true,"enable":false}' "$LOG"
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"active":true,"enable":false}'
+
+  It closes the dry run block of an extension command on its own line:
+    command: |
+      c8y kitchensink body booleanDefault --dry --dryFormat markdown | grep -x '{"active":true,"enable":false}'
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"active":true,"enable":false}'
+
+  It reports the missing id of a preset extension command:
+    command: |
+      c8y kitchensink presets query-inventory-children </dev/null
+    exit-code: 100
+    stderr:
+      contains:
+        - 'missing required parameters. [id]'
+
+  It logs the authentication hint twice:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server unauthorized
+      c8y devices get --id 1 2>&1 >/dev/null | grep -c "Authentication failed"
+    exit-code: 0
+    stdout:
+      contains:
+        - '2'
+      not-contains:
+        - '3'
+
+  It logs the request timeout:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server slow
+      c8y devices list --timeout 500ms
+    exit-code: 106
+    stderr:
+      contains:
+        - 'request timed out after 500ms'
+        - 'command timed out'
+
+  It logs when it gives up retrying:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server unavailable
+      c8y devices list --retries 1
+    exit-code: 53
+    stderr:
+      contains:
+        - 'Giving up after 2 attempt/s. err=%!s(<nil>)'

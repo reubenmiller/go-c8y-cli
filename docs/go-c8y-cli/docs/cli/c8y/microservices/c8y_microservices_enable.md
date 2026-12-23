@@ -28,7 +28,7 @@ Enable (subscribe) to a microservice by name
 
 ```
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
-      --id strings                 Microservice id (accepts pipeline)
+      --id string                  Microservice id (accepts pipeline)
       --processingMode string      Cumulocity processing mode
       --template string            Body template
       --templateVars stringArray   Body template variables

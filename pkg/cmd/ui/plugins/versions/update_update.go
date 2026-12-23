@@ -7,7 +7,7 @@ package versions
 
 import (
 	"context"
-	"fmt"
+	"net/http"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -60,6 +60,8 @@ Replace tags assigned to a version of a plugin
 
 	flags.WithOptions(
 		cmd,
+		flags.WithData(),
+		f.WithTemplateFlag(cmd),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("plugin", "plugin", false, "id", "name"),
 		flags.WithPipelineAliases("plugin", "id"),
@@ -87,6 +89,18 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	// the body of v2.60.0: the tags, with the properties of --data and --template
+	if err := r.Body(
+		flags.WithDataFlagValue(),
+		flags.WithStringSliceValues("tags", "tags", ""),
+		flags.WithStringSliceValues("tag", "tags", ""),
+		cmdutil.WithTemplateValue(n.factory),
+		flags.WithTemplateVariablesValue(),
+		flags.WithRequiredProperties("tags"),
+	); err != nil {
+		return err
+	}
+
 	client, err := r.Client()
 	if err != nil {
 		return err
@@ -101,23 +115,13 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		// Merge the deprecated --tags alias with --tag; drop the empty entries the
 		// cobra StringSlice default carries. At least one tag is required (the
 		// endpoint replaces the full tag set).
-		tags := updateNonEmpty(append(in.StringSlice("tags"), in.StringSlice("tag")...))
-		if len(tags) == 0 {
-			return nil, fmt.Errorf("at least one --tag is required")
+		body, err := in.Body()
+		if err != nil {
+			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Applications.Versions.Update(ctx, pluginID, version, versions.UpdateOptions{Tags: tags})
+			ctx = c8ystream.WithRequestBody(ctx, http.MethodPut, body)
+			return client.Applications.Versions.Update(ctx, pluginID, version, versions.UpdateOptions{})
 		}, nil
 	})
-}
-
-// nonEmpty returns the input slice without empty-string entries.
-func updateNonEmpty(values []string) []string {
-	out := make([]string, 0, len(values))
-	for _, v := range values {
-		if v != "" {
-			out = append(out, v)
-		}
-	}
-	return out
 }

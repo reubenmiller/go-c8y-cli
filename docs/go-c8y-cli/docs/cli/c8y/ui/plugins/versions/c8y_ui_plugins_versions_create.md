@@ -23,11 +23,14 @@ Create a new version for a plugin
 ### Options
 
 ```
-      --file string             The ZIP file to be uploaded (a local path or an http(s) URL)
-      --plugin string           Plugin (accepts pipeline)
-      --processingMode string   Cumulocity processing mode
-      --tag strings             List of tags associated to the version
-      --version string          Plugin version (required)
+      --data string                data
+      --file string                The ZIP file to be uploaded (a local path or an http(s) URL)
+      --plugin string              Plugin (accepts pipeline)
+      --processingMode string      Cumulocity processing mode
+      --tag strings                List of tags associated to the version
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --version string             Plugin version (required)
 ```
 
 ### Options inherited from parent commands

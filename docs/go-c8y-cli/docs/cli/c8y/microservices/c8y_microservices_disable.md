@@ -27,7 +27,7 @@ Disable (unsubscribe) to a microservice
 ### Options
 
 ```
-      --id strings              Microservice id (required) (accepts pipeline)
+      --id string               Microservice id (required) (accepts pipeline)
       --processingMode string   Cumulocity processing mode
       --tenant string           Tenant id
 ```

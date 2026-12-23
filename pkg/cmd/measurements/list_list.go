@@ -57,6 +57,7 @@ List the last day of measurements for each piped device
 	cmd.Flags().String("valueFragmentType", "", "Value fragment type, e.g. c8y_Temperature")
 	cmd.Flags().String("valueFragmentSeries", "", "Value fragment series, e.g. T")
 	cmd.Flags().String("fragmentType", "", "Fragment name from measurement (deprecated)")
+	_ = cmd.Flags().MarkHidden("fragmentType")
 	cmd.Flags().String("dateFrom", "", "Start date or date and time of measurement occurrence")
 	cmd.Flags().String("dateTo", "", "End date or date and time of measurement occurrence")
 	cmd.Flags().Bool("revert", false, "Return the newest instead of the oldest measurements. Must be used with dateFrom and dateTo parameters")

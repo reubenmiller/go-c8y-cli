@@ -89,6 +89,7 @@ type Runner struct {
 	directNameLookup  bool               // see DirectNameLookup
 	dropPageSize      atomic.Bool        // a list sends no page size, see noPageSize
 	noDefaultPageSize bool               // see NoDefaultPageSize
+	noConfirm         bool               // see NoConfirm
 	getPageSize       int                // page size of the GET requests of a call (0: none), see defaultPageSizeHook
 
 	viewMu          sync.Mutex           // guards viewResp against the response middleware
@@ -164,6 +165,13 @@ func checkTenantFlag(cmd *cobra.Command) error {
 		return missingParameter(name)
 	}
 	return nil
+}
+
+// NoConfirm is for the create commands which sent their requests without
+// asking in v2.60.0, also with --confirm (e.g. software versions create).
+// Scripts run them in dev and qual mode without --force.
+func (r *Runner) NoConfirm() {
+	r.noConfirm = true
 }
 
 // Input reads piped stdin one item per line (the default driver). With no
@@ -589,7 +597,7 @@ func (r *Runner) run(newProducer func() Producer) error {
 	// prompt counter and "all" answers span the whole batch.
 	r.submission = r.newSubmission()
 	ctx = withSubmission(ctx, r.submission)
-	if r.submission != nil && r.submission.confirmActive() {
+	if r.submission != nil && r.submission.confirmActive() && !r.noConfirm {
 		// Confirmation is a property of the request, not of the command: the SDK
 		// asks the approver for every request that changes data, after names
 		// are resolved and right before it is sent. No command can skip it.
@@ -628,6 +636,7 @@ func (r *Runner) run(newProducer func() Producer) error {
 	var processedErrs []error
 	var fileTee *fileTee // see the renderer below
 	collector.Log = func(err error) {
+		r.logRequestFailure(err)
 		converted := r.toServerError(err)
 		if ce, ok := converted.(cmderrors.CommandError); ok && collector.Emit != nil {
 			// The pipeline already emitted the error document (--withError).

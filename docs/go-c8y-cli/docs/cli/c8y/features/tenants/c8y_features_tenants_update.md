@@ -23,10 +23,13 @@ Enable a feature for a specific tenant
 ### Options
 
 ```
-      --active[=true|false]     Enable feature
-      --key string              Feature ID / Key (required)
-      --processingMode string   Cumulocity processing mode
-      --tenant string           Unique identifier of a Cumulocity tenant (accepts pipeline)
+      --active[=true|false]        Enable feature
+  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
+      --key string                 Feature ID / Key (required)
+      --processingMode string      Cumulocity processing mode
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --tenant string              Unique identifier of a Cumulocity tenant (accepts pipeline)
 ```
 
 ### Options inherited from parent commands

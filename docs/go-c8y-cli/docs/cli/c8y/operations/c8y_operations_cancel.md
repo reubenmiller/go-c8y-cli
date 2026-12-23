@@ -27,7 +27,7 @@ Cancel an operation
       --failureReason string       Reason for the failure (default "User cancelled operation")
       --id strings                 Operation id (required) (accepts pipeline)
       --processingMode string      Cumulocity processing mode
-      --status string              Operation status (default "FAILED")
+      --status string              Operation status
       --template string            Body template
       --templateVars stringArray   Body template variables
 ```

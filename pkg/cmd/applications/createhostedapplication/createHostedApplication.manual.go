@@ -98,6 +98,8 @@ func (n *CmdCreateHostedApplication) RunE(cmd *cobra.Command, args []string) err
 	if err != nil {
 		return err
 	}
+	// v2.60.0 did not ask before this command, see Runner.NoConfirm
+	r.NoConfirm()
 	// v2.59.0: "failed to find hosted application. could not fetch applications: <error>"
 	// (exit code 100) when the server could not be reached to look the application up
 	r.LookupFailureStyle("failed to find hosted application. ", cmderrors.ExitError)

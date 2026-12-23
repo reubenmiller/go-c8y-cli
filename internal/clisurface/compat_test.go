@@ -1,0 +1,167 @@
+package clisurface_test
+
+import (
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/internal/clibuild"
+	"github.com/reubenmiller/go-c8y-cli/v2/internal/clisurface"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// The stored list of v2.60.0 is the output of clisurface.CompatLines for the
+// command tree of the tag v2.60.0.
+const releasedSurface = "testdata/surface_v2.60.0.txt"
+
+// The reasons of the allowed differences.
+const (
+	// A list on a command which only reads: every value of a repeated flag is
+	// used, v2.60.0 used the last one (BREAKING_CHANGE_CANDIDATES.md, "Multi-value
+	// flags")
+	listOnRead = "accepted: a list on get, list and subscribe"
+	// A new flag which changes nothing when it is not used
+	newBodyFlag = "additive: the common body flags on a command which did not have them"
+	newFlag     = "additive: new flag"
+	newCommand  = "additive: new command"
+)
+
+// allowedDifferences names every command and flag which differs from v2.60.0,
+// by the key of its line. A removed command or flag is never allowed.
+func allowedDifferences() map[string]string {
+	allowed := map[string]string{}
+	add := func(reason string, keys ...string) {
+		for _, key := range keys {
+			allowed["c8y "+key] = reason
+		}
+	}
+
+	add(listOnRead,
+		"alarms subscribe --device",
+		"applications get --id",
+		"applications listApplicationBinaries --id",
+		"datahub jobs get --id",
+		"datahub jobs listResults --id",
+		"events subscribe --device",
+		"inventory subscribe --device",
+		"measurements subscribe --device",
+		"microservices get --id",
+		"microservices getBootstrapUser --id",
+		"microservices getStatus --id",
+		"microservices serviceusers get --id",
+		"notification2 subscriptions get --id",
+		"operations subscribe --device",
+		"realtime subscribeAll --device",
+		"tenants get --id",
+		"ui plugins get --id",
+	)
+
+	for _, command := range []string{
+		"applications createBinary",
+		"currentuser update",
+		"devices availability set",
+		"devices user update",
+		"microservices createBinary",
+		"microservices loglevels delete",
+		"microservices loglevels set",
+		"remoteaccess configurations create-passthrough",
+		"remoteaccess configurations create-telnet",
+		"remoteaccess configurations create-vnc",
+		"remoteaccess configurations create-webssh",
+		"remoteaccess configurations update",
+		"tenants applications enable",
+		"tenants enableApplication",
+		"userreferences addUserToGroup",
+		"userroles addRoleToGroup",
+		"userroles addRoleToUser",
+		"users resetUserPassword",
+	} {
+		add(newBodyFlag, command+" --data", command+" --template", command+" --templateVars")
+	}
+
+	add(newFlag,
+		"--paginationStrategy",
+		"measurements deleteCollection --valueFragmentSeries",
+		"measurements deleteCollection --valueFragmentType",
+	)
+
+	add(newCommand,
+		"datahub configuration",
+		"datahub configuration list",
+		"datahub configuration list --lastMaxReportedUUID",
+		"datahub configuration list --locale",
+		"datahub scheduler",
+		"datahub scheduler list",
+		"datahub scheduler list --jobType",
+		"datahub scheduler list --nextOffset",
+		"datahub scheduler list --offset",
+		"datahub tenant",
+		"datahub tenant get",
+		"datahub users",
+		"datahub users list",
+		"identity find",
+		"identity find --name",
+		"identity find --type",
+	)
+	return allowed
+}
+
+func surfaceMap(lines []string) map[string]string {
+	out := map[string]string{}
+	for _, line := range lines {
+		key, value, _ := strings.Cut(strings.TrimRight(line, "\r"), "\t")
+		if key != "" {
+			out[key] = value
+		}
+	}
+	return out
+}
+
+// Commands, aliases, flags, flag types and defaults are those of v2.60.0.
+func TestSurfaceMatchesReleasedVersion(t *testing.T) {
+	// no settings or extensions of the user
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("C8Y_SESSION_HOME", home)
+
+	data, err := os.ReadFile(releasedSurface)
+	require.NoError(t, err)
+	released := surfaceMap(strings.Split(string(data), "\n"))
+
+	root, err := clibuild.NewRootCommand()
+	require.NoError(t, err)
+	root.InitDefaultHelpCmd()
+	current := surfaceMap(clisurface.CompatLines(root.Command))
+
+	allowed := allowedDifferences()
+	differences := []string{}
+	var removed []string
+	for key, was := range released {
+		now, ok := current[key]
+		if !ok {
+			removed = append(removed, key)
+		} else if now != was {
+			differences = append(differences, key)
+			if _, ok := allowed[key]; !ok {
+				t.Errorf("changed: %s\n  v2.60.0: %s\n  now:     %s", key, was, now)
+			}
+		}
+	}
+	for key, now := range current {
+		if _, ok := released[key]; !ok {
+			differences = append(differences, key)
+			if _, ok := allowed[key]; !ok {
+				t.Errorf("added: %s (%s)\n  add it to allowedDifferences with a reason", key, now)
+			}
+		}
+	}
+	slices.Sort(removed)
+	assert.Empty(t, removed, "commands and flags of v2.60.0 which are gone")
+
+	for key, reason := range allowed {
+		assert.Contains(t, differences, key, "no longer differs, remove it from allowedDifferences (%s)", reason)
+	}
+}

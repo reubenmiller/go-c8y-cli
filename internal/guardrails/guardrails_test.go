@@ -59,14 +59,35 @@ var sourceRules = []struct {
 // must have the same type everywhere.
 var sharedFlagNames = []string{"device", "id", "group", "agent"}
 
+// oneIDAsReleased is the reason of the commands which change data and take one
+// --id, as in v2.60.0: of a repeated flag only the last value is used.
+const oneIDAsReleased = "one value as in v2.60.0: a repeated --id must not change more objects than before"
+
 // singleValuedFlags are the commands where a shared flag name legitimately
 // takes a different type, because there it does not reference existing objects
 // (which is what the list type is for). Each entry says why. An entry which no
 // longer differs from the convention fails the test, so the list only shrinks.
 var singleValuedFlags = map[string]map[string]string{
 	"id": {
-		"tenants create": "the id of the tenant to create, not a reference",
-		"devices enroll": "the external id of the device to enroll, not a reference",
+		"tenants create":                     "the id of the tenant to create, not a reference",
+		"devices enroll":                     "the external id of the device to enroll, not a reference",
+		"applications copy":                  oneIDAsReleased,
+		"applications createBinary":          oneIDAsReleased,
+		"applications delete":                oneIDAsReleased,
+		"applications update":                oneIDAsReleased,
+		"datahub jobs cancel":                oneIDAsReleased,
+		"microservices createBinary":         oneIDAsReleased,
+		"microservices delete":               oneIDAsReleased,
+		"microservices disable":              oneIDAsReleased,
+		"microservices enable":               oneIDAsReleased,
+		"microservices update":               oneIDAsReleased,
+		"notification2 subscriptions delete": oneIDAsReleased,
+		"tenants delete":                     oneIDAsReleased,
+		"tenants disable":                    oneIDAsReleased,
+		"tenants enable":                     oneIDAsReleased,
+		"tenants update":                     oneIDAsReleased,
+		"ui plugins delete":                  oneIDAsReleased,
+		"ui plugins update":                  oneIDAsReleased,
 	},
 	"group": {
 		"deviceregistration register-basic":       "a group path (main_group/sub_group), created if it does not exist; a list would split names with commas",
