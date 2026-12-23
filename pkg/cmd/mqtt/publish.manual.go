@@ -100,6 +100,11 @@ type publisher struct {
 	client mqttshare.Client
 	// openErr is returned for all messages after the connection failed
 	openErr error
+	// needSubscribe is set when the command subscribes for replies, so that a
+	// short command of another terminal can not own its connection
+	needSubscribe bool
+	// quiet leaves out the hint of a late subscription
+	quiet   bool
 	stream  *stream.Stream[mqtt.Message]
 	replies chan reply
 	cancel  context.CancelFunc
@@ -118,7 +123,8 @@ func (p *publisher) open(ctx context.Context, r *c8ystream.Runner) error {
 		}
 		cfg := p.t.shareConfig()
 		cfg.Guard = p.t.guard
-		cfg.NeedSubscribe = len(p.n.replies) > 0
+		cfg.NeedSubscribe = p.needSubscribe
+		cfg.QuietResubscribe = p.quiet
 		client, err := mqttshare.Open(ctx, cfg)
 		if err != nil {
 			return commandError(err)
@@ -134,14 +140,14 @@ func (p *publisher) confirm(msg mqtt.Message) error {
 	if p.all || (p.t.asked && p.sent == 0) || !p.t.cfg.ShouldConfirm("POST") {
 		return nil
 	}
-	result, err := prompt.Confirm(fmt.Sprintf("(job: %d)", p.sent+1), fmt.Sprintf("Publish to %s as %s", msg.Topic, p.n.conn.clientID), "host "+p.t.identity.Host, prompt.ConfirmYes.String(), false)
+	result, err := prompt.Confirm(fmt.Sprintf("(job: %d)", p.sent+1), fmt.Sprintf("Publish to %s as %s", msg.Topic, p.t.flags.clientID), "host "+p.t.identity.Host, prompt.ConfirmYes.String(), false)
 	p.all = result == prompt.ConfirmYesToAll
 	return err
 }
 
 func (p *publisher) publish(ctx context.Context, msg mqtt.Message) error {
 	err := p.client.Publish(ctx, msg)
-	if errors.Is(err, mqttshare.ErrNotProcessed) && p.replies == nil {
+	if errors.Is(err, mqttshare.ErrNotProcessed) && !p.needSubscribe {
 		// the owner ended and did not send it, so this command connects itself
 		p.client.Close()
 		p.client = nil
@@ -362,7 +368,7 @@ func (n *cmdPublish) RunE(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	p := &publisher{n: n, t: t}
+	p := &publisher{n: n, t: t, needSubscribe: len(n.replies) > 0}
 	defer p.close()
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		var payload []byte
