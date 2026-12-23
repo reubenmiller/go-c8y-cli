@@ -62,6 +62,9 @@ func newCLI(t *testing.T) *cli {
 	return c
 }
 
+// noPipe runs a command without piped input.
+const noPipe = "\x00"
+
 // run runs a command with the given piped input and returns its output, its
 // exit code, its error text and the requests which the server received.
 func (c *cli) run(t *testing.T, stdin string, args ...string) (string, cmderrors.ExitCode, string, []string) {
@@ -78,6 +81,14 @@ func (c *cli) run(t *testing.T, stdin string, args ...string) (string, cmderrors
 	out := &bytes.Buffer{}
 	rootCmd.SetArgs(args)
 	rootCmd.SetIn(strings.NewReader(stdin))
+	if stdin == noPipe {
+		devNull, err := os.Open(os.DevNull)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer devNull.Close()
+		rootCmd.SetIn(devNull)
+	}
 	rootCmd.SetOut(out)
 	rootCmd.SetErr(io.Discard)
 

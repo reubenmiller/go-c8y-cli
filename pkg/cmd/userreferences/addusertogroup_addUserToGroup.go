@@ -4,7 +4,7 @@
 // user's self link is taken from a piped user's self/id or built from the user
 // name (cmdparser.UserSelfLink); the SDK writes it over the body. A group name
 // reference is resolved to its id via
-// the groupByName endpoint (under ResolveContext so it works under --dry).
+// c8ystream.UserGroupID (under ResolveContext so it works under --dry).
 
 package userreferences
 
@@ -18,7 +18,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
 	"github.com/spf13/cobra"
 )
@@ -121,7 +120,7 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := client.UserGroups.ResolveID(apiv2.WithTenant(in.ResolveContext(), tenant), c8ystream.NameOrID(in.FirstString("group")), nil)
+		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.FirstString("group"))
 		if err != nil {
 			return nil, err
 		}

@@ -117,6 +117,9 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		if body, err = c8ystream.BodyRefs(body, "source.id"); err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context) any {
 			return client.Measurements.Create(ctx, measurements.CreateOptions{Body: body})
 		}, nil

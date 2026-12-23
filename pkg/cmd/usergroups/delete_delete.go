@@ -1,5 +1,5 @@
 // v2-based user group delete: the id flag drives iteration (pipe or --id); each
-// reference (a group id or name, resolved via the groupByName endpoint) is
+// reference (a group id or name, resolved with c8ystream.UserGroupID) is
 // deleted via UserGroups.Delete. Success yields no output.
 
 package usergroups
@@ -89,7 +89,10 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID := c8ystream.NameOrID(in.String("id"))
+		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.String("id"))
+		if err != nil {
+			return nil, err
+		}
 		opt := usergroups.DeleteOptions{Tenant: tenant}
 		return func(ctx context.Context) any {
 			return client.UserGroups.Delete(ctx, groupID, opt)

@@ -117,10 +117,12 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Repository.Configuration.Update(ctx, ref, configuration.UpdateOptions{
+			ctx, link := cmdutil.WithLinkRecorder(ctx)
+			res := client.Repository.Configuration.Update(ctx, ref, configuration.UpdateOptions{
 				Body: body,
 				File: configuration.UploadFileOptions{FilePath: file},
 			})
+			return linkResult(res, link)
 		}, nil
 	})
 }

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/fileguard"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonUtilities"
@@ -375,14 +374,6 @@ func gjsonFirst(raw []byte, paths []string) string {
 		}
 	}
 	return ""
-}
-
-// NameOrID turns a CLI reference into a go-c8y resolver reference using the
-// SDK convention (source.ParseRef): all digits is an id, a scheme prefix
-// (name:, ext:, query:, id:) is kept, anything else is a name. A comma list
-// picks its first id, else its first part as a name. Empty in, empty out.
-func NameOrID(value string) string {
-	return source.ParseRef(value)
 }
 
 // FirstID returns the first comma-separated all-digit part of a reference

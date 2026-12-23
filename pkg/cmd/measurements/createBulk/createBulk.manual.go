@@ -116,7 +116,10 @@ func (n *CreateBulkCmd) RunE(cmd *cobra.Command, args []string) error {
 			}
 			// One device for every measurement (the first --device value). The
 			// SDK resolves a device name
-			return in.ApplyOverrideFirst(body, "device", "source.id")
+			if body, err = in.ApplyOverrideFirst(body, "device", "source.id"); err != nil {
+				return nil, err
+			}
+			return c8ystream.BodyRefs(body, "source.id")
 		},
 		func(items []json.RawMessage) c8ystream.Call {
 			return func(ctx context.Context) any {

@@ -11,13 +11,13 @@ import (
 	"fmt"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareversions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareitems"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareversions"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 )
 
 // ErrNoMatch is returned when no item of the repository matches
@@ -45,7 +45,7 @@ func LookupSoftware(ctx context.Context, client *apiv2.Client, in Software) (Sof
 	out := in
 
 	if out.Type == "" && out.Name != "" {
-		res := client.Repository.Software.Items.Get(ctx, source.ParseRef(out.Name), softwareitems.GetOptions{})
+		res := client.Repository.Software.Items.Get(ctx, c8ystream.NameOrID(out.Name), softwareitems.GetOptions{})
 		if res.Err != nil {
 			if !apiv2.IsNotFound(res.Err) {
 				return out, res.Err

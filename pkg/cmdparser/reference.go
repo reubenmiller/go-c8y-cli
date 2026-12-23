@@ -296,11 +296,11 @@ func versionRef(version, parent string, byParentID, byParentName func(version, p
 }
 
 func resolveUserGroup(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.UserGroups.ResolveID(apiv2.WithTenant(ctx, r.tenant), c8ystream.NameOrID(value), nil)
+	return c8ystream.UserGroupID(ctx, r.client, r.tenant, value)
 }
 
 func resolveCertificate(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.TrustedCertificates.ResolveID(apiv2.WithTenant(ctx, r.tenant), value, nil)
+	return c8ystream.CertificateFingerprint(ctx, r.client, r.tenant, value)
 }
 
 // resolveUser returns the user id (the user name). As in v2.59.0, a name with

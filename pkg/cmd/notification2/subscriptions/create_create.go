@@ -144,6 +144,9 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 				return nil, err
 			}
 		}
+		if body, err = c8ystream.BodyRefs(body, "source.id"); err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context) any {
 			return client.Notification2.Create(ctx, notification2.CreateOptions{Body: body})
 		}, nil

@@ -72,6 +72,8 @@ func (c *Context) Client() (*api.Client, error) {
 	switch {
 	case c.Token != "":
 		auth.Token = c.Token
+		// as the CLI, send only the token: never sign in by itself
+		auth.DisableAutoLogin = true
 		auth.AuthType = []authentication.AuthType{authentication.AuthTypeBearer}
 	case c.AuthorizationHeader != "":
 		// The header is added by the http transport
