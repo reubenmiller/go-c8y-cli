@@ -291,6 +291,26 @@ The help says that a program gets text from everybody who may create operations 
 - `GOOS=windows go vet ./...`, and one test of lock and socket that runs on Windows if a Windows job exists.
 - A test runs `connect --background` and reads the arguments and the environment of the child (`ps`, `/proc`) and the traffic on the socket: the password is in none of them.
 
+## Facts found while building CLI-A
+
+- D7: the age of the lock file can not show an earlier connection, because a refused command writes the lock file too, and a second try would then pass without a question. A file `<key>.used` is written only after a connection worked.
+- D5: `connections` and `disconnect` greet with the role `admin`, which skips the device and login checks and is used for `status` and `disconnect` only.
+- D8: with `--replyTopic` and several messages, the command waits for the replies of each message before it sends the next one, so questions and answers stay together.
+- D5: the hint for a late subscription of `s/ds` names `c8y mqtt publish ... --payload 500`, because `c8y smartrest send` comes with CLI-B.
+- D8: `check` without `--clientId` dials by itself and does not use a proxy. With `--clientId` the steps come from the error of the SDK.
+- D9: the secret variables are recognized by their names (`config.IsSecretEnvVar`). The list of `pkg/mcpserver` also holds variables which are not secrets, so it was not moved.
+- D10: the certificate of the session is not checked with `fileguard`, because the agent can not choose it. `mqtt connections` and the offline `smartrest` commands are listed as read commands, as their names are no read verbs.
+
+Found by the review of CLI-A:
+
+- D7: the platform has one connection status for both endpoints. So the last connection of this computer counts for both, or else a command for the MQTT Service would be refused while c8y has its own connection to Core MQTT.
+- D5: before the owner says `bye`, it hands over the messages which arrived before the end, and a joined command prints them before it ends. A joined command waits at most 45 s for an answer of a suspended owner.
+- D3: another socket of the folder gets 1 s to answer (not 200 ms), which is enough on a busy computer.
+- D2: MQTT uses a client of its own, because the SDK can not read the TLS settings of the session client (`insecure`) through its wrapped transport.
+- D2: a broker address with a user, a password or another scheme is refused, and is not shown.
+- D8: a question which is answered with no gives exit code 101, as in all other commands, and not 2.
+- D10: `--useOpenConnection` is a denied flag, because the agent would send with the login of another user.
+
 ## Risks / Trade-offs
 
 - [`/tmp` can be cleaned while an owner runs] → the owner renews its files every 30 s and listens again.

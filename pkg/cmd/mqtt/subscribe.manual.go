@@ -1,0 +1,175 @@
+package mqtt
+
+import (
+	"context"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mqttshare"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
+	"github.com/spf13/cobra"
+)
+
+type cmdSubscribe struct {
+	factory *cmdutil.Factory
+	conn    connFlags
+	topics  []string
+	decode  bool
+}
+
+func newCmdSubscribe(f *cmdutil.Factory) *cobra.Command {
+	n := &cmdSubscribe{factory: f}
+	cmd := &cobra.Command{
+		Use:   "subscribe",
+		Short: "Subscribe to MQTT topics as a device",
+		Long: `Subscribe to MQTT topics as a device and print one document for each message.
+
+The command stays connected, so other commands for the same client ID use its
+connection. Operations of the device are sent once on s/ds. Core MQTT refuses
+s/ds until the device exists: send "100,<name>,<type>" to s/us first. On the MQTT
+Service a device user may only use SmartREST topics, and no client receives its
+own messages. With "c8y mcp serve" give --count or --duration.`,
+		Example: heredoc.Doc(`
+			$ c8y mqtt subscribe --clientId dev01 --topic s/ds --topic s/e
+			Receive the operations and the errors of the device dev01
+
+			$ c8y mqtt subscribe --clientId dev01 --topic s/ds --decode --count 1
+			Wait for one operation and print its fields
+		`),
+		PreRunE: func(cmd *cobra.Command, args []string) error {
+			return f.CreateModeEnabled(cmd)
+		},
+		RunE: n.RunE,
+	}
+	cmd.SilenceUsage = true
+	addConnectionFlags(cmd, &n.conn, "core")
+	addReceiveFlags(cmd, &n.topics, &n.decode)
+	cmd.Flags().Int64("count", 0, "Stop after this number of messages")
+	flags.WithOptions(cmd, flags.WithSemanticMethod("POST"))
+	cmdutil.DisableAuthCheck(cmd)
+	return cmd
+}
+
+func addReceiveFlags(cmd *cobra.Command, topics *[]string, decode *bool) {
+	cmd.Flags().StringSliceVar(topics, "topic", nil, "Topic filter, e.g. s/ds. Can be repeated")
+	cmd.Flags().BoolVar(decode, "decode", false, "Print the fields of SmartREST messages, one document for each row")
+	cmd.Flags().String("duration", "", "Stop after this duration, e.g. 30s or 5m (default: no limit)")
+}
+
+// stopContext ends with Ctrl-C, SIGTERM or after the duration
+func stopContext(parent context.Context, duration time.Duration) (context.Context, context.CancelFunc) {
+	ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
+	if duration <= 0 {
+		return ctx, stop
+	}
+	ctx, cancel := context.WithTimeout(ctx, duration)
+	return ctx, func() {
+		cancel()
+		stop()
+	}
+}
+
+// listen yields the messages of topics until the command is stopped. Without
+// topics it waits.
+func listen(ctx context.Context, client mqttshare.Client, topics []string, count int64, p printer) (output.Seq, error) {
+	if len(topics) == 0 {
+		return func(yield func(jsondoc.JSONDoc, error) bool) {
+			select {
+			case <-client.Done():
+				if err := client.Err(); err != nil {
+					yield(jsondoc.Empty(), commandError(err))
+				}
+			case <-ctx.Done():
+			}
+		}, nil
+	}
+	ctx, cancel := endWith(ctx, client)
+	s := client.Subscribe(ctx, topics...)
+	if err := s.Err(); err != nil {
+		cancel()
+		return nil, commandError(err)
+	}
+	return func(yield func(jsondoc.JSONDoc, error) bool) {
+		defer cancel()
+		defer s.Close()
+		receive(ctx, client, s.Items(), count, p, yield)
+	}, nil
+}
+
+// RunE subscribes to the topics
+func (n *cmdSubscribe) RunE(cmd *cobra.Command, args []string) error {
+	if err := requireClientID(n.conn.clientID); err != nil {
+		return err
+	}
+	if len(n.topics) == 0 {
+		return cmderrors.NewUserError("--topic is required")
+	}
+	count, err := cmd.Flags().GetInt64("count")
+	if err != nil {
+		return err
+	}
+	duration, err := flags.GetDurationFlag(cmd, "duration", true, time.Second)
+	if err != nil {
+		return err
+	}
+	r, err := c8ystream.NewRunner(cmd, n.factory)
+	if err != nil {
+		return err
+	}
+	n.factory.SetStreaming()
+	t, err := newTarget(cmd, n.factory, n.conn, n.conn.endpoint)
+	if err != nil {
+		return err
+	}
+	if t.cfg.ShouldUseDryRun(cmd.CommandPath()) {
+		for _, topic := range n.topics {
+			printDryRun(t, "SUBSCRIBE", publishedDoc{Topic: topic, QoS: 1})
+		}
+		return nil
+	}
+
+	var client mqttshare.Client
+	defer func() {
+		if client != nil {
+			client.Close()
+		}
+	}()
+	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		ctx, stop := stopContext(in.Context(), duration)
+		seq, err := func() (output.Seq, error) {
+			if err := t.resolve(ctx, r.Client); err != nil {
+				return nil, commandError(err)
+			}
+			cfg := t.shareConfig()
+			cfg.Hold = true
+			cfg.Guard = t.guardAndConfirm
+			var err error
+			if client, err = mqttshare.Open(ctx, cfg); err != nil {
+				return nil, commandError(err)
+			}
+			p := printer{decode: n.decode}
+			if t.cfg.RawOutput() {
+				p.raw = cmd.OutOrStdout()
+			}
+			return listen(ctx, client, n.topics, count, p)
+		}()
+		if err != nil {
+			stop()
+			return nil, err
+		}
+		return func(context.Context) any {
+			return output.Seq(func(yield func(jsondoc.JSONDoc, error) bool) {
+				defer stop()
+				seq(yield)
+			})
+		}, nil
+	})
+}

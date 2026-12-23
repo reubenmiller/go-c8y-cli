@@ -80,6 +80,10 @@ func NewDeviceEnrollCmd(f *cmdutil.Factory) *DeviceEnrollCmd {
 			$ mosquitto_sub --key "${DEVICE_ID}.key" --cert "${DEVICE_ID}.crt" -t 's/ds' -i "$DEVICE_ID" -h $C8Y_DOMAIN -p 8883 --cafile "$(brew --prefix)/etc/ca-certificates/cert.pem" --debug
 			$ mosquitto_sub --key "${DEVICE_ID}.key" --cert "${DEVICE_ID}.crt" --cafile "$(brew --prefix)/etc/ca-certificates/cert.pem" -i "$DEVICE_ID" -h $C8Y_DOMAIN -p 9883 -t 'custom/topic' --debug
 			Enroll a device and use the certificate to connect to Cumulocity via MQTT (with mosquitto_sub)
+
+			$ c8y devices enroll --id "$DEVICE_ID"
+			$ c8y mqtt subscribe --clientId "$DEVICE_ID" --topic s/ds
+			Enroll a device and subscribe to its operations with c8y, which finds the certificate in the current folder
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return nil

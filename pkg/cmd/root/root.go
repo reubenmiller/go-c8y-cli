@@ -82,6 +82,7 @@ import (
 	microservicesCreateCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/create"
 	microservicesLogLevelsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/loglevels"
 	microservicesServiceUserCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/serviceuser"
+	mqttCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/mqtt"
 	notification2Cmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/notification2"
 	notification2SubscriptionsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/notification2/subscriptions"
 	notification2SubscriptionsSubscribeCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/notification2/subscriptions/subscribe"
@@ -381,6 +382,7 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string) *CmdRoot {
 		currentuserCmd.NewSubCommand(f).GetCommand(),
 		activityLogCmd.NewSubCommand(f).GetCommand(),
 		mcpCmd.NewSubCommand(f).GetCommand(),
+		mqttCmd.NewSubCommand(f).GetCommand(),
 		extension.NewCmdExtension(f),
 	}
 

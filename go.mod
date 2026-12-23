@@ -41,6 +41,7 @@ require (
 	go.uber.org/zap v1.28.0
 	golang.org/x/crypto v0.60.0
 	golang.org/x/mod v0.42.0
+	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
 	golang.org/x/tools v0.52.0
 	gopkg.in/yaml.v3 v3.0.1
@@ -67,6 +68,8 @@ require (
 	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/destel/rill v0.9.0 // indirect
 	github.com/dlclark/regexp2 v1.11.5 // indirect
+	github.com/eclipse/paho.golang v0.24.0 // indirect
+	github.com/eclipse/paho.mqtt.golang v1.5.2 // indirect
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
@@ -108,7 +111,6 @@ require (
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.35.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 	resty.dev/v3 v3.0.0-rc.4 // indirect
@@ -117,3 +119,5 @@ require (
 )
 
 go 1.27.0
+
+tool github.com/reubenmiller/go-c8y/v2/cmd/c8y-fakeserver
