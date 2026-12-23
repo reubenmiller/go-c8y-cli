@@ -137,6 +137,12 @@ Patterns match command paths word by word and match all sub commands, for exampl
 
 By default the following commands are denied, because they expose credentials, change the local configuration or open local network services: `mcp`, `sessions`, `settings`, `cli`, `alias`, `completion`, `extensions`, `microservices getBootstrapUser`, `deviceregistration getCredentials`, `remoteaccess connect run` and `remoteaccess server`.
 
+### MQTT and SmartREST
+
+A command which connects as a device can take the device offline and receive its operations. So `mqtt check`, `mqtt publish`, `mqtt subscribe`, `mqtt agent` and `smartrest send` (with all its subcommands) are write commands, also `subscribe`. They need `--mode qual` or `--mode dev`, and are approved like other write commands. `mqtt connect` and `mqtt disconnect` are denied. The flags `--on`, `--brokerUrl` and `--useOpenConnection` are rejected, so the agent can not start a program of yours.
+
+`mqtt connections`, `smartrest templates`, `smartrest encode` and `smartrest decode` are read commands. Give `mqtt subscribe` and `mqtt agent` a `--count` or `--duration`, or they run until the time limit of the server.
+
 ### Troubleshooting devices
 
 For troubleshooting, the agent can run shell commands on a device. This is disabled by default. Add `--allowDeviceShell` to the server's arguments to enable it:

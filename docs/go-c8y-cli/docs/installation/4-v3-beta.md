@@ -60,6 +60,15 @@ Use the tag of the beta:
 docker run -it -v $HOME/.cumulocity:/sessions --rm ghcr.io/reubenmiller/c8y-shell:v3.0.0-beta.1
 ```
 
+## New commands
+
+| Commands | What they do |
+|----------|--------------|
+| `c8y mqtt` | Connect as a device over Core MQTT or the MQTT Service, and answer operations with a test agent. See [Try a device with MQTT](../tutorials/mqtt-device.md) |
+| `c8y smartrest` | Send SmartREST messages by name, and encode or decode them |
+
+An extension or alias with the name `mqtt` or `smartrest` is hidden by the built-in command. Install the extension under another name to keep it.
+
 ## What is shared with version 2
 
 | Item | Shared | Note |

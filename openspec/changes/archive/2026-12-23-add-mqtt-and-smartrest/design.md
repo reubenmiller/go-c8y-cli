@@ -343,3 +343,17 @@ CLI-A pins go-c8y to the merged SDK-B head. CLI-B and CLI-C follow. CLI-C archiv
 ## Open Questions
 
 None that block. After the first release: does background mode need a time limit by default?
+
+## Facts found while building CLI-C
+
+- D12: several messages in the window of one list mean that a new operation may be among them and not in the list, so the agent asks once more after the list. A list which was worked through does not ask again by itself, so an operation which the platform can not move to EXECUTING is not repeated in a loop.
+- D12: an ignored operation is printed once, also when later lists still have it.
+- D12: without `--reason` a simulated failure has the reason `Failed by the test agent`.
+- D12: `--delay` is the time of a simulated operation only. A program of `--on` is started at once.
+- D12: the owner gives the role of the agent only when it accepts subscriptions, so a short owner does not refuse an agent which waits for it.
+- D12: an operation of a child of a child is answered on `s/us/<child>/<grandchild>`.
+- D12: with `--on` the stop of the agent, also by the end of the connection, stops the program.
+- D12: when several messages have the most rows and differ, the agent can not tell the list from a pushed operation. It asks again (at most three times in a row) instead of working on the first one, because the platform would give the result to an older operation.
+- D12: SIGHUP (closed terminal) and the end of standard output stop the agent like Ctrl-C. Before, the signal ended the process at once, so the operation stayed in EXECUTING and the program ran on without a time limit. With `nohup` the agent goes on.
+- D12: when the owner of the connection ends, a joined agent can not set its running operation to FAILED. It does not connect by itself, so the operation stays in EXECUTING. The docs say so.
+- D13: the offline tests are Go process tests in `pkg/cmd/mqtt`, as for CLI-A and CLI-B, not commander suites.

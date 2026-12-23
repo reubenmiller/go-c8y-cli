@@ -20,7 +20,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdMqtt {
 		Long: `Send and receive MQTT messages as a device, over Core MQTT or the MQTT Service.
 
 Commands for the same device share one connection: the first command which stays
-open (subscribe or connect) owns it, and later commands join it, also from other
+open (subscribe, connect or agent) owns it, and later commands join it, also from other
 terminals. A client ID can be connected once only.`,
 	}
 	cmd.AddCommand(
@@ -30,6 +30,7 @@ terminals. A client ID can be connected once only.`,
 		newCmdConnect(f),
 		newCmdConnections(f),
 		newCmdDisconnect(f),
+		newCmdAgent(f),
 	)
 	return &SubCmdMqtt{SubCommand: subcommand.NewSubCommand(cmd)}
 }

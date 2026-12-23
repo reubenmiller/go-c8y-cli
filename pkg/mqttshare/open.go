@@ -107,8 +107,15 @@ func (c Config) hello() frame {
 	return frame{
 		Type: typeHello, V: protocolVersion, PID: os.Getpid(), Command: c.Command,
 		Platform: id.Platform, Host: id.Host, Endpoint: id.Endpoint.String(), DeviceID: DeviceID(id.ClientID),
-		Login: &c.Login, UseOpen: c.UseOpen,
+		Login: &c.Login, UseOpen: c.UseOpen, Role: c.role(),
 	}
+}
+
+func (c Config) role() string {
+	if c.Agent {
+		return roleAgent
+	}
+	return ""
 }
 
 // join greets the owner of a socket. busy: there is an owner which does not
@@ -124,6 +131,8 @@ func join(cfg Config, sock string) (client Client, busy bool, err error) {
 			return nil, false, &UserError{fmt.Sprintf("The open connection belongs to another version of c8y (%s, pid %d). End it, or use the same version", reply.Version, reply.PID)}
 		case codeOtherLogin:
 			return nil, false, otherLogin(cfg, reply)
+		case codeAgentRunning:
+			return nil, false, agentRunning(cfg, reply)
 		default:
 			return nil, false, errors.New(reply.Message)
 		}
@@ -146,6 +155,10 @@ func otherLogin(cfg Config, reply frame) error {
 	}
 	return &UserError{fmt.Sprintf("%s (pid %d) has a connection with the client ID %q and logged in as %q, not as %q. The platform would see the same device. Use --useOpenConnection to send with its login, or end it first",
 		reply.Command, reply.PID, cfg.Identity.ClientID, name, cfg.Login.Name)}
+}
+
+func agentRunning(cfg Config, reply frame) error {
+	return &UserError{fmt.Sprintf("an agent answers the operations of %q already, over the connection of %s (pid %d). End it first", cfg.Identity.ClientID, reply.Command, reply.PID)}
 }
 
 func used(cfg Config, hello frame) {
@@ -176,6 +189,9 @@ func joinByHost(cfg Config, dir, ownSock string) (Client, error) {
 			// only a connection of the same host answers with another error
 			if reply.Code == codeOtherLogin && (hostOnly || strings.HasPrefix(reply.Platform, "host:")) {
 				return nil, otherLogin(cfg, reply)
+			}
+			if reply.Code == codeAgentRunning {
+				return nil, agentRunning(cfg, reply)
 			}
 			continue
 		}

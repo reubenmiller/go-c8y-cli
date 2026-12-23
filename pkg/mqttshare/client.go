@@ -76,6 +76,9 @@ type Config struct {
 	Hold bool
 	// NeedSubscribe is set by short commands which subscribe
 	NeedSubscribe bool
+	// Agent is set by a command which answers the operations of the device. A
+	// connection has at most one.
+	Agent bool
 	// UseOpen joins a connection of another login
 	UseOpen bool
 	// JoinOnly never opens a connection
