@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -131,27 +132,18 @@ func publishTopic(topic string, endpoint string) error {
 	if trimmed := strings.TrimSpace(topic); trimmed != topic {
 		return cmderrors.NewUserError(fmt.Sprintf("the topic %q has white space at its start or end. Did you mean %s?", topic, trimmed))
 	}
-	first, rest, _ := strings.Cut(topic, "/")
-	name, child, hasChild := strings.Cut(rest, "/")
-	var meant string
-	switch {
-	case first != "s" && first != "t" && first != "q" && first != "c":
-		// free topics of the MQTT Service have any name
-		if endpoint == "service" || (topic != "error" && topic != "devicecontrol/notifications") {
-			return nil
-		}
-		meant = "s/us"
-	case name == "ds" || name == "e" || name == "dl" || name == "dcr":
-		meant = first + "/us"
-	case name == "dt" || name == "dat":
-		meant = first + "/u" + name[1:]
-	case name == "dc":
-		meant = first + "/uc"
-		if hasChild {
-			meant += "/" + child
-		}
-	default:
+	// free topics of the MQTT Service have any other name
+	free := endpoint == "service" && (topic == "error" || topic == "devicecontrol/notifications")
+	if free || !slices.ContainsFunc(coreDownstream, func(known string) bool {
+		parent, more := strings.CutSuffix(known, "/")
+		return topic == parent || (more && strings.HasPrefix(topic, known))
+	}) {
 		return nil
+	}
+	meant := "s/us"
+	if first, rest, ok := strings.Cut(topic, "/d"); ok {
+		// a device sends on s/us, s/ut, s/uc/<xid> and so on
+		meant = first + "/u" + rest
 	}
 	return cmderrors.NewUserError(fmt.Sprintf("only the platform sends on %s. Did you mean %s?", topic, meant))
 }

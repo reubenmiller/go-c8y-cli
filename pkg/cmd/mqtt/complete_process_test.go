@@ -164,12 +164,17 @@ func TestPublishRefusesTopics(t *testing.T) {
 	s := newSession(t, computer(t), "t12345")
 	s.createDevice("dev01")
 	for topic, meant := range map[string]string{
-		"s/ds": "s/us", "s/e": "s/us", "s/dt": "s/ut", "s/dc/x": "s/uc/x", "t/ds": "t/us", "s/us ": "s/us", " s/us": "s/us",
+		"s/ds": "s/us", "s/e": "s/us", "s/dt": "s/ut", "s/dc/x": "s/uc/x", "s/dcr": "s/ucr", "t/ds": "t/us", "s/us ": "s/us", " s/us": "s/us",
 	} {
 		res := s.run("mqtt", "publish", "--clientId", "dev01", "--topic", topic, "--payload", "211,1")
 		assert.Equal(t, 101, res.code, "%q: %s", topic, res.errOut)
 		assert.Contains(t, res.errOut, "Did you mean "+meant+"?", topic)
 		assert.Empty(t, res.out, topic)
+	}
+	// a free topic of the MQTT Service can look similar
+	for _, topic := range []string{"t/e/room1", "c/dt/x", "s/us", "error"} {
+		res := s.run("mqtt", "publish", "--clientId", "dev01", "--endpoint", "service", "--topic", topic, "--payload", "211,1", "--dry")
+		assert.Equal(t, 0, res.code, "%q: %s", topic, res.errOut)
 	}
 	help := s.ok("mqtt", "publish", "--help").out
 	assert.Contains(t, help, "does not show errors of the platform")
@@ -247,6 +252,7 @@ func TestSmartRESTRefusedRows(t *testing.T) {
 		assert.Contains(t, res.errOut, want)
 	}
 	assert.NotContains(t, res.errOut, "row 1:")
+	assert.Contains(t, res.errOut, `row 4: unknown template "# x"`)
 	assert.Empty(t, res.out)
 	res = send("510,dev01", "--noCheck")
 	assert.Equal(t, 0, res.code, res.errOut)

@@ -107,11 +107,11 @@ func checkRows(cmd *cobra.Command, texts []string, check bool, warn func(string)
 				if isName(record.ID) {
 					t, known := smartrest.LookupTemplate(record.ID)
 					switch {
-					case known && len(record.Fields) > 0:
+					case known:
 						problems = append(problems, fmt.Sprintf("row %d: a row needs the number %s, not the name %q", number, t.ID, record.ID))
 						continue
 					case len(record.Fields) == 0:
-						problems = append(problems, fmt.Sprintf("row %d: %s", number, unknownTemplate(cmd, record.ID)))
+						problems = append(problems, fmt.Sprintf("row %d: %s", number, unknownTemplateText(cmd, record.ID)))
 						continue
 					}
 				}

@@ -69,6 +69,10 @@ func isName(word string) bool {
 
 // unknownTemplate is the error of a name which the catalog does not have
 func unknownTemplate(cmd *cobra.Command, name string) error {
+	return cmderrors.NewUserError(unknownTemplateText(cmd, name))
+}
+
+func unknownTemplateText(cmd *cobra.Command, name string) string {
 	message := fmt.Sprintf("unknown template %q", name)
 	cmd.SuggestionsMinimumDistance = 2
 	if found := cmd.SuggestionsFor(name); len(found) > 0 {
@@ -76,7 +80,7 @@ func unknownTemplate(cmd *cobra.Command, name string) error {
 	} else {
 		message += "."
 	}
-	return cmderrors.NewUserError(message + ` See "c8y smartrest templates list"`)
+	return message + ` See "c8y smartrest templates list"`
 }
 
 // suggestNames reports an unknown template name instead of the unknown flag

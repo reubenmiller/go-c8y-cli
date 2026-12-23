@@ -30,8 +30,8 @@ give --count or --duration.
 
 With --count the exit code is 106 when --duration or "c8y mqtt disconnect" ends
 the agent before this many operations were handled. Ctrl-C and SIGTERM exit with
-0 and print how many were handled on standard error. The command asks for confirmation when the session
-asks: without a terminal give --force.
+0 and print how many were handled on standard error. The command asks for
+confirmation when the session asks: without a terminal give --force.
 
 ```
 c8y mqtt agent [flags]
