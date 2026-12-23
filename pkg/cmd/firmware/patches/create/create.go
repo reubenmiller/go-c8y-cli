@@ -11,11 +11,13 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwarepatches"
 	"github.com/spf13/cobra"
+	"github.com/tidwall/gjson"
 )
 
 // CreateCmd command
@@ -134,9 +136,17 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			version = c8ydata.ExtractVersion(file)
 		}
 
+		dependency := in.String("dependencyVersion")
+		if dependency == "" {
+			dependency = gjson.GetBytes(body, "c8y_Patch.dependency").String()
+		}
+		if dependency == "" {
+			return nil, cmderrors.NewUserError("Body is missing required properties: c8y_Patch.dependency")
+		}
+
 		opt := firmwarepatches.CreateOptions{
 			Version:           version,
-			DependencyVersion: in.String("dependencyVersion"),
+			DependencyVersion: dependency,
 			URL:               urlValue,
 		}
 		if file != "" {

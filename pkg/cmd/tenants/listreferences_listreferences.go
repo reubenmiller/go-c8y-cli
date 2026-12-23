@@ -1,8 +1,8 @@
 // v2-based tenant application-reference list: the tenant flag drives iteration
 // (pipe or --tenant); each tenant's referenced applications are listed via
-// Tenants.ListAllApplicationReferences. When no tenant is given the current
-// tenant is used. Hidden + deprecated in favour of `c8y tenants applications
-// list`; kept for back-compat.
+// Tenants.ListAllApplicationReferences. The tenant is required, as in v2.60.0.
+// Hidden + deprecated in favour of `c8y tenants applications list`; kept for
+// back-compat.
 
 package tenants
 
@@ -79,7 +79,7 @@ func (n *ListReferencesCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("tenant"); err != nil {
+	if err := r.InputFlag("tenant", c8ystream.FlagFirst); err != nil {
 		return err
 	}
 
@@ -95,9 +95,6 @@ func (n *ListReferencesCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		tenant := in.String("tenant")
-		if tenant == "" {
-			tenant = n.factory.GetTenant()
-		}
 		opt := tenants.ListApplicationReferencesOptions{}
 		opt.PaginationOptions = paging
 		all := func(ctx context.Context, o tenants.ListApplicationReferencesOptions) *pagination.Iterator[jsonmodels.ApplicationReference] {

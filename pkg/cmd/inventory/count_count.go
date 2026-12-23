@@ -91,7 +91,7 @@ func (n *CountCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("type"); err != nil {
+	if err := r.InputFlag("type", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

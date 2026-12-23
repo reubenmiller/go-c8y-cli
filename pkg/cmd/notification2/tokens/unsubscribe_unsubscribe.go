@@ -70,7 +70,7 @@ func (n *UnsubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("token"); err != nil {
+	if err := r.InputFlag("token", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

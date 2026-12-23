@@ -70,7 +70,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("key"); err != nil {
+	if err := r.Input(); err != nil {
 		return err
 	}
 

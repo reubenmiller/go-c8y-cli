@@ -74,7 +74,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("tenant"); err != nil {
+	if err := r.InputFlag("tenant", c8ystream.FlagFirst); err != nil {
 		return err
 	}
 

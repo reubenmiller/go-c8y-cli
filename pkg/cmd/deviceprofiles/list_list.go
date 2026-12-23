@@ -79,7 +79,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("name"); err != nil {
+	if err := r.InputFlag("name", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

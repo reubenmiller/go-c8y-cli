@@ -119,7 +119,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	// query/c8y_DeviceQueryString from a JSON object, or using a plain line as
 	// is), or a single --query value drives one run. Other flags resolve from
 	// the same piped object via -.path references.
-	if err := r.InputFlag("query"); err != nil {
+	if err := r.InputFlag("query", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

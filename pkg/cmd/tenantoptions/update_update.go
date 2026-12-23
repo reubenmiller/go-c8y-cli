@@ -71,7 +71,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("key"); err != nil {
+	if err := r.InputFlag("key", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

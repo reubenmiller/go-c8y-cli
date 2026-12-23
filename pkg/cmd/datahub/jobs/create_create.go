@@ -71,7 +71,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	// the Data Hub api does not take the page size of the Cumulocity collections
 	r.NoDefaultPageSize()
 
-	if err := r.InputFlag("sql"); err != nil {
+	if err := r.Input(); err != nil {
 		return err
 	}
 

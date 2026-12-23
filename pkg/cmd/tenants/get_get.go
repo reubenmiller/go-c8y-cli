@@ -1,6 +1,5 @@
-// v2-based tenants get: the id flag drives iteration (pipe or --id), each tenant
-// fetched via Tenants.Get. When no id is given the current tenant is used,
-// matching the spec command's default.
+// v2-based tenants get: the id flag drives iteration (pipe or --id), each
+// tenant fetched via Tenants.Get. The id is required, as in v2.60.0.
 
 package tenants
 
@@ -65,7 +64,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("id"); err != nil {
+	if err := r.InputFlag("id", c8ystream.FlagFirst); err != nil {
 		return err
 	}
 
@@ -76,9 +75,6 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		id := in.String("id")
-		if id == "" {
-			id = n.factory.GetTenant()
-		}
 		return func(ctx context.Context) any {
 			return client.Tenants.Get(ctx, id, tenants.GetOptions{})
 		}, nil

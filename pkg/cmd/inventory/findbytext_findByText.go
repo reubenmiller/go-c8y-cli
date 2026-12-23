@@ -80,7 +80,7 @@ func (n *FindByTextCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("text"); err != nil {
+	if err := r.InputFlag("text", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

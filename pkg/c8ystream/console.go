@@ -73,6 +73,8 @@ func (r *consoleRenderer) Write(doc jsondoc.JSONDoc) error {
 			raw = shaped
 			r.console.SetHeaderFromInput("", groups)
 		}
+	} else if r.isTable && len(r.selected) == 0 {
+		r.setAllColumns(raw)
 	} else if r.isTable {
 		// Provide the resolved columns for this row so the console can merge
 		// them into the table header across the sampled rows.
@@ -90,6 +92,38 @@ func (r *consoleRenderer) Write(doc jsondoc.JSONDoc) error {
 	}
 	_, err := r.console.Write(raw)
 	return err
+}
+
+// allProperties selects every property of a document.
+var allProperties = shape.NewSelector("**")
+
+// setAllColumns gives the console the columns of a table without a view or
+// --select: every property, in the natural order of the names (the elements of
+// an array one by one), as v2.60.0.
+func (r *consoleRenderer) setAllColumns(raw []byte) {
+	res := gjson.ParseBytes(raw)
+	if res.IsArray() {
+		res.ForEach(func(_, item gjson.Result) bool {
+			r.setAllColumns([]byte(item.Raw))
+			return true
+		})
+		return
+	}
+	if !res.IsObject() {
+		return
+	}
+	selection, err := allProperties.Apply(raw)
+	if err != nil {
+		return
+	}
+	groups := jsonfilter.CollapseScalarArrays(selection.Groups(), string(raw))
+	for _, group := range groups {
+		for i, key := range group.Keys {
+			// the marker of a numeric property name is not part of the name
+			group.Keys[i] = strings.ReplaceAll(key, "::k::", "")
+		}
+	}
+	r.console.SetHeaderFromInput("", groups)
 }
 
 // shapeToColumns applies the columns of a table (--select or a view) to a

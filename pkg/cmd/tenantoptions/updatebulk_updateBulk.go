@@ -72,7 +72,7 @@ func (n *UpdateBulkCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("category"); err != nil {
+	if err := r.InputFlag("category", c8ystream.PipeFirst); err != nil {
 		return err
 	}
 

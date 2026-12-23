@@ -137,6 +137,8 @@ type templatePage struct {
 	fields map[string]string
 	// dry is a request of a dry run, which received no response
 	dry bool
+	// notJSON is a body which is not JSON; add checks it once per response
+	notJSON bool
 }
 
 // templateCaptureKey is the context key of the templateCapture of a job: the
@@ -155,6 +157,7 @@ type templateCapture struct {
 func (c *templateCapture) add(page templatePage, request, response map[string]any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	page.notJSON = !gjson.ValidBytes(page.body)
 	c.pages = append(c.pages, page)
 	c.request, c.response = request, response
 }
@@ -164,6 +167,23 @@ func (c *templateCapture) get() ([]templatePage, map[string]any, map[string]any)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return jobPages(c.pages), c.request, c.response
+}
+
+// hasPages reports whether jobPages has a page. It is asked for every document
+// of a job, so it must not read the bodies again.
+func (c *templateCapture) hasPages() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.pages) == 0 {
+		return false
+	}
+	last := c.pages[len(c.pages)-1]
+	for i := len(c.pages) - 1; i >= 0; i-- {
+		if p := c.pages[i]; p.method == last.method && p.path == last.path && !p.notJSON {
+			return true
+		}
+	}
+	return false
 }
 
 // last returns the last response of the job, also one which is not JSON (e.g.
@@ -187,7 +207,7 @@ func jobPages(all []templatePage) []templatePage {
 	last := all[len(all)-1]
 	var pages []templatePage
 	for _, p := range all {
-		if p.method == last.method && p.path == last.path && gjson.ValidBytes(p.body) {
+		if p.method == last.method && p.path == last.path && !p.notJSON {
 			pages = append(pages, p)
 		}
 	}

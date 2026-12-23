@@ -1,6 +1,6 @@
 // v2-based tenants enable: activates a tenant by PUTting status=ACTIVE via
-// Tenants.Update. The id flag drives iteration (pipe or --id); when no id is
-// given the current tenant is used, matching the spec command's default.
+// Tenants.Update. The id flag drives iteration (pipe or --id). The id is
+// required, as in v2.60.0.
 
 package tenants
 
@@ -78,7 +78,7 @@ func (n *EnableCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("id"); err != nil {
+	if err := r.InputFlag("id", c8ystream.FlagFirst); err != nil {
 		return err
 	}
 
@@ -99,9 +99,6 @@ func (n *EnableCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		id := in.String("id")
-		if id == "" {
-			id = n.factory.GetTenant()
-		}
 		body, err := in.Body()
 		if err != nil {
 			return nil, err
