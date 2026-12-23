@@ -92,6 +92,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		flags.WithStringValue("failureReason", "failureReason"),
 		cmdutil.WithTemplateValue(n.factory),
 		flags.WithTemplateVariablesValue(),
+		flags.WithRequiredProperties("status"),
 	)
 	if err != nil {
 		return err

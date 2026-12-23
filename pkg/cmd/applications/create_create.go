@@ -101,6 +101,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		flags.WithStringValue("externalUrl", "externalUrl"),
 		cmdutil.WithTemplateValue(n.factory),
 		flags.WithTemplateVariablesValue(),
+		flags.WithRequiredProperties("name", "key", "type"),
 	)
 	if err != nil {
 		return err

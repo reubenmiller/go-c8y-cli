@@ -94,7 +94,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		flags.WithTemplateVariablesValue(),
 		flags.WithDefaultTemplateString(`
 {time: _.Now('0s')}`),
-		flags.WithRequiredProperties("activity", "source.id", "type", "time"),
+		flags.WithRequiredProperties("activity", "source.id", "text", "type"),
 	)
 	if err != nil {
 		return err
