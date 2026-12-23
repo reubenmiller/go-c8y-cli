@@ -1,6 +1,6 @@
 # Proposal: MQTT and SmartREST in the SDK and the CLI
 
-Status: draft for a decision (2026-12-23). Nothing here is implemented.
+Status: accepted on 2026-12-23 with the recommended answers (see "Decisions"). Steps 0 to 3 are in scope. Steps 4 and 5 are decided afterwards.
 
 ## Goal
 
@@ -309,14 +309,16 @@ Everything is additive, so it does not hold up the v3 release and can follow in 
 - What does each endpoint do when a client ID connects a second time (close code, delay)? Can the same client ID be connected to Core MQTT and the MQTT Service at the same time?
 - Does Core MQTT over WebSocket work with username and password? One documentation page lists it, another says it is not supported for devices with certificates.
 
-## Decisions needed
+## Decisions
 
-- **Q1. Order.** (a) Recommended: steps 0 to 3, then decide on 4 and 5. (b) Steps 0 and 1 only. (c) All five.
-- **Q2. Command names.** (a) Recommended: two groups, `c8y mqtt` for the connection and `c8y smartrest` for the messages. (b) Everything under `c8y mqtt`.
-- **Q3. SmartREST style.** (a) Recommended: names with flags (S2) on top of raw rows (S1). (b) Raw rows only.
-- **Q4. Agent.** (a) Recommended: simulate by default, scripts only with `--on`. (b) Simulate only, no scripts.
-- **Q5. Messaging Service.** (a) Recommended: a separate extension, later. (b) Inside the CLI. (c) Not planned.
-- **Q6. Shared connection.** (a) Recommended: the first open command owns the connection, later ones join it, plus `connect` for background and interactive use. (b) Only an explicit `c8y mqtt connect` can be joined. (c) No sharing: one interactive command does both directions.
+Answered on 2026-12-23: (a) for every question.
+
+- **Q1. Order.** (a) Chosen: steps 0 to 3, then decide on 4 and 5. (b) Steps 0 and 1 only. (c) All five.
+- **Q2. Command names.** (a) Chosen: two groups, `c8y mqtt` for the connection and `c8y smartrest` for the messages. (b) Everything under `c8y mqtt`.
+- **Q3. SmartREST style.** (a) Chosen: names with flags (S2) on top of raw rows (S1). (b) Raw rows only.
+- **Q4. Agent.** (a) Chosen: simulate by default, scripts only with `--on`. (b) Simulate only, no scripts.
+- **Q5. Messaging Service.** (a) Chosen: a separate extension, later. (b) Inside the CLI. (c) Not planned.
+- **Q6. Shared connection.** (a) Chosen: the first open command owns the connection, later ones join it, plus `connect` for background and interactive use. (b) Only an explicit `c8y mqtt connect` can be joined. (c) No sharing: one interactive command does both directions.
 
 ## Sources
 
