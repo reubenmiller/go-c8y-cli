@@ -1,7 +1,7 @@
 // v2-based group role-reference list: the group flag drives iteration (pipe or
 // --group), and each group's assigned role references are listed (paginated) via
-// UserRoles.Groups.ListAll. A group name reference is resolved to its id via the
-// groupByName endpoint (under ResolveContext so it works under --dry). Output is
+// UserRoles.Groups.ListAll. A group name reference is resolved to its id with
+// c8ystream.UserGroupID (under ResolveContext so it works under --dry). Output is
 // the role reference collection (collectionProperty "references"), matching v1.
 
 package userroles

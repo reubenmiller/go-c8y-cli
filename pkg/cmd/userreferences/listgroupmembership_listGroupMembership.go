@@ -1,7 +1,7 @@
 // v2-based group membership list: the id flag drives iteration (pipe groups or
 // --id), and each group's member users are listed (paginated) via
-// UserGroups.Users.ListAll. A group name reference is resolved to its id via the
-// groupByName endpoint (under ResolveContext so it works under --dry). Output is
+// UserGroups.Users.ListAll. A group name reference is resolved to its id with
+// c8ystream.UserGroupID (under ResolveContext so it works under --dry). Output is
 // the member users (the reference collection is unwrapped to references.#.user),
 // matching v1.
 
