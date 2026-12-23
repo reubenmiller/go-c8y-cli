@@ -28,6 +28,9 @@ const (
 
 var (
 	helloTimeout = 5 * time.Second
+	// probeTimeout is for sockets which may belong to another connection, so a
+	// suspended command does not delay the ones for other devices much
+	probeTimeout = time.Second
 	writeTimeout = 10 * time.Second
 	touchEvery   = 30 * time.Second
 	// drainTimeout is how long the end waits for requests which were read
@@ -50,6 +53,8 @@ type owner struct {
 	doneOnce  sync.Once
 	closeOnce sync.Once
 	readers   sync.WaitGroup
+	// pumps give the messages of a subscription to a joined command
+	pumps sync.WaitGroup
 
 	mu       sync.Mutex
 	doneErr  error
@@ -244,20 +249,14 @@ func (o *owner) Close() error {
 		o.mu.Unlock()
 		o.cancel()
 
-		drained := make(chan struct{})
-		go func() {
-			o.readers.Wait()
-			close(drained)
-		}()
-		select {
-		case <-drained:
-		case <-time.After(drainTimeout):
-		}
+		waitAtMost(&o.readers, drainTimeout)
 
 		if o.conn != nil {
 			err = o.conn.Close()
 			touchUsed(o.lockPath)
 		}
+		// messages which arrived before the end still reach the other commands
+		waitAtMost(&o.pumps, drainTimeout)
 		o.mu.Lock()
 		clients := make([]*serverClient, 0, len(o.clients))
 		for c := range o.clients {
@@ -284,6 +283,19 @@ func (o *owner) Close() error {
 		o.end(nil)
 	})
 	return err
+}
+
+// waitAtMost waits for a group, but not longer than the timeout
+func waitAtMost(group *sync.WaitGroup, timeout time.Duration) {
+	done := make(chan struct{})
+	go func() {
+		group.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(timeout):
+	}
 }
 
 // serverClient is a command which has joined
@@ -539,6 +551,14 @@ func (o *owner) subscribe(c *serverClient, f frame) {
 		return
 	}
 	o.mu.Lock()
+	if o.closing {
+		o.mu.Unlock()
+		cancel()
+		s.Close()
+		c.fail(f.ID, codeClosed, "the owner of the connection ends")
+		return
+	}
+	o.pumps.Add(1)
 	for _, t := range f.Topics {
 		o.topics[t]++
 	}
@@ -549,6 +569,7 @@ func (o *owner) subscribe(c *serverClient, f frame) {
 	c.send(frame{Type: typeOK, ID: f.ID, Already: already})
 
 	go func() {
+		defer o.pumps.Done()
 		defer func() {
 			cancel()
 			s.Close()

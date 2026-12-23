@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -40,6 +41,8 @@ import (
 const recentConnection = 3 * time.Minute
 
 const tokenOnlyText = "MQTT does not accept tokens (also after SSO). Use a certificate (c8y devices enroll), or a device user (c8y deviceregistration register-basic, then --sessionUsername and --sessionPassword)"
+
+const noPasswordText = "the session has no password which can be used. An encrypted session needs its passphrase (set-session). Else use a certificate (c8y devices enroll), or --sessionUsername and --sessionPassword"
 
 // connFlags are the flags of the commands which connect
 type connFlags struct {
@@ -100,6 +103,8 @@ type target struct {
 	flags    connFlags
 	endpoint mqtt.Endpoint
 	broker   string
+	// insecure accepts every certificate of the server
+	insecure bool
 
 	client   *apiv2.Client
 	identity mqttshare.Identity
@@ -127,7 +132,7 @@ func newTarget(cmd *cobra.Command, f *cmdutil.Factory, flags connFlags, endpoint
 	if err != nil {
 		return nil, err
 	}
-	t := &target{cmd: cmd, factory: f, cfg: cfg, flags: flags}
+	t := &target{cmd: cmd, factory: f, cfg: cfg, flags: flags, insecure: cfg.SkipSSLVerify()}
 	if t.endpoint, err = parseEndpoint(endpoint); err != nil {
 		return nil, err
 	}
@@ -136,8 +141,27 @@ func newTarget(cmd *cobra.Command, f *cmdutil.Factory, flags connFlags, endpoint
 		setting = config.SettingsMQTTServiceURL
 	}
 	t.broker = cmp.Or(flags.brokerURL, cfg.GetString(setting))
+	if err := checkBroker(t.broker); err != nil {
+		return nil, err
+	}
 	t.identity = mqttshare.Identity{Endpoint: t.endpoint, ClientID: flags.clientID}
 	return t, nil
+}
+
+// checkBroker checks a broker address. The error does not show it, as it may
+// have a password.
+func checkBroker(address string) error {
+	if address == "" {
+		return nil
+	}
+	u, err := url.Parse(address)
+	if err != nil || u.Hostname() == "" || !slices.Contains([]string{"mqtts", "mqtt", "wss", "ws"}, u.Scheme) {
+		return cmderrors.NewUserError("invalid broker address. Use mqtts://host:port, mqtt://host:port or wss://host/mqtt")
+	}
+	if u.User != nil {
+		return cmderrors.NewUserError("the broker address must not have a user or a password")
+	}
+	return nil
 }
 
 func requireClientID(clientID string) error {
@@ -150,10 +174,6 @@ func requireClientID(clientID string) error {
 // address is the broker address which is shown to the user
 func (t *target) address() string {
 	if t.broker != "" {
-		if u, err := url.Parse(t.broker); err == nil {
-			u.User = nil
-			return u.String()
-		}
 		return t.broker
 	}
 	host := cmp.Or(t.flags.host, t.cfg.GetHost())
@@ -183,7 +203,7 @@ func (t *target) connectClient(client func() (*apiv2.Client, error)) error {
 		if err != nil || u.Host == "" {
 			return cmderrors.NewUserError(fmt.Sprintf("invalid host. %s", t.flags.host))
 		}
-		c, err := newPlainClient(u.String(), "", t.cfg.SkipSSLVerify())
+		c, err := newPlainClient(u.String(), "", t.insecure)
 		if err != nil {
 			return err
 		}
@@ -286,8 +306,10 @@ func (t *target) resolve(ctx context.Context, client func() (*apiv2.Client, erro
 			}
 		case auth.Username != "" && auth.Password != "":
 			t.username, t.password = auth.Username, auth.Password
-		default:
+		case auth.Token != "":
 			return cmderrors.NewUserError(tokenOnlyText)
+		default:
+			return cmderrors.NewUserError(noPasswordText)
 		}
 	}
 	return t.resolveIdentity(ctx, auth.Tenant)
@@ -337,7 +359,13 @@ func (t *target) auth() mqtt.Auth {
 
 // connect opens the MQTT connection
 func (t *target) connect(ctx context.Context, onState func(stream.State, error)) (*mqtt.Conn, error) {
-	return mqtt.Connect(ctx, t.client, mqtt.Options{
+	// The client of the session wraps its transport, so the SDK can not read the
+	// TLS settings from it. The login is given below.
+	client, err := newPlainClient(t.client.BaseURL().String(), t.identity.Tenant, t.insecure)
+	if err != nil {
+		return nil, err
+	}
+	return mqtt.Connect(ctx, client, mqtt.Options{
 		Endpoint:      t.endpoint,
 		ClientID:      t.flags.clientID,
 		Auth:          t.auth(),

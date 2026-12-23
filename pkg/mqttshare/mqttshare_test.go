@@ -115,14 +115,14 @@ func TestBadInputClosesOnlyThatClient(t *testing.T) {
 		})
 	}
 
-	j, err := dial(Config{}, o.sockPath, good)
+	j, err := dial(Config{}, o.sockPath, good, helloTimeout)
 	require.NoError(t, err)
 	assert.Equal(t, "test", j.Info().Command)
 	assert.True(t, j.Info().Shared)
 
 	other := good
 	other.Login = &Login{Kind: "user", Name: "t1/b"}
-	_, err = dial(Config{}, o.sockPath, other)
+	_, err = dial(Config{}, o.sockPath, other, helloTimeout)
 	reply, ok := isRefused(err)
 	require.True(t, ok, err)
 	assert.Equal(t, codeOtherLogin, reply.Code)
@@ -141,7 +141,7 @@ func TestBadInputClosesOnlyThatClient(t *testing.T) {
 
 func TestShortOwnerRefusesSubscriptions(t *testing.T) {
 	o := testOwner(t, false)
-	j, err := dial(Config{}, o.sockPath, o.cfg.hello())
+	j, err := dial(Config{}, o.sockPath, o.cfg.hello(), helloTimeout)
 	require.NoError(t, err)
 	defer j.Close()
 	s := j.Subscribe(t.Context(), "s/ds")
@@ -168,6 +168,49 @@ func TestSlowReaderIsClosed(t *testing.T) {
 	assert.Equal(t, typeEnd, last.Type)
 	assert.Equal(t, codeSlowReader, last.Code)
 	assert.ErrorIs(t, &RemoteError{Code: last.Code}, mqtt.ErrSlowConsumer)
+}
+
+// a suspended owner accepts requests, but does not answer
+func TestOwnerWhichDoesNotAnswer(t *testing.T) {
+	old := requestTimeout
+	requestTimeout = 300 * time.Millisecond
+	t.Cleanup(func() { requestTimeout = old })
+	o := testOwner(t, true)
+	sock := filepath.Join(filepath.Dir(o.sockPath), "b.sock")
+	l, err := net.Listen("unix", sock)
+	require.NoError(t, err)
+	defer l.Close()
+	go func() {
+		conn, err := l.Accept()
+		if err == nil {
+			_, _ = conn.Write(frame{Type: typeHello, PID: 7, Command: "test"}.encode())
+		}
+	}()
+	j, err := dial(Config{}, sock, o.cfg.hello(), helloTimeout)
+	require.NoError(t, err)
+	defer j.Close()
+	assert.ErrorContains(t, j.Publish(t.Context(), mqtt.Message{Topic: "s/us"}), "did not answer")
+	// and one which reads nothing at all is not waited for either
+	big := mqtt.Message{Topic: "s/us", Payload: make([]byte, 1<<20)}
+	writeTimeoutOld := writeTimeout
+	writeTimeout = 300 * time.Millisecond
+	t.Cleanup(func() { writeTimeout = writeTimeoutOld })
+	assert.Error(t, j.Publish(t.Context(), big))
+
+	_, err = dial(Config{}, sock, o.cfg.hello(), 100*time.Millisecond)
+	assert.ErrorIs(t, err, ErrNoOwner)
+}
+
+func TestPriorCountsBothEndpoints(t *testing.T) {
+	dir := shortDir(t)
+	id := Identity{Platform: "tenant:t1@a", ClientID: "dev01"}
+	assert.False(t, priorOf(dir, id).Existed)
+	lock, _, _ := files(dir, id.Key())
+	touchUsed(lock)
+	id.Endpoint = mqtt.Service
+	assert.True(t, priorOf(dir, id).Existed)
+	id.ClientID = "dev02"
+	assert.False(t, priorOf(dir, id).Existed)
 }
 
 func FuzzReadFrame(f *testing.F) {

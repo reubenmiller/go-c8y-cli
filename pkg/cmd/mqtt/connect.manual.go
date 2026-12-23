@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -31,6 +30,9 @@ const (
 	backgroundTimeout   = 40 * time.Second
 	// replyWait is how long the interactive mode waits for replies at the end
 	replyWait = 2 * time.Second
+	// maxRow is the longest line of the interactive mode, more than the largest
+	// message of the endpoints
+	maxRow = 1 << 20
 )
 
 type cmdConnect struct {
@@ -193,6 +195,7 @@ func (n *cmdConnect) RunE(cmd *cobra.Command, args []string) error {
 // readRows publishes each line. A problem of a row is only a warning.
 func (n *cmdConnect) readRows(ctx context.Context, client mqttshare.Client, input io.Reader, t *target) {
 	scanner := bufio.NewScanner(input)
+	scanner.Buffer(nil, maxRow)
 	for scanner.Scan() && ctx.Err() == nil {
 		line := strings.TrimRight(scanner.Text(), "\r")
 		if strings.TrimSpace(line) == "" {
@@ -208,6 +211,9 @@ func (n *cmdConnect) readRows(ctx context.Context, client mqttshare.Client, inpu
 		if err := client.Publish(ctx, mqtt.Message{Topic: smartrest.TopicUpstream, Payload: []byte(line)}); err != nil {
 			t.notice("Error: " + err.Error())
 		}
+	}
+	if err := scanner.Err(); err != nil && ctx.Err() == nil {
+		t.notice("Error: could not read the input. " + err.Error())
 	}
 }
 
@@ -287,12 +293,8 @@ func (n *cmdConnect) startBackground(ctx context.Context, r *c8ystream.Runner, t
 	if err != nil {
 		return nil, err
 	}
-	broker := t.broker
-	if broker != "" && !strings.Contains(broker, "://") {
-		broker = filepath.Clean(broker)
-	}
 	settings, err := json.Marshal(backgroundSettings{
-		BaseURL: t.client.BaseURL().String(), Broker: broker, Insecure: t.cfg.SkipSSLVerify(),
+		BaseURL: t.client.BaseURL().String(), Broker: t.broker, Insecure: t.insecure,
 		Identity: t.identity, Login: t.login, Username: t.username, Password: t.password,
 		CertPEM: t.certPEM, KeyPEM: t.keyPEM, Topics: n.topics, Duration: duration,
 	})
@@ -319,6 +321,11 @@ func (n *cmdConnect) startBackground(ctx context.Context, r *c8ystream.Runner, t
 		return nil, fmt.Errorf("unexpected answer of the background process, see %s", logFile)
 	}
 	if !answer.Ready {
+		// another command may have connected the device meanwhile
+		if existing, err := mqttshare.Open(ctx, cfg); err == nil {
+			defer existing.Close()
+			return []jsondoc.JSONDoc{connectionDocument(existing.Info())}, nil
+		}
 		return nil, cmderrors.NewUserErrorWithExitCode(answer.ExitCode, answer.Error)
 	}
 	infos, err := mqttshare.List(ctx)
@@ -390,7 +397,7 @@ func (n *cmdConnect) openChild(ctx context.Context, cmd *cobra.Command, s backgr
 	if err != nil {
 		return nil, err
 	}
-	t := &target{cmd: cmd, factory: n.factory, cfg: cfg, endpoint: s.Identity.Endpoint, broker: s.Broker, client: api,
+	t := &target{cmd: cmd, factory: n.factory, cfg: cfg, endpoint: s.Identity.Endpoint, broker: s.Broker, insecure: s.Insecure, client: api,
 		identity: s.Identity, login: s.Login, username: s.Username, password: s.Password,
 		flags: connFlags{clientID: s.Identity.ClientID}}
 	if s.CertPEM != "" {

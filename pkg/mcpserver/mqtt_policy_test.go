@@ -26,7 +26,7 @@ func TestMQTTPolicy(t *testing.T) {
 	p.ReadCommands = append(p.ReadCommands, "mqtt *")
 	assert.False(t, p.IsReadCommand("mqtt publish"))
 
-	for _, args := range [][]string{{"--on", "c8y_Restart=x"}, {"--brokerUrl=mqtt://other"}, {"--background-child"}} {
+	for _, args := range [][]string{{"--on", "c8y_Restart=x"}, {"--brokerUrl=mqtt://other"}, {"--background-child"}, {"--useOpenConnection"}} {
 		assert.Error(t, CheckFlags(args), args)
 	}
 	assert.NoError(t, CheckFlags([]string{"--onlyDevices"}))

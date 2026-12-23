@@ -79,11 +79,18 @@ need a certificate, and no client receives its own messages there.`,
 
 	flags.WithOptions(cmd,
 		f.WithTemplateFlag(cmd),
-		flags.WithExtendedPipelineSupport("payload", "payload", false),
+		// no property: a template gets only what it says, and uses input.value
+		flags.WithExtendedPipelineSupport("payload", "", false),
 		flags.WithSemanticMethod("POST"),
 	)
 	cmdutil.DisableAuthCheck(cmd)
 	return cmd
+}
+
+// reply is an item of the subscription of --replyTopic
+type reply struct {
+	msg mqtt.Message
+	err error
 }
 
 // publisher sends the messages of one command over one connection
@@ -93,7 +100,8 @@ type publisher struct {
 	client mqttshare.Client
 	// openErr is returned for all messages after the connection failed
 	openErr error
-	replies *stream.Stream[mqtt.Message]
+	stream  *stream.Stream[mqtt.Message]
+	replies chan reply
 	cancel  context.CancelFunc
 	ctx     context.Context
 	sent    int
@@ -167,12 +175,9 @@ func (p *publisher) send(ctx context.Context, r *c8ystream.Runner, payload []byt
 		return nil, err
 	}
 	if len(p.n.replies) > 0 && p.replies == nil {
-		p.ctx, p.cancel = endWith(ctx, p.client)
-		s := p.client.Subscribe(p.ctx, p.n.replies...)
-		if err := s.Err(); err != nil {
+		if err := p.subscribe(ctx); err != nil {
 			return nil, commandError(err)
 		}
-		p.replies = s
 	}
 	if err := p.publish(ctx, msg); err != nil {
 		return nil, commandError(err)
@@ -183,27 +188,65 @@ func (p *publisher) send(ctx context.Context, r *c8ystream.Runner, payload []byt
 		return documents(document(doc)), nil
 	}
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
-		// the time limit ends the subscription, so it is the last message
-		var expired bool
-		timer := time.AfterFunc(duration, func() {
-			expired = true
-			p.cancel()
-		})
-		defer timer.Stop()
 		pr := printer{}
 		if p.t.cfg.RawOutput() {
 			pr.raw = p.t.cmd.OutOrStdout()
 		}
-		received, ok := receive(p.ctx, p.client, p.replies.Items(), count, pr, yield)
-		if ok && received == 0 && expired {
+		// the time limit is for the replies of one message: the subscription
+		// stays for the next one
+		timer := time.NewTimer(duration)
+		defer timer.Stop()
+		var expired bool
+		messages := func(yield func(mqtt.Message, error) bool) {
+			for {
+				select {
+				case r, open := <-p.replies:
+					if !open || !yield(r.msg, r.err) {
+						return
+					}
+				case <-timer.C:
+					expired = true
+					return
+				}
+			}
+		}
+		received, ok := receive(p.ctx, p.client, messages, count, pr, yield)
+		switch {
+		case !ok || received > 0 || ctx.Err() != nil:
+		case expired:
 			yield(jsondoc.Empty(), cmderrors.NewUserErrorWithExitCode(cmderrors.ExitTimeout, "no reply received within "+duration.String()))
+		default:
+			yield(jsondoc.Empty(), cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, "the connection ended before a reply arrived"))
 		}
 	}, nil
 }
 
+// subscribe subscribes to the topics of the replies
+func (p *publisher) subscribe(ctx context.Context) error {
+	p.ctx, p.cancel = endWith(ctx, p.client)
+	s := p.client.Subscribe(p.ctx, p.n.replies...)
+	if err := s.Err(); err != nil {
+		p.cancel()
+		return err
+	}
+	replies := make(chan reply)
+	p.stream, p.replies = s, replies
+	go func() {
+		defer close(replies)
+		for msg, err := range s.Items() {
+			select {
+			case replies <- reply{msg, err}:
+			case <-p.ctx.Done():
+				return
+			}
+		}
+	}()
+	return nil
+}
+
 func (p *publisher) close() {
-	if p.replies != nil {
-		p.replies.Close()
+	if p.stream != nil {
+		p.stream.Close()
 		p.cancel()
 	}
 	if p.client != nil {

@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/mqtt"
 )
 
 var (
@@ -50,7 +52,7 @@ func Open(ctx context.Context, cfg Config) (Client, error) {
 			return nil, ErrNoOwner
 		}
 		if !cfg.JoinOnly {
-			prior := priorOf(lockPath)
+			prior := priorOf(dir, cfg.Identity)
 			lock, ok, err := tryLock(lockPath)
 			if err != nil {
 				return nil, fmt.Errorf("could not lock %s. %w", lockPath, err)
@@ -62,6 +64,9 @@ func Open(ctx context.Context, cfg Config) (Client, error) {
 
 		info := readLockInfo(lockPath)
 		if time.Since(started) > waitTimeout {
+			if !busy {
+				return nil, &UserError{fmt.Sprintf("%s (pid %d) uses the client ID %q and does not answer. Continue or end it (it may be suspended, or wait for a confirmation), or try again", info.Command, info.PID, cfg.Identity.ClientID)}
+			}
 			return nil, &UserError{fmt.Sprintf("%s (pid %d) uses the client ID %q and did not let others join. Start the command which stays open (subscribe or connect) first, or try again", info.Command, info.PID, cfg.Identity.ClientID)}
 		}
 		if !told && time.Since(started) > waitNotice {
@@ -80,12 +85,21 @@ func Open(ctx context.Context, cfg Config) (Client, error) {
 	}
 }
 
-func priorOf(lockPath string) Prior {
-	info, err := os.Stat(usedFile(lockPath))
-	if err != nil {
-		return Prior{}
+// priorOf looks at both endpoints: the platform shows only one state for a
+// device, which a connection to the other endpoint can have caused
+func priorOf(dir string, id Identity) (prior Prior) {
+	for _, endpoint := range []mqtt.Endpoint{mqtt.Core, mqtt.Service} {
+		id.Endpoint = endpoint
+		lockPath, _, _ := files(dir, id.Key())
+		info, err := os.Stat(usedFile(lockPath))
+		if err != nil {
+			continue
+		}
+		if age := time.Since(info.ModTime()); !prior.Existed || age < prior.Age {
+			prior = Prior{Existed: true, Age: age}
+		}
 	}
-	return Prior{Existed: true, Age: time.Since(info.ModTime())}
+	return prior
 }
 
 func (c Config) hello() frame {
@@ -100,7 +114,7 @@ func (c Config) hello() frame {
 // join greets the owner of a socket. busy: there is an owner which does not
 // accept what the command needs, or which ends.
 func join(cfg Config, sock string) (client Client, busy bool, err error) {
-	j, err := dial(cfg, sock, cfg.hello())
+	j, err := dial(cfg, sock, cfg.hello(), helloTimeout)
 	if errors.Is(err, ErrNoOwner) {
 		return nil, false, nil
 	}
@@ -157,7 +171,7 @@ func joinByHost(cfg Config, dir, ownSock string) (Client, error) {
 		if sock == ownSock {
 			continue
 		}
-		j, err := dial(cfg, sock, cfg.hello())
+		j, err := dial(cfg, sock, cfg.hello(), probeTimeout)
 		if reply, ok := isRefused(err); ok {
 			// only a connection of the same host answers with another error
 			if reply.Code == codeOtherLogin && (hostOnly || strings.HasPrefix(reply.Platform, "host:")) {
@@ -230,6 +244,5 @@ func PriorOf(id Identity) (Prior, error) {
 	if err != nil {
 		return Prior{}, err
 	}
-	lock, _, _ := files(dir, id.Key())
-	return priorOf(lock), nil
+	return priorOf(dir, id), nil
 }

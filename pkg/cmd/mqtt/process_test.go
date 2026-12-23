@@ -72,9 +72,9 @@ type session struct {
 	env  []string
 }
 
-func newSession(t *testing.T, socketDir, tenant string) *session {
+func newSession(t *testing.T, socketDir, tenant string, serverArgs ...string) *session {
 	t.Helper()
-	server := exec.Command(filepath.Join(binDir, "c8y-fakeserver"), "-tenant", tenant)
+	server := exec.Command(filepath.Join(binDir, "c8y-fakeserver"), append([]string{"-tenant", tenant}, serverArgs...)...)
 	out, err := server.StdoutPipe()
 	require.NoError(t, err)
 	require.NoError(t, server.Start())
@@ -490,10 +490,107 @@ func TestSubscribeWaitsForAShortOwner(t *testing.T) {
 	require.Equal(t, 0, short.wait(), short.errOut.String())
 	s.waitTopic("s/ds")
 
-	// the other endpoint has its own connection
+	// the other endpoint has its own connection, also when the platform shows
+	// the device as connected because of the first one
+	s.ok("inventory", "update", "--id", s.deviceID("dev01"), "--data", "c8y_Connection.status=CONNECTED", "--force")
 	s.ok("mqtt", "publish", "--endpoint", "service", "--clientId", "dev01", "--topic", "s/us", "--payload", "211,2")
 	res := s.ok("mqtt", "connections")
 	assert.Contains(t, res.out, "c8y mqtt subscribe")
+	assert.Len(t, s.brokerConnections(), 1)
+}
+
+// waitClients waits until so many commands have joined
+func (s *session) waitClients(count int64) {
+	s.t.Helper()
+	require.Eventually(s.t, func() bool {
+		return gjson.Get(s.run("mqtt", "connections").out, "clients").Int() == count
+	}, 30*time.Second, 100*time.Millisecond)
+}
+
+// lines are bad rows, which the platform answers on s/e
+func lines(count, size int) io.Reader {
+	return strings.NewReader(strings.Repeat("999,"+strings.Repeat("x", size)+"\n", count))
+}
+
+func TestPausedReaders(t *testing.T) {
+	s := newSession(t, computer(t), "t12345")
+	s.createDevice("dev01")
+
+	// the messages which arrived before the end of the owner are not lost
+	owner := subscribe(s, "--topic", "s/e", "--count", "5")
+	s.waitTopic("s/e")
+	joined := subscribe(s, "--topic", "s/e", "--count", "5")
+	s.waitClients(1)
+	time.Sleep(300 * time.Millisecond) // the subscription follows the greeting
+	require.NoError(t, joined.cmd.Process.Signal(syscall.SIGSTOP))
+	p := s.start(lines(5, 1), "mqtt", "publish", "--clientId", "dev01", "--topic", "s/us")
+	require.Equal(t, 0, p.wait(), p.errOut.String())
+	require.Equal(t, 0, owner.wait(), owner.errOut.String())
+	require.NoError(t, joined.cmd.Process.Signal(syscall.SIGCONT))
+	require.Equal(t, 0, joined.wait(), joined.errOut.String())
+	assert.Equal(t, 5, strings.Count(joined.out.String(), "\n"))
+
+	// a command which stays paused is closed, and does not delay the others
+	owner = subscribe(s, "--topic", "s/e", "--count", "5000")
+	s.waitTopic("s/e")
+	paused := subscribe(s, "--topic", "s/e")
+	reader := subscribe(s, "--topic", "s/e", "--count", "5000")
+	s.waitClients(2)
+	time.Sleep(300 * time.Millisecond)
+	require.NoError(t, paused.cmd.Process.Signal(syscall.SIGSTOP))
+	p = s.start(lines(5000, 1000), "mqtt", "publish", "--clientId", "dev01", "--topic", "s/us")
+	require.Equal(t, 0, p.wait(), p.errOut.String())
+	require.Equal(t, 0, owner.wait(), owner.errOut.String())
+	require.Equal(t, 0, reader.wait(), reader.errOut.String())
+	assert.Equal(t, 5000, strings.Count(reader.out.String(), "\n"))
+	require.NoError(t, paused.cmd.Process.Signal(syscall.SIGCONT))
+	assert.Equal(t, 100, paused.wait(), paused.errOut.String())
+}
+
+func TestSameTenantThroughAnotherHost(t *testing.T) {
+	s := newSession(t, computer(t), "t12345")
+	s.createDevice("dev01")
+	subscribe(s)
+	s.waitTopic("s/ds")
+	other := s.with("C8Y_HOST="+strings.Replace(s.host, "127.0.0.1", "localhost", 1), "C8Y_USERNAME=t12345/admin", "C8Y_USER=t12345/admin")
+	res := publish(other, "211,25")
+	require.Equal(t, 0, res.code, res.errOut)
+	assert.True(t, gjson.Get(res.out, "shared").Bool())
+	assert.Len(t, s.brokerConnections(), 1)
+}
+
+func TestInsecureSetting(t *testing.T) {
+	s := newSession(t, computer(t), "t12345", "-tls")
+	insecure := s.with("C8Y_SETTINGS_DEFAULTS_INSECURE=true")
+	res := publish(insecure, "100,dev01,c8y_Test")
+	require.Equal(t, 0, res.code, res.errOut)
+	insecure.ok("mqtt", "connect", "--clientId", "dev01", "--background")
+	assert.True(t, gjson.Get(publish(insecure, "211,1").out, "shared").Bool())
+	insecure.ok("mqtt", "disconnect", "--clientId", "dev01")
+	assert.NotEqual(t, 0, s.run("mqtt", "check", "--endpoint", "core").code)
+}
+
+func TestPublishInput(t *testing.T) {
+	s := newSession(t, computer(t), "t12345")
+	s.createDevice("dev01")
+	// a template gets the line as input.value, and nothing is added to it
+	p := s.start(strings.NewReader("1\n2\n"), "mqtt", "publish", "--clientId", "dev01", "--topic", "s/us", "--template", "'211,' + input.value")
+	require.Equal(t, 0, p.wait(), p.errOut.String())
+	assert.Contains(t, p.out.String(), `"payload":"211,1"`)
+
+	// a message without a reply does not end the subscription for the next one
+	p = s.start(strings.NewReader("211,3\n123\n"), "mqtt", "publish", "--clientId", "dev01", "--topic", "s/us", "--replyTopic", "s/ds", "--duration", "2s")
+	assert.Equal(t, 106, p.wait(), p.errOut.String())
+	assert.Contains(t, p.out.String(), `"124,`)
+
+	// a password in the address is not shown
+	for _, address := range []string{"mqtt://user:top-secret@127.0.0.1:1", "mqtt://user:top-secret@127.0.0.1:x1"} {
+		for _, dry := range []string{"--dry", "--dry=false"} {
+			res := publish(s, "x", "--brokerUrl", address, dry)
+			assert.Equal(t, 101, res.code, res.errOut)
+			assert.NotContains(t, res.out+res.errOut, "top-secret")
+		}
+	}
 }
 
 func TestInteractive(t *testing.T) {

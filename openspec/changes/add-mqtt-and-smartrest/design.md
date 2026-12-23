@@ -301,6 +301,16 @@ The help says that a program gets text from everybody who may create operations 
 - D9: the secret variables are recognized by their names (`config.IsSecretEnvVar`). The list of `pkg/mcpserver` also holds variables which are not secrets, so it was not moved.
 - D10: the certificate of the session is not checked with `fileguard`, because the agent can not choose it. `mqtt connections` and the offline `smartrest` commands are listed as read commands, as their names are no read verbs.
 
+Found by the review of CLI-A:
+
+- D7: the platform has one connection status for both endpoints. So the last connection of this computer counts for both, or else a command for the MQTT Service would be refused while c8y has its own connection to Core MQTT.
+- D5: before the owner says `bye`, it hands over the messages which arrived before the end, and a joined command prints them before it ends. A joined command waits at most 45 s for an answer of a suspended owner.
+- D3: another socket of the folder gets 1 s to answer (not 200 ms), which is enough on a busy computer.
+- D2: MQTT uses a client of its own, because the SDK can not read the TLS settings of the session client (`insecure`) through its wrapped transport.
+- D2: a broker address with a user, a password or another scheme is refused, and is not shown.
+- D8: a question which is answered with no gives exit code 101, as in all other commands, and not 2.
+- D10: `--useOpenConnection` is a denied flag, because the agent would send with the login of another user.
+
 ## Risks / Trade-offs
 
 - [`/tmp` can be cleaned while an owner runs] → the owner renews its files every 30 s and listens again.

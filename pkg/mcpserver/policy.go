@@ -131,6 +131,8 @@ var DeniedFlags = []string{
 	// would send the credentials to another server
 	"brokerUrl",
 	"background-child",
+	// would send with the login of another user, like switching the session
+	"useOpenConnection",
 }
 
 // DeniedShortFlags shorthand versions of DeniedFlags

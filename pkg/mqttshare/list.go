@@ -40,7 +40,7 @@ func scan(ctx context.Context) ([]connection, error) {
 	}
 	var found []connection
 	for _, sock := range socks {
-		j, err := dial(Config{}, sock, adminHello())
+		j, err := dial(Config{}, sock, adminHello(), probeTimeout)
 		if errors.Is(err, ErrNoOwner) {
 			lock, ok, err := tryLock(strings.TrimSuffix(sock, ".sock") + ".lock")
 			if err == nil && ok {
@@ -99,7 +99,7 @@ func Disconnect(ctx context.Context, filter Filter) ([]Info, error) {
 			!samePlatform(filter.Platform, filter.Host, c.platform, c.Host) {
 			continue
 		}
-		j, err := dial(Config{}, c.sock, adminHello())
+		j, err := dial(Config{}, c.sock, adminHello(), helloTimeout)
 		if err != nil {
 			continue
 		}

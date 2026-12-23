@@ -13,6 +13,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 )
 
+// requestTimeout is longer than an owner waits for the platform
+var requestTimeout = 45 * time.Second
+
 // joined uses the connection of an owner
 type joined struct {
 	cfg   Config
@@ -44,8 +47,8 @@ type errRefused struct{ reply frame }
 
 func (e *errRefused) Error() string { return e.reply.Message }
 
-// dial greets the owner of a socket. ErrNoOwner: nobody answers.
-func dial(cfg Config, sock string, hello frame) (*joined, error) {
+// dial greets the owner of a socket. ErrNoOwner: nobody answers in time.
+func dial(cfg Config, sock string, hello frame, timeout time.Duration) (*joined, error) {
 	conn, err := net.DialTimeout("unix", sock, time.Second)
 	if err != nil {
 		return nil, ErrNoOwner
@@ -57,7 +60,7 @@ func dial(cfg Config, sock string, hello frame) (*joined, error) {
 	if err := checkPeer(conn); err != nil {
 		return fail(err)
 	}
-	_ = conn.SetDeadline(time.Now().Add(helloTimeout))
+	_ = conn.SetDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write(hello.encode()); err != nil {
 		return fail(ErrNoOwner)
 	}
@@ -172,21 +175,25 @@ func (j *joined) request(ctx context.Context, f frame, sub *joinedSub) (int64, f
 	_, werr := j.conn.Write(f.encode())
 	j.writeMu.Unlock()
 
-	if werr == nil {
-		select {
-		case res := <-reply:
-			return f.ID, res, nil
-		case <-ctx.Done():
-			return f.ID, frame{}, ctx.Err()
-		case <-j.done:
-		}
-		select {
-		case res := <-reply: // an answer wins
-			return f.ID, res, nil
-		default:
-		}
-	} else {
-		<-j.done
+	if werr != nil {
+		// a part of the line may be written, so the socket can not be used again
+		j.conn.Close()
+	}
+	timer := time.NewTimer(requestTimeout)
+	defer timer.Stop()
+	select {
+	case res := <-reply:
+		return f.ID, res, nil
+	case <-ctx.Done():
+		return f.ID, frame{}, ctx.Err()
+	case <-timer.C:
+		return f.ID, frame{}, &RemoteError{Code: codeFailed, Message: fmt.Sprintf("the owner of the connection (%s, pid %d) did not answer within %s. Is it suspended? The message may have been sent", j.hello.Command, j.hello.PID, requestTimeout)}
+	case <-j.done:
+	}
+	select {
+	case res := <-reply: // an answer wins
+		return f.ID, res, nil
+	default:
 	}
 	j.mu.Lock()
 	defer j.mu.Unlock()

@@ -167,7 +167,7 @@ func (n *cmdCheck) check(ctx context.Context, t *target, guard func(context.Cont
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	if t.flags.clientID == "" {
-		return doc, doc.probe(ctx, t.cfg.SkipSSLVerify())
+		return doc, doc.probe(ctx, t.insecure)
 	}
 	cfg := t.shareConfig()
 	cfg.UseOpen = true

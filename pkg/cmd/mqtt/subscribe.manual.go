@@ -80,20 +80,18 @@ func stopContext(parent context.Context, duration time.Duration) (context.Contex
 // listen yields the messages of topics until the command is stopped. Without
 // topics it waits.
 func listen(ctx context.Context, client mqttshare.Client, topics []string, count int64, p printer) (output.Seq, error) {
-	ctx, cancel := endWith(ctx, client)
 	if len(topics) == 0 {
 		return func(yield func(jsondoc.JSONDoc, error) bool) {
-			defer cancel()
-			<-ctx.Done()
 			select {
 			case <-client.Done():
 				if err := client.Err(); err != nil {
 					yield(jsondoc.Empty(), commandError(err))
 				}
-			default:
+			case <-ctx.Done():
 			}
 		}, nil
 	}
+	ctx, cancel := endWith(ctx, client)
 	s := client.Subscribe(ctx, topics...)
 	if err := s.Err(); err != nil {
 		cancel()

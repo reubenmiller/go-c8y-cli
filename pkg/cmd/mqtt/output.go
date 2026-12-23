@@ -139,9 +139,14 @@ func receive(ctx context.Context, client mqttshare.Client, messages func(func(mq
 	return received, true
 }
 
-// endWith cancels a context when the connection ends
+// endWith cancels the context of a subscription when the connection ends. The
+// stream of a joined command ends by itself, after the messages which arrived
+// before the end, so it is not canceled.
 func endWith(ctx context.Context, client mqttshare.Client) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(ctx)
+	if client.Info().Shared {
+		return ctx, cancel
+	}
 	go func() {
 		select {
 		case <-client.Done():
