@@ -153,6 +153,9 @@ brews:
     # Package name
     name: go-c8y-cli
 
+    # A pre-release must not replace the stable version
+    skip_upload: auto
+
     # IDs of the archives to use.
     ids:
       - homebrew
@@ -230,6 +233,68 @@ brews:
       (fish_completion/"c8y.fish").write output
 
 
+  # Homebrew formula of the 3.x line, including its pre-releases. It is keg-only, so it can be
+  # installed next to go-c8y-cli (2.x) without replacing its c8y command.
+  # See docs/go-c8y-cli/docs/installation/4-v3-beta.md
+  -
+    name: go-c8y-cli@3
+    skip_upload: "{{ ne .Major 3 }}"
+    ids:
+      - homebrew
+      - nix
+    goarm: "6"
+    repository:
+      owner: reubenmiller
+      name: homebrew-go-c8y-cli
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    url_template: "https://github.com/reubenmiller/go-c8y-cli/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+    commit_author:
+      name: goreleaserbot
+      email: reuben.d.miller@gmail.com
+    directory: Formula
+    homepage: "https://c8y.app/"
+    description: "Cumulocity command line tool (3.x)"
+    license: "MIT"
+    custom_block: |
+      keg_only :versioned_formula
+    caveats: |
+      Your existing c8y command is not changed. To use 3.x in the current terminal only:
+
+        export PATH="#{opt_bin}:$PATH"
+
+      Sessions and extensions are shared with 2.x. See https://github.com/reubenmiller/go-c8y-cli/blob/v3/docs/go-c8y-cli/docs/installation/4-v3-beta.md
+    dependencies:
+      - name: git
+        type: optional
+      - name: jq
+        type: optional
+      - name: zsh
+        type: optional
+      - name: bash
+        type: optional
+      - name: fish
+        type: optional
+    test: |
+      system "#{bin}/c8y version --select version"
+    # The addons (templates, views and settings) are only cloned when they are missing. They
+    # are not updated here, as they are shared with go-c8y-cli (2.x).
+    install: |
+      bin.install "bin/c8y"
+      man1.install Dir["share/man/man1/*"]
+
+      config_dir = etc/"go-c8y-cli"
+      unless config_dir.exist?
+        system "git", "clone", "--depth", "1", "https://github.com/reubenmiller/go-c8y-cli-addons.git", config_dir
+      end
+
+      # Add completions
+      output = Utils.safe_popen_read({ "SHELL" => "bash" }, "#{bin}/c8y", "completion", "bash")
+      (bash_completion/"c8y").write output
+      output = Utils.safe_popen_read({ "SHELL" => "zsh" }, "#{bin}/c8y", "completion", "zsh")
+      (zsh_completion/"_c8y").write output
+      output = Utils.safe_popen_read({ "SHELL" => "fish" }, "#{bin}/c8y", "completion", "fish")
+      (fish_completion/"c8y.fish").write output
+
 dockers:
   - dockerfile: docker/shell.dockerfile
     use: buildx
@@ -237,7 +302,7 @@ dockers:
 
     # Templates of the Docker image names.
     image_templates:
-    - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:latest-amd64"
+    - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:{{ if .Prerelease }}{{ .Tag }}{{ else }}latest{{ end }}-amd64"
     - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:{{ .Tag }}-amd64"
 
     # Template of the docker build flags.
@@ -259,7 +324,7 @@ dockers:
 
     # Templates of the Docker image names.
     image_templates:
-    - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:latest-arm64v8"
+    - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:{{ if .Prerelease }}{{ .Tag }}{{ else }}latest{{ end }}-arm64v8"
     - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:{{ .Tag }}-arm64v8"
 
     # Template of the docker build flags.
@@ -284,7 +349,7 @@ dockers:
 
     # Templates of the Docker image names.
     image_templates:
-    - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:latest-amd64"
+    - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:{{ if .Prerelease }}{{ .Tag }}{{ else }}latest{{ end }}-amd64"
     - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:{{ .Tag }}-amd64"
 
     # Template of the docker build flags.
@@ -306,7 +371,7 @@ dockers:
 
     # Templates of the Docker image names.
     image_templates:
-    - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:latest-arm64v8"
+    - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:{{ if .Prerelease }}{{ .Tag }}{{ else }}latest{{ end }}-arm64v8"
     - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:{{ .Tag }}-arm64v8"
 
     # Template of the docker build flags.
@@ -329,9 +394,11 @@ docker_manifests:
   - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:{{ .Tag }}-arm64v8"
 
 - name_template: "ghcr.io/reubenmiller/{{.ProjectName}}-shell:latest"
+  # A pre-release must not replace the stable version
+  skip_push: auto
   image_templates:
-  - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:latest-amd64"
-  - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:latest-arm64v8"
+  - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:{{ if .Prerelease }}{{ .Tag }}{{ else }}latest{{ end }}-amd64"
+  - "ghcr.io/reubenmiller/{{.ProjectName}}-shell:{{ if .Prerelease }}{{ .Tag }}{{ else }}latest{{ end }}-arm64v8"
 
 - name_template: "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:{{ .Tag }}"
   image_templates:
@@ -339,6 +406,8 @@ docker_manifests:
   - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:{{ .Tag }}-arm64v8"
 
 - name_template: "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:latest"
+  # A pre-release must not replace the stable version
+  skip_push: auto
   image_templates:
-  - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:latest-amd64"
-  - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:latest-arm64v8"
+  - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:{{ if .Prerelease }}{{ .Tag }}{{ else }}latest{{ end }}-amd64"
+  - "ghcr.io/reubenmiller/{{.ProjectName}}-pwsh:{{ if .Prerelease }}{{ .Tag }}{{ else }}latest{{ end }}-arm64v8"

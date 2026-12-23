@@ -44,6 +44,8 @@ type GitVersion struct {
 
 var versionPattern = regexp.MustCompile(`^v?\d+`)
 
+var nonAlphanumeric = regexp.MustCompile(`[^0-9A-Za-z]`)
+
 // ResolveVersion ports Get-GitVersion: git describe with a GITHUB_REF
 // fallback, defaulting to 0.0.0.
 func ResolveVersion(dir string) (GitVersion, error) {
@@ -66,7 +68,8 @@ func ResolveVersion(dir string) (GitVersion, error) {
 	}
 	if len(parts) > 1 && parts[1] != "" {
 		v.IsPrerelease = true
-		v.Prerelease = strings.SplitN(parts[1], "-", 2)[0]
+		// PowerShell only accepts letters and digits, so beta.1 becomes beta1
+		v.Prerelease = nonAlphanumeric.ReplaceAllString(strings.SplitN(parts[1], "-", 2)[0], "")
 	}
 	return v, nil
 }
