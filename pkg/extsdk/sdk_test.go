@@ -172,6 +172,33 @@ func TestCheckErrorUnauthorized(t *testing.T) {
 	}
 }
 
+// A token is sent as it is: the client never signs in with the user name
+func TestClientNeverSignsIn(t *testing.T) {
+	var requests []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":"security/Unauthorized","message":"Token is terminated"}`))
+	}))
+	defer srv.Close()
+
+	// the exp claim of this token is in the past
+	token := "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjF9.c2ln"
+	ctx, err := FromEnvironment(testEnv("C8Y_HOST="+srv.URL, "C8Y_USER=admin", "C8Y_TOKEN="+token))
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := ctx.Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = client.Tenants.Current.Get(context.Background(), currenttenant.GetOptions{})
+	if len(requests) != 1 || requests[0] != "/tenant/currentTenant" {
+		t.Errorf("requests: %v", requests)
+	}
+}
+
 func TestFprint(t *testing.T) {
 	type item struct {
 		ID   string `json:"id"`

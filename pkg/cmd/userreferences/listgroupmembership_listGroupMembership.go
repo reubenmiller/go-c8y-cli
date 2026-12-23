@@ -16,7 +16,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
 	"github.com/spf13/cobra"
 )
@@ -102,7 +101,7 @@ func (n *ListGroupMembershipCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := client.UserGroups.ResolveID(apiv2.WithTenant(in.ResolveContext(), tenant), c8ystream.NameOrID(in.String("id")), nil)
+		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.String("id"))
 		if err != nil {
 			return nil, err
 		}

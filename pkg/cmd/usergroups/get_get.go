@@ -91,7 +91,10 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID := c8ystream.NameOrID(in.String("id"))
+		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.String("id"))
+		if err != nil {
+			return nil, err
+		}
 		opt := usergroups.GetOptions{Tenant: tenant}
 		return func(ctx context.Context) any {
 			return client.UserGroups.Get(ctx, groupID, opt)

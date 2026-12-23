@@ -116,10 +116,16 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 	}
 	session := config.NewClientSession(baseURL, auth, cfg.GetCumulocityVersion())
 
+	// v2.60.0 sends the token of a session and never signs in by itself: not
+	// with the password of the session, and not after a 401
+	if auth.Token != "" {
+		auth.DisableAutoLogin = true
+	}
+
 	// Note: The authorization which was detected from the session is set (see AuthOptions.AuthType).
 	// Without this a password-only session makes the v2 client exchange the password for a
 	// bearer token (POST /tenant/oauth/token) on EVERY command, where Authorization: Basic is
-	// sent directly. Bearer sessions keep the token-source behaviour so expired tokens still refresh.
+	// sent directly. A session with a token sends only the token (see DisableAutoLogin).
 	return apiv2.ClientOptions{
 		BaseURL:            baseURL.String(),
 		Auth:               auth,
@@ -201,6 +207,9 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 		// no credentials are sent
 		opts.Auth = authentication.AuthOptions{Tenant: opts.Auth.Tenant, AuthType: opts.Auth.AuthType}
 	}
+
+	// the innermost layer: it sees the responses of the network, not of the cache
+	opts.Transport = responseTransport{base: opts.Transport}
 
 	logger := f.clientSlogLogger(cfg)
 	// The cache logs like the rest of the CLI ("Using cached response. file: ..., age: ..., ttl: ...")

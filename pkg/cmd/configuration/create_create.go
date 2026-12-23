@@ -120,10 +120,12 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.Repository.Configuration.Create(ctx, configuration.CreateOptions{
+			ctx, link := cmdutil.WithLinkRecorder(ctx)
+			res := client.Repository.Configuration.Create(ctx, configuration.CreateOptions{
 				Body: body,
 				File: configuration.UploadFileOptions{FilePath: file},
 			})
+			return linkResult(res, link)
 		}, nil
 	})
 }

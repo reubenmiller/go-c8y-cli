@@ -73,6 +73,10 @@ func (t *verboseTransport) headers(h http.Header) string {
 			}
 		}
 	}
+	if t.cfg.HideSensitive() && h.Get("Tfatoken") != "" {
+		h = h.Clone()
+		h.Set("Tfatoken", "{tfa}")
+	}
 	// v2.59.0 masked the basic credentials with a double space ("Basic  {base64 ...")
 	return strings.ReplaceAll(t.mask(fmt.Sprintf("Headers: %v", h)), "Basic {base64", "Basic  {base64")
 }
@@ -83,7 +87,11 @@ func (t *verboseTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		t.log.Debug("Overriding common options provided in the context. dryRun=false")
 	}
 	t.log.Info(t.headers(req.Header))
-	t.log.Infof("Sending request: %s %s", req.Method, t.mask(req.URL.String()))
+	target := req.URL
+	if t.cfg.HideSensitive() && isLoginRequest(req) {
+		target = redactQuery(target)
+	}
+	t.log.Infof("Sending request: %s %s", req.Method, t.mask(target.String()))
 	if t.verbose {
 		t.logRequestBody(req)
 	}
@@ -144,6 +152,9 @@ func (t *verboseTransport) logRequestBody(req *http.Request) {
 	default:
 		// the size is unknown (a stream)
 		return
+	}
+	if t.cfg.HideSensitive() && isLoginRequest(req) {
+		data = redactLoginBody(data)
 	}
 	if strings.Contains(req.Header.Get("Content-Type"), "json") {
 		// v2.59.0 logged the JSON as encoded, including the line break which ends it

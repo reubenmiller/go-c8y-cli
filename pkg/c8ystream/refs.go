@@ -1,0 +1,104 @@
+package c8ystream
+
+import (
+	"context"
+	"strings"
+
+	c8ydata "github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/matcher"
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
+)
+
+// NameOrID turns the value of a flag into a go-c8y resolver reference: all
+// digits is an id and anything else is a name, as in v2.60.0. A name is never
+// read as a reference of the SDK: "id:1", "query:x" or "ext:a:b" are names.
+// A comma list picks its first id, else its first part as a name. Empty in,
+// empty out.
+func NameOrID(value string) string {
+	value = firstOfList(value, c8ydata.IsID)
+	if value == "" || c8ydata.IsID(value) {
+		return value
+	}
+	return "name:" + value
+}
+
+// firstOfList returns the value without surrounding space. Of a comma list it
+// returns the first part which is an id, else the first part which is not empty.
+func firstOfList(value string, isID func(string) bool) string {
+	value = strings.TrimSpace(value)
+	if !strings.Contains(value, ",") {
+		return value
+	}
+	first := ""
+	for part := range strings.SplitSeq(value, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if isID(part) {
+			return part
+		}
+		if first == "" {
+			first = part
+		}
+	}
+	return first
+}
+
+// UserGroupID returns the id of a user group of the tenant. An id is used as
+// is. A name is matched as in v2.60.0: against one page of 2000 groups,
+// ignoring the case, with "*" as wildcard, and the first match is used.
+func UserGroupID(ctx context.Context, client *apiv2.Client, tenant, value string) (string, error) {
+	name, isName := strings.CutPrefix(NameOrID(value), "name:")
+	if !isName {
+		// an id, or an empty value (which is an error of the SDK)
+		return client.UserGroups.ResolveID(apiv2.WithTenant(ctx, tenant), name, nil)
+	}
+	res := client.UserGroups.List(apiv2.ResolutionContext(ctx), usergroups.ListOptions{
+		Tenant:            tenant,
+		PaginationOptions: pagination.PaginationOptions{PageSize: 2000},
+	})
+	if res.Err != nil {
+		return "", core.WrapLookup("user group", "name:"+name, res.Err)
+	}
+	for group, err := range res.Items() {
+		if err != nil {
+			return "", core.WrapLookup("user group", "name:"+name, err)
+		}
+		if matched, _ := matcher.MatchWithWildcards(group.Name(), name); matched {
+			return group.ID(), nil
+		}
+	}
+	return "", core.WrapLookup("user group", "name:"+name,
+		core.NewNameNotFoundError("user group", name, "user group not found with name: %s", name))
+}
+
+// CertificateFingerprint returns the fingerprint of a trusted certificate of
+// the tenant. A fingerprint is used as is. Anything else is matched as in
+// v2.60.0 against the names and fingerprints of the certificates, ignoring the
+// case, with "*" as wildcard, and the first match is used.
+func CertificateFingerprint(ctx context.Context, client *apiv2.Client, tenant, value string) (string, error) {
+	ref := firstOfList(value, trustedcertificates.IsFingerprint)
+	if ref == "" || trustedcertificates.IsFingerprint(ref) {
+		// an empty value is an error of the SDK
+		return client.TrustedCertificates.ResolveID(apiv2.WithTenant(ctx, tenant), ref, nil)
+	}
+	opt := trustedcertificates.ListOptions{Tenant: tenant}
+	opt.PageSize = 100
+	for cert, err := range client.TrustedCertificates.ListAll(apiv2.ResolutionContext(ctx), opt).Items() {
+		if err != nil {
+			return "", core.WrapLookup("trusted certificate", ref, err)
+		}
+		nameMatch, _ := matcher.MatchWithWildcards(cert.Name(), ref)
+		fingerprintMatch, _ := matcher.MatchWithWildcards(cert.Fingerprint(), ref)
+		if nameMatch || fingerprintMatch {
+			return cert.Fingerprint(), nil
+		}
+	}
+	return "", core.WrapLookup("trusted certificate", ref,
+		core.NewNameNotFoundError("trusted certificate", ref, "trusted certificate not found: %s", ref))
+}

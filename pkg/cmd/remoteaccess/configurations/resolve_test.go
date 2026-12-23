@@ -24,8 +24,12 @@ func TestResolveConfigurationID(t *testing.T) {
 	client := testclient.Must(apiv2.ClientOptions{BaseURL: srv.URL})
 	ctx := context.Background()
 
-	if id, err := resolveConfigurationID(ctx, client, "d1", "WebSSH"); err != nil || id != "1" {
+	if id, err := resolveConfigurationID(ctx, client, "d1", "webssh"); err != nil || id != "1" {
 		t.Errorf("by name: got %q, %v", id, err)
+	}
+	// as v2.60.0 the case of a name counts
+	if id, err := resolveConfigurationID(ctx, client, "d1", "WebSSH"); err == nil {
+		t.Errorf("by name in another case: got %q", id)
 	}
 	if id, err := resolveConfigurationID(ctx, client, "d1", "42"); err != nil || id != "42" {
 		t.Errorf("by id: got %q, %v", id, err)
