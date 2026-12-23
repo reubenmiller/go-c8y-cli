@@ -148,6 +148,29 @@ type stdioSessions struct {
 	// sessions which need a two-factor code
 	codeMu    sync.Mutex
 	needsCode map[string]bool
+
+	// requester the agent which last asked for a session, shown in the picker
+	requesterMu sync.Mutex
+	requester   *mcpserver.Requester
+}
+
+// noteRequester remembers the agent which sent the request in the context, so the picker
+// can show who asks for the session
+func (s *stdioSessions) noteRequester(ctx context.Context) {
+	if _, ok := mcpserver.RequestFromContext(ctx); !ok {
+		return
+	}
+	r := mcpserver.DescribeRequester(ctx)
+	s.requesterMu.Lock()
+	s.requester = r
+	s.requesterMu.Unlock()
+}
+
+// lastRequester returns the agent which last asked for a session, if any
+func (s *stdioSessions) lastRequester() *mcpserver.Requester {
+	s.requesterMu.Lock()
+	defer s.requesterMu.Unlock()
+	return s.requester
 }
 
 // pendingSession a session which was logged in to, but isn't used yet
@@ -355,6 +378,8 @@ func (s *stdioSessions) renew(key string, choice func() mcpserver.SessionChoice)
 			}
 		}
 		picker := *s.picker
+		// the server logs in again by itself, so no request of the agent triggered it
+		picker.Requester = s.lastRequester().WithoutTrigger()
 		picker.Login = func(ctx context.Context, choice mcpserver.SessionChoice, secrets mcpserver.LoginSecrets) (any, error) {
 			if choice.NeedsPassphrase {
 				if err := s.checkPassphrase(choice.Path, secrets.Passphrase); err != nil {
@@ -564,6 +589,7 @@ func (s *stdioSessions) providerChoices(ctx context.Context) []sourceChoices {
 func (s *stdioSessions) pickerWithLogin() *mcpserver.WebPicker {
 	picker := *s.picker
 	picker.Login = s.login
+	picker.Requester = s.lastRequester()
 	return &picker
 }
 
@@ -612,6 +638,7 @@ func (s *stdioSessions) unlockStartup(ctx context.Context) error {
 
 // ensure makes sure a session is selected, waiting for a selection in progress
 func (s *stdioSessions) ensure(ctx context.Context) error {
+	s.noteRequester(ctx)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.current != "" {
@@ -635,6 +662,7 @@ func (s *stdioSessions) ensure(ctx context.Context) error {
 // startSwitch opens the session picker in the background. Tool calls wait until the
 // user has selected a session (or cancelled)
 func (s *stdioSessions) startSwitch(ctx context.Context) (string, error) {
+	s.noteRequester(ctx)
 	if !s.mu.TryLock() {
 		return "A Cumulocity session picker is already open in the browser. Wait for me to select a session.", nil
 	}
@@ -721,6 +749,7 @@ func (s *stdioSessions) findChoice(ctx context.Context, name string) (mcpserver.
 // given) is applied to the session. Without a session, only the mode of the current
 // session changes
 func (s *stdioSessions) switchTo(ctx context.Context, name string, modeName string) (string, error) {
+	s.noteRequester(ctx)
 	mode := config.SessionModeUnset
 	if modeName != "" {
 		var err error

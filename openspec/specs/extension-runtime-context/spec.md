@@ -49,6 +49,21 @@ The system SHALL set `C8Y_EXTENSION_NULL_INPUT=true` when the null input mode (`
 - **WHEN** the user runs `c8y --sessionMode prod foo cleanup`
 - **THEN** `C8Y_SETTINGS_MODE` is `prod` in the child environment
 
+### Requirement: Workers are passed when set explicitly
+The system SHALL set `C8Y_SETTINGS_DEFAULTS_WORKERS` to the number of workers, capped to `settings.defaults.maxWorkers`, and `C8Y_SETTINGS_DEFAULTS_MAXWORKERS` to the maximum workers, when the workers were set explicitly by the `--workers` flag, the `C8Y_SETTINGS_DEFAULTS_WORKERS` environment variable, or a settings file. The system SHALL NOT set either variable when only the built-in default applies, so the extension can use its own default.
+
+#### Scenario: Workers flag propagates
+- **WHEN** the user runs `c8y --workers 4 foo sync`
+- **THEN** `C8Y_SETTINGS_DEFAULTS_WORKERS` is `4` in the child environment
+
+#### Scenario: Built-in default is not passed
+- **WHEN** the user runs `c8y foo sync` without setting the workers
+- **THEN** `C8Y_SETTINGS_DEFAULTS_WORKERS` and `C8Y_SETTINGS_DEFAULTS_MAXWORKERS` are not set in the child environment
+
+#### Scenario: Workers are capped
+- **WHEN** the user runs `c8y --workers 100 foo sync` and `settings.defaults.maxWorkers` is `10`
+- **THEN** `C8Y_SETTINGS_DEFAULTS_WORKERS` is `10` in the child environment
+
 ### Requirement: No forced login
 The system SHALL NOT perform a login before running an extension command. It SHALL pass the credentials that are already available.
 

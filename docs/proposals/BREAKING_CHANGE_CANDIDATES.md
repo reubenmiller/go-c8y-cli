@@ -2,7 +2,7 @@
 
 This page collects improvements that would change existing behavior. Each one needs a decision before it ships, because it can break scripts, extensions or SDK callers.
 
-The reference is the released v2 CLI: tag `v2.59.0` on branch `v2`. (Branch `master` is a stale 2022 branch and is not a reference.)
+The reference is the released v2 CLI: tag `v2.59.0` on branch `v2`. (Branch `master` is a stale 2022 branch and is not a reference.) `v2.60.0` (with `v2.59.1` and #868) is now merged into v3, and it was not part of the side-by-side run below.
 
 Rule for v3: keep or restore the `v2.59.0` behavior. A better but breaking idea is not implemented. It is listed here until it is decided. Opt-in additions, such as a new flag or a new command that does not change any default, can ship without a decision.
 
