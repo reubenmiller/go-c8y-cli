@@ -200,3 +200,99 @@ func TestTableColumnsWithoutView(t *testing.T) {
 		t.Errorf("exit %d (%s), columns %v, want %v", code, message, columns, want)
 	}
 }
+
+// A flag with a value and piped input: every kind of flag keeps its rule of
+// v2.60.0.
+func TestFlagValueAndPipe(t *testing.T) {
+	c := newCLI(t)
+	const lines = "1001\n1002\n"
+	cases := []struct {
+		name  string
+		stdin string
+		args  []string
+		want  []string
+	}{
+		// a list or a reference: the pipe sets the number of items
+		{"list", lines, []string{"inventory", "delete", "--id", "1"}, []string{"DELETE /inventory/managedObjects/1", "DELETE /inventory/managedObjects/1"}},
+		// one plain value: the piped item wins
+		{"plain value", lines, []string{"tenantoptions", "delete", "--category", "c", "--key", "k"}, []string{"DELETE /tenant/options/c/1001", "DELETE /tenant/options/c/1002"}},
+		// a tenant: the pipe is not read
+		{"tenant", lines, []string{"tenants", "delete", "--id", "t1"}, []string{"DELETE /tenant/tenants/t1"}},
+		{"tenant, empty pipe", "", []string{"tenants", "delete", "--id", "t1"}, []string{"DELETE /tenant/tenants/t1"}},
+		{"piped tenant", "t1\nt2\n", []string{"tenants", "delete"}, []string{"DELETE /tenant/tenants/t1", "DELETE /tenant/tenants/t2"}},
+		{"tenant from the pipe", "t1\nt2\n", []string{"tenants", "delete", "--id", "-"}, []string{"DELETE /tenant/tenants/t1", "DELETE /tenant/tenants/t2"}},
+		// commands which never read the pipe
+		{"users list", lines, []string{"users", "list"}, []string{"GET /user/t12345/users"}},
+		{"users list, empty pipe", "", []string{"users", "list"}, []string{"GET /user/t12345/users"}},
+		{"users list, tenant from the pipe", "t1\n", []string{"users", "list", "--tenant", "-"}, []string{"GET /user/t1/users"}},
+		{"usergroups list, empty pipe", "", []string{"usergroups", "list"}, []string{"GET /user/t12345/groups"}},
+		// commands whose body has the piped value
+		{"tenantoptions create", lines, []string{"tenantoptions", "create", "--category", "c", "--value", "v"}, []string{"POST /tenant/options", "POST /tenant/options"}},
+		{"datahub query", "SELECT 1\n", []string{"datahub", "query"}, []string{"POST /service/datahub/sql"}},
+		{"datahub jobs create", "SELECT 1\n", []string{"datahub", "jobs", "create"}, []string{"POST /service/datahub/dremio/api/v3/sql"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, code, message, requests := c.run(t, tc.stdin, append(tc.args, "--force")...)
+			if code != cmderrors.ExitOK || !slices.Equal(requests, tc.want) {
+				t.Errorf("exit %d (%s), requests %v; want %v", code, message, requests, tc.want)
+			}
+		})
+	}
+}
+
+// A piped object without the id does not end the input: the items after it are
+// used, and the object itself is looked up (as v2.60.0, which then fails).
+func TestPipedObjectWithoutID(t *testing.T) {
+	c := newCLI(t)
+	_, _, _, requests := c.run(t, "{\"id\":\"1\"}\n{\"a\":1}\n{\"id\":\"3\"}\n", "events", "delete", "--force")
+	if len(requests) < 3 || requests[0] != "DELETE /event/events/1" || requests[len(requests)-1] != "DELETE /event/events/3" {
+		t.Errorf("requests %v; want the first and the last event to be deleted", requests)
+	}
+}
+
+// Without a tenant, or with an empty one (an unset shell variable), a command
+// fails: it must not change the current tenant.
+func TestMissingTenantSendsNothing(t *testing.T) {
+	c := newCLI(t)
+	const piped = "{\"a\":1}\n"
+	cases := []struct {
+		stdin string
+		args  []string
+		code  cmderrors.ExitCode
+	}{
+		{"", []string{"tenants", "delete", "--nullInput"}, cmderrors.ExitError},
+		{"", []string{"tenants", "delete", "--id", ""}, cmderrors.ExitError},
+		{piped, []string{"tenants", "delete"}, cmderrors.ExitNotFound404},
+		{piped, []string{"tenants", "disable"}, cmderrors.ExitNotFound404},
+		{"", []string{"tenants", "get", "--nullInput"}, cmderrors.ExitError},
+		{"", []string{"features", "tenants", "enable", "--key", "k", "--nullInput"}, cmderrors.ExitError},
+		{"", []string{"users", "delete", "--id", "u", "--tenant", "", "--nullInput"}, cmderrors.ExitError},
+		{"", []string{"microservices", "disable", "--id", "1", "--tenant", "", "--nullInput"}, cmderrors.ExitError},
+	}
+	for _, tc := range cases {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			_, code, message, requests := c.run(t, tc.stdin, append(tc.args, "--force")...)
+			if code != tc.code || len(requests) != 0 {
+				t.Errorf("exit %d (%s), requests %v; want exit %d and no request", code, message, requests, tc.code)
+			}
+		})
+	}
+}
+
+// The properties which v2.60.0 requires in the body.
+func TestRequiredBodyProperties(t *testing.T) {
+	c := newCLI(t)
+	for _, args := range [][]string{
+		{"applications", "create", "--name", "a"},
+		{"operations", "update", "--id", "1"},
+		{"tenants", "tfa", "update"},
+		{"firmware", "patches", "create", "--firmware", "1", "--version", "1.0"},
+		{"auditrecords", "create", "--type", "a", "--activity", "b", "--source", "1"},
+	} {
+		_, code, message, requests := c.run(t, "", append(args, "--nullInput", "--force")...)
+		if code != cmderrors.ExitUserError || !strings.Contains(message, "Body is missing required properties") || len(requests) != 0 {
+			t.Errorf("%v: exit %d (%s), requests %v; want exit 101 and no request", args, code, message, requests)
+		}
+	}
+}
