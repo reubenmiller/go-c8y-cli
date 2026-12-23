@@ -345,14 +345,24 @@ func resolveRole(ctx context.Context, r *references, _ *cobra.Command, value str
 	return r.client.UserRoles.ResolveID(ctx, value, nil)
 }
 
-// resolveRoleSelf returns the self link of a role. A name with wildcards is
-// looked up.
+// resolveRoleSelf returns the self link of a role, see ResolveRoleSelf.
 func resolveRoleSelf(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	id, err := r.client.UserRoles.ResolveID(ctx, value, nil)
+	return ResolveRoleSelf(ctx, r.client, value)
+}
+
+// ResolveRoleSelf returns the self link of a role. A name with wildcards is
+// looked up and the first match is used, as in v2.60.0. A self link is
+// returned unchanged.
+func ResolveRoleSelf(ctx context.Context, client *apiv2.Client, ref string) (string, error) {
+	baseURL := client.BaseURL().String()
+	if ref == "" || strings.Contains(ref, "/roles/") {
+		return RoleSelfLink(baseURL, ref), nil
+	}
+	id, err := client.UserRoles.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return "", err
 	}
-	return RoleSelfLink(r.client.BaseURL().String(), id), nil
+	return RoleSelfLink(baseURL, id), nil
 }
 
 // resolveRemoteAccessConfiguration resolves a remote access configuration of
