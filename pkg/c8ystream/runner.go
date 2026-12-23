@@ -833,8 +833,17 @@ func (r *Runner) finish(err error) error {
 // caps iteration: a driver (pipe or primary flag) ends via io.EOF, bounded by
 // --maxJobs; with no driver the command runs exactly once.
 func (r *Runner) producer(build Build) Producer {
+	items := 0
 	produce := Producer(func() (Job, error) {
 		in, err := r.nextItem()
+		if err == nil {
+			items++
+		} else if errors.Is(err, io.EOF) && items == 0 {
+			if pathErr := r.missingWithoutItems(); pathErr != nil {
+				items++
+				return nil, pathErr
+			}
+		}
 		if err != nil {
 			return nil, err
 		}
