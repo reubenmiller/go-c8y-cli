@@ -70,7 +70,7 @@ Get a list of firmware patches where the dependency version starts with '1.'
 
 	flags.WithOptions(
 		cmd,
-		flags.WithExtendedPipelineSupport("firmware", "firmware", false, "additionParents.references.0.managedObject.id", "id"),
+		flags.WithExtendedPipelineSupport("firmware", "firmware", true, "additionParents.references.0.managedObject.id", "id"),
 		flags.WithCollectionProperty("managedObjects"),
 		flags.WithPowershellName("Get-FirmwarePatchCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.managedObjectCollection+json", "application/vnd.com.nsn.cumulocity.managedObject+json"),
@@ -84,12 +84,9 @@ Get a list of firmware patches where the dependency version starts with '1.'
 // RunE executes the command
 func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	return repodetails.RunList(cmd, n.factory, repodetails.ListSpec{
-		Flag: "firmware",
+		Flag:           "firmware",
+		NoInputListAll: true,
 		Resolve: func(ctx context.Context, client *apiv2.Client, ref string) (string, error) {
-			// no firmware lists the items of all firmware, as in v2.60.0
-			if ref == "" {
-				return "", nil
-			}
 			return client.Repository.Firmware.Items.ResolveID(ctx, ref, nil)
 		},
 		Terms: func(in *c8ystream.Resolver) []string {
