@@ -8,9 +8,9 @@ package childref
 
 import (
 	"context"
-	"errors"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -53,7 +53,11 @@ func First(values []string) string {
 }
 
 // errChildType is the error of an unknown --childType, with the text of v2.60.0.
-var errChildType = errors.New("invalid value. childType only accepts asset,device,addition")
+var errChildType = cmderrors.CommandError{
+	Message:   "invalid value. childType only accepts asset,device,addition",
+	ErrorType: cmderrors.ErrTypeCommand,
+	ExitCode:  cmderrors.ExitError,
+}
 
 // Validate checks the --childType flag before the input is read, as v2.60.0
 // did: a missing or unknown type is an error also with an empty pipe. A value
