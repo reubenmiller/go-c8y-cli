@@ -244,6 +244,10 @@ func (r *Printer) PrintRequestDetails(w io.Writer, req *http.Request) {
 				body = pretty.Color(body, pretty.TerminalStyle)
 			}
 			fmt.Fprintf(w, "%s", body)
+			// the fence has its own line, also after a body on one line
+			if !bytes.HasSuffix(body, []byte("\n")) {
+				fmt.Fprintln(w)
+			}
 			fmt.Fprintf(w, "```\n")
 		} else {
 			sectionLabel.Fprint(w, "\n#### Body\n")
