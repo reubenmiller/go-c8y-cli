@@ -178,6 +178,23 @@ func TestColonNameInTheBodyIsAName(t *testing.T) {
 	}
 }
 
+// The agent of an operation is only looked up among the agents, as v2.60.0.
+func TestOperationAgentIsAnAgent(t *testing.T) {
+	c := newCLI(t)
+	c.serve(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, `{"managedObjects":[]}`)
+	})
+	for _, args := range [][]string{
+		{"operations", "create", "--data", "a=1", "--device", "1", "--agent", "peter"},
+		{"operations", "update", "--id", "1", "--status", "FAILED", "--agent", "peter"},
+	} {
+		_, code, message, requests := c.run(t, noPipe, append(args, "--force")...)
+		if code == cmderrors.ExitOK || len(requests) != 1 || !strings.Contains(requests[0], "com_cumulocity_model_Agent") {
+			t.Errorf("%v: exit %d %s, requests %v", args, code, message, requests)
+		}
+	}
+}
+
 // Usergroups and certificates are found by name as in v2.60.0: ignoring the
 // case, with wildcards, and a name is never a reference of the SDK.
 func TestGroupAndCertificateNames(t *testing.T) {

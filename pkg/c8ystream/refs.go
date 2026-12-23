@@ -46,6 +46,21 @@ func BodyRefs(body []byte, paths ...string) (json.RawMessage, error) {
 	return json.RawMessage(body), nil
 }
 
+// AgentBodyRef replaces a name at "agentId" of a request body with the id of the
+// agent, as v2.60.0. The SDK would also accept a device which is not an agent.
+func AgentBodyRef(ctx context.Context, client *apiv2.Client, body []byte) (json.RawMessage, error) {
+	value := gjson.GetBytes(body, "agentId")
+	if value.Type != gjson.String || value.Str == "" || c8ydata.IsID(value.Str) {
+		return json.RawMessage(body), nil
+	}
+	id, err := client.Agents.ResolveID(apiv2.ResolutionContext(ctx), NameOrID(value.Str), nil)
+	if err != nil {
+		return nil, err
+	}
+	body, err = sjson.SetBytes(body, "agentId", id)
+	return json.RawMessage(body), err
+}
+
 // firstOfList returns the value without surrounding space. Of a comma list it
 // returns the first part which is an id, else the first part which is not empty.
 func firstOfList(value string, isID func(string) bool) string {
