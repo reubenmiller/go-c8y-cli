@@ -630,12 +630,12 @@ func (r *Runner) run(newProducer func() Producer) error {
 	}
 
 	collector := &ErrorCollector{Max: cfg.AbortOnErrorCount()}
-	if cfg.WithError() && (cfg.GetOutputTemplate() != "" || len(cfg.GetJSONSelect()) > 0) {
-		// --withError with shaping: route each item's error body to stdout as a
-		// document so --outputTemplate/--select can process it, matching v1.
-		// Plain --withError skips the pipeline (whose renderer sorts JSON keys)
-		// and lets the post-command handler write the error document verbatim
-		// (CommandError.JSONString field order), byte-identical to v1.
+	if cfg.WithError() && cfg.GetOutputTemplate() != "" && len(cfg.GetJSONSelect()) == 0 {
+		// --withError with --outputTemplate: route each item's error body to
+		// stdout as a document so the template can process it, matching v1.
+		// Otherwise the post-command handler writes the error document verbatim
+		// (CommandError.JSONString field order), byte-identical to v1: --select
+		// does not apply to it.
 		collector.Emit = r.errorDocument
 	}
 	// Each item error is reported as it occurs through the standard post-command
@@ -659,6 +659,12 @@ func (r *Runner) run(newProducer func() Producer) error {
 					log.Errorf("could not write the error to the output file. %s", werr)
 				}
 			}
+		}
+		// --withError with --select: v2.60.0 printed the selected (empty)
+		// error document before the whole one
+		if cfg.WithError() && len(cfg.GetJSONSelect()) > 0 && cfg.GetOutputTemplate() == "" &&
+			cfg.GetOutputFormat() == config.OutputJSON && isResponseError(err) {
+			fmt.Fprintln(r.Cmd.OutOrStdout(), "{}")
 		}
 		processedErrs = append(processedErrs, r.Factory.CheckPostCommandError(converted))
 	}

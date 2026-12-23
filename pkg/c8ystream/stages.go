@@ -63,7 +63,7 @@ func (c *ErrorCollector) Stage() output.Stage {
 					yield(jsondoc.Empty(), cmderrors.NewErrorWithExitCode(
 						cmderrors.ExitAbortedWithErrors,
 						nil,
-						fmt.Sprintf("aborted batch as the error count (%d) reached the limit", len(c.Errors)),
+						fmt.Sprintf("aborted batch as error count has been exceeded. totalErrors=%d", len(c.Errors)),
 					))
 					return
 				}
