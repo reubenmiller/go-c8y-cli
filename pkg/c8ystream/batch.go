@@ -91,5 +91,5 @@ func (r *Runner) batchProducer(size int, item BatchItem, send BatchCall) Produce
 		}
 		return job, nil
 	})
-	return Limit(produce, r.Config.GetMaxJobs())
+	return r.limitJobs(produce)
 }

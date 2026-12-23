@@ -44,7 +44,7 @@ func (r *Runner) wrapRawFileJob(pathTemplate string, job Job) Job {
 					failed = true
 					return yield(doc, err)
 				}
-				if pages, _, _ := capture.get(); len(pages) == 0 && !state.handled.Load() {
+				if !capture.hasPages() && !state.handled.Load() {
 					raw := doc.Raw()
 					if werr := writeRawFile(pathTemplate, raw, rawFileFields(nil, raw)); werr != nil {
 						failed = true

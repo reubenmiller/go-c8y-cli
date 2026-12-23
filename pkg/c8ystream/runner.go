@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -93,6 +94,9 @@ type Runner struct {
 	viewDefinition  *dataview.Definition // the view applied to the output; its column widths apply to tables
 	consoleRenderer *consoleRenderer     // the table/json renderer; nil for csv/tsv
 	index           int64
+	jobLimitReached atomic.Bool // --maxJobs stopped the command with input left
+	noJobLimit      bool        // --maxJobs does not apply, see unlimitedJobs
+	quietJobLimit   bool        // --maxJobs stops without an error, see InputFlag
 	fileReceived    atomic.Bool // a response with a body was received (--outputFile)
 
 	// tmplInput is the current item's raw input, kept pointed at the item being
@@ -133,8 +137,10 @@ func NewRunner(cmd *cobra.Command, f *cmdutil.Factory) (*Runner, error) {
 }
 
 // Input reads piped stdin one item per line (the default driver). With no
-// pipe the command runs once. Other flags can reference the current item via
-// `-`/`-.path`.
+// pipe the command runs once. An empty pipe returns
+// iterator.ErrEmptyPipeInput (the command then sends nothing and exits 0),
+// unless --allowEmptyPipe is set, which treats it like no pipe. Other flags can
+// reference the current item via `-`/`-.path`.
 func (r *Runner) Input() error {
 	// This driver owns stdin, so neutralise the legacy single-flag pipe
 	// binding (e.g. WithExtendedPipelineSupport's target) to avoid a second
@@ -155,7 +161,8 @@ func (r *Runner) Input() error {
 	switch {
 	case err == nil:
 		r.driver = driver
-	case errors.Is(err, iterator.ErrNoPipeInput), errors.Is(err, iterator.ErrEmptyPipeInput):
+	case errors.Is(err, iterator.ErrNoPipeInput),
+		errors.Is(err, iterator.ErrEmptyPipeInput) && r.Config != nil && r.Config.AllowEmptyPipe():
 		// No pipe, so stdin cannot be double-read: restore the per-flag pipe
 		// binding (Disabled stays true, so getters matching PipeOptions.Name
 		// read the flag's own values — including a file reference, one item
@@ -237,8 +244,12 @@ func (r *Runner) InputFlag(name string) error {
 		// No pipeline annotation: the flag itself drives the loop and piped
 		// items are read by the flag's own name.
 		pipeOpts = &flags.PipelineOptions{Name: name, Property: name}
+		// v2.60.0 did not read piped input here, so the command ran once and
+		// --maxJobs could not fail it
+		r.quietJobLimit = true
 	}
 	pipeOpts.Disabled = pipeOpts.Disabled || r.stdinDisabled()
+	pipeOpts.EmptyPipe = r.Config != nil && r.Config.AllowEmptyPipe()
 	iter, err := flags.NewFlagWithPipeIterator(r.Cmd, pipeOpts, true)
 	if err != nil {
 		if name == "device" && errors.Is(err, fileguard.ErrDenied) && r.assert == nil && !devicePathCommand(r.Cmd) {
@@ -279,6 +290,13 @@ func devicePathCommand(cmd *cobra.Command) bool {
 		}
 	}
 	return false
+}
+
+// unlimitedJobs reports whether the command waits for each item in turn:
+// v2.60.0 did not apply --maxJobs to these commands.
+func unlimitedJobs(cmd *cobra.Command) bool {
+	path := cmd.CommandPath() + " "
+	return strings.HasSuffix(path, " inventory wait ") || strings.HasSuffix(path, " operations wait ")
 }
 
 // stdinDisabled reports whether reading piped input from stdin is turned off
@@ -324,7 +342,8 @@ func (r *Runner) detectPipeOverride() {
 	})
 }
 
-// InputRaw makes a flag the iterating driver like InputFlag, but yields each
+// InputRaw makes a flag the iterating driver like InputFlag (but, as v2.60.0,
+// an empty pipe is an error also with --allowEmptyPipe), but yields each
 // item whole (no pipeline-property extraction) and keeps only JSON lines.
 // Use for passthrough commands (e.g. util show) where the item itself is the
 // payload. Read it back in Build with in.Input().
@@ -342,6 +361,9 @@ func (r *Runner) InputRaw(name string) error {
 		r.driver = iter
 	}
 	r.primaryName = name
+	// the passthrough commands send nothing, and v2.60.0 printed every item
+	// whatever --maxJobs says
+	r.noJobLimit = true
 	return nil
 }
 
@@ -620,10 +642,11 @@ func (r *Runner) run(newProducer func() Producer) error {
 	} else {
 		finalErr = r.collapseErrors(collector.Errors)
 	}
+	finalErr = r.jobLimitError(finalErr, len(collector.Errors))
 	if finalErr == nil {
 		return nil
 	}
-	if collector.Emit != nil {
+	if collector.Emit != nil && len(collector.Errors) > 0 {
 		// The error body was already emitted to stdout as a document by the
 		// pipeline (--withError); tell the post-command handler not to write it
 		// again so it only sets the exit code and logs to stderr.
@@ -633,6 +656,49 @@ func (r *Runner) run(newProducer func() Producer) error {
 		}
 	}
 	return r.finish(finalErr)
+}
+
+// limitJobs caps the producer at --maxJobs jobs. When the cap is reached and
+// the input has another item, the command fails (see jobLimitError).
+func (r *Runner) limitJobs(p Producer) Producer {
+	n := r.Config.GetMaxJobs()
+	if r.noJobLimit || unlimitedJobs(r.Cmd) {
+		n = 0
+	}
+	return Limit(p, n, func() {
+		if r.driver == nil || r.quietJobLimit {
+			return
+		}
+		// the item is only read: it is not resolved, and nothing is sent for it
+		if _, _, err := r.driver.GetNext(); errors.Is(err, io.EOF) {
+			return
+		}
+		if log, err := r.Factory.Logger(); err == nil && log != nil {
+			log.Infof("maximum jobs reached: limit=%d", n)
+		}
+		r.jobLimitReached.Store(true)
+	})
+}
+
+// jobLimitError adds the --maxJobs limit to the result of a command whose
+// input was not used up, as v2.60.0: without a job error the command fails
+// with exit code 105, a single job error stays as it is, and the summary of
+// several names the limit.
+func (r *Runner) jobLimitError(err error, jobErrors int) error {
+	if !r.jobLimitReached.Load() {
+		return err
+	}
+	switch {
+	case jobErrors == 0:
+		return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitJobLimitExceeded,
+			fmt.Sprintf("max job limit exceeded. limit=%d", r.Config.GetMaxJobs()))
+	case jobErrors > 1:
+		if ce, ok := err.(cmderrors.CommandError); ok {
+			ce.Message += ". job limit exceeded=true"
+			return ce
+		}
+	}
+	return err
 }
 
 // finish runs the command's final error through the post-command handling.
@@ -709,9 +775,10 @@ func (r *Runner) producer(build Build) Producer {
 	})
 
 	if r.driver != nil {
-		return Limit(produce, r.Config.GetMaxJobs())
+		return r.limitJobs(produce)
 	}
-	return Limit(produce, 1)
+	// without input the command runs once
+	return Limit(produce, 1, nil)
 }
 
 // buildError is the error of an item whose call could not be built. A name

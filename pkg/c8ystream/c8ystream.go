@@ -40,14 +40,18 @@ type Job func(ctx context.Context) output.Seq
 // error is surfaced and ends iteration.
 type Producer func() (Job, error)
 
-// Limit caps a producer at n jobs. n <= 0 means no limit.
-func Limit(p Producer, n int64) Producer {
+// Limit caps a producer at n jobs. n <= 0 means no limit. atLimit (nil: none)
+// is called when the producer is asked for a job after the n-th one.
+func Limit(p Producer, n int64, atLimit func()) Producer {
 	if n <= 0 {
 		return p
 	}
 	count := int64(0)
 	return func() (Job, error) {
 		if count >= n {
+			if atLimit != nil {
+				atLimit()
+			}
 			return nil, io.EOF
 		}
 		count++
