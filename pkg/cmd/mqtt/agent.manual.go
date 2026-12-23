@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"os/signal"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/MakeNowJust/heredoc/v2"
@@ -94,11 +97,11 @@ feature without writing an agent. thin-edge.io is an agent for real devices.
 
 By default nothing is executed. --on <operation>=<program> starts your own
 program for an operation. The program gets the operation as JSON on standard
-input, and no arguments. There is no shell, and the environment has no
-passwords or tokens. Exit code 0 is SUCCESSFUL (the output of a c8y_Command is
-its result), any other one FAILED with the last line of standard error. The
-program gets text from everybody who may create operations for the device, so
-it must not pass that text to a shell.
+input, and no arguments. There is no shell, and the environment has none of the
+passwords and tokens of c8y. Exit code 0 is SUCCESSFUL (the output of a
+c8y_Command is its result), any other one FAILED with the last line of standard
+error. The program gets text from everybody who may create operations for the
+device, so it must not pass that text to a shell.
 
 The device is created when it does not exist, and --supports and --on replace
 the list of supported operations of an existing device. An operation which is
@@ -215,7 +218,7 @@ func (n *cmdAgent) RunE(cmd *cobra.Command, args []string) error {
 		}
 	}()
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ctx, stop := stopContext(in.Context(), duration)
+		ctx, stop := agentContext(in.Context(), duration)
 		if err := a.start(ctx, r, start); err != nil {
 			stop()
 			return nil, commandError(err)
@@ -223,12 +226,42 @@ func (n *cmdAgent) RunE(cmd *cobra.Command, args []string) error {
 		return func(context.Context) any {
 			return output.Seq(func(yield func(jsondoc.JSONDoc, error) bool) {
 				defer stop()
-				if err := a.run(ctx, yield); err != nil {
-					yield(jsondoc.Empty(), commandError(err))
+				// the agent still answers the running operation when the
+				// output has ended, and yield must not be called then
+				ended := false
+				emit := func(doc jsondoc.JSONDoc, err error) bool {
+					ended = ended || !yield(doc, err)
+					return !ended
+				}
+				if err := a.run(ctx, emit); err != nil {
+					emit(jsondoc.Empty(), commandError(err))
 				}
 			})
 		}, nil
 	})
+}
+
+// agentContext is stopContext, which also ends the agent in order when its
+// terminal is closed or its output has no reader any more. Otherwise the signal
+// ends the process at once: a running operation stays in EXECUTING, and a
+// program of --on runs on without a time limit.
+func agentContext(parent context.Context, duration time.Duration) (context.Context, context.CancelFunc) {
+	// A caught SIGPIPE makes the write to standard output fail, which stops the
+	// agent. The signal itself does not stop it: it is also sent for a closed
+	// socket, and for a program which does not read its input.
+	caught := make(chan os.Signal, 1)
+	signal.Notify(caught, syscall.SIGPIPE)
+	ctx, stopHangup := parent, context.CancelFunc(func() {})
+	// nohup ignores SIGHUP, and the agent then has to go on
+	if !signal.Ignored(syscall.SIGHUP) {
+		ctx, stopHangup = signal.NotifyContext(parent, syscall.SIGHUP)
+	}
+	ctx, stop := stopContext(ctx, duration)
+	return ctx, func() {
+		stop()
+		stopHangup()
+		signal.Stop(caught)
+	}
 }
 
 // operations checks the flags of the operations, and returns the supported ones

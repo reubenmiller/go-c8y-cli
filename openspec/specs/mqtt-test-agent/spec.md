@@ -47,9 +47,20 @@ With `--on <operation>=<program>` the agent SHALL start the program without argu
 - **THEN** the agent fails before it connects
 
 ### Requirement: The agent leaves no open operation
-When the agent ends, an operation in EXECUTING SHALL be set to FAILED with the reason that the agent was stopped, and its program SHALL be stopped.
+When the agent ends, an operation in EXECUTING SHALL be set to FAILED with the reason that the agent was stopped, and its program SHALL be stopped. This also applies when its terminal is closed, and when nobody reads its output any more. When the connection itself has ended, the agent can not send the status: it SHALL stop the program and warn that the operation stays in EXECUTING.
 
 #### Scenario: Ctrl-C while an operation runs
 - **WHEN** the agent is interrupted during `--delay 60s`
 - **THEN** it ends within 3 s and the operation is FAILED with `The agent was stopped`
 
+#### Scenario: The terminal is closed
+- **WHEN** the agent gets SIGHUP while a program of `--on` runs
+- **THEN** the program is stopped, and the operation is FAILED with `The agent was stopped`
+
+#### Scenario: The output has no reader
+- **WHEN** `c8y mqtt agent | head -1` runs and an operation arrives
+- **THEN** the operation is FAILED with `The agent was stopped`, and the agent ends
+
+#### Scenario: The owner of the connection ends
+- **WHEN** a joined agent runs a program and the owner of the connection ends
+- **THEN** the program is stopped, the agent warns that the operation stays in EXECUTING, and ends with exit code 100

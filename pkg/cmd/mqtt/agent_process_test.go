@@ -7,6 +7,7 @@ package mqtt_test
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -176,7 +177,9 @@ func TestAgentStopped(t *testing.T) {
 	id := s.deviceID("dev01")
 	for name, stop := range map[string]func(*process){
 		"interrupt": func(p *process) { require.NoError(t, p.cmd.Process.Signal(os.Interrupt)) },
-		"duration":  func(*process) {},
+		// the terminal is closed
+		"hangup":   func(p *process) { require.NoError(t, p.cmd.Process.Signal(syscall.SIGHUP)) },
+		"duration": func(*process) {},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := &session{t: t, host: s.host, env: s.env}
@@ -194,6 +197,39 @@ func TestAgentStopped(t *testing.T) {
 			assert.Equal(t, "FAILED", s.operation(op).Get("status").String())
 			assert.Equal(t, "The agent was stopped", s.operation(op).Get("failureReason").String())
 			assert.Equal(t, []string{"PENDING", "EXECUTING", "FAILED"}, steps(p.out.String(), "c8y_Restart"))
+		})
+	}
+}
+
+// Nobody reads the output any more, e.g. "c8y mqtt agent | head -1"
+func TestAgentOutputEnds(t *testing.T) {
+	s := newSession(t, computer(t), "t12345")
+	s.createDevice("dev01")
+	id := s.deviceID("dev01")
+	for name, args := range map[string][]string{
+		"simulated": {"--supports", "c8y_Command", "--delay", "60s"},
+		"program":   {"--on", "c8y_Command=" + script(t, "sleep 3600")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := &session{t: t, host: s.host, env: s.env}
+			op := s.createOperation(id, `{c8y_Command:{text:'run'}}`)
+			cmd := exec.Command(filepath.Join(binDir, "c8y"), append([]string{"mqtt", "agent", "--clientId", "dev01", "--duration", "30s"}, args...)...)
+			cmd.Env, cmd.Dir = s.env, t.TempDir()
+			var errOut buffer
+			cmd.Stderr = &errOut
+			out, err := cmd.StdoutPipe()
+			require.NoError(t, err)
+			require.NoError(t, cmd.Start())
+			t.Cleanup(func() { _ = cmd.Process.Kill() })
+			_, err = out.Read(make([]byte, 1))
+			require.NoError(t, err)
+			require.NoError(t, out.Close())
+			started := time.Now()
+			_ = cmd.Wait()
+			assert.Less(t, time.Since(started), 15*time.Second)
+			assert.NotContains(t, errOut.String(), "panic")
+			assert.Equal(t, "FAILED", s.operation(op).Get("status").String(), errOut.String())
+			assert.Equal(t, "The agent was stopped", s.operation(op).Get("failureReason").String())
 		})
 	}
 }
@@ -304,11 +340,20 @@ func TestAgentProgram(t *testing.T) {
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return syscall.Kill(child, 0) != nil }, 5*time.Second, 50*time.Millisecond)
 
-	// Ctrl-C stops the program too
-	op = s.createOperation(id, `{c8y_Command:{text:'run'}}`)
-	p = runAgent(s, "--on", "c8y_Command="+script(t, `sleep 3600`))
-	s.waitOperation(op, "EXECUTING")
-	require.NoError(t, p.cmd.Process.Signal(os.Interrupt))
-	require.Equal(t, 0, p.wait(), p.errOut.String())
-	assert.Equal(t, "The agent was stopped", s.operation(op).Get("failureReason").String())
+	// Ctrl-C and a closed terminal stop the program too
+	for _, stop := range []syscall.Signal{syscall.SIGINT, syscall.SIGHUP} {
+		require.NoError(t, os.RemoveAll(pid))
+		op = s.createOperation(id, `{c8y_Command:{text:'run'}}`)
+		p = runAgent(s, "--on", "c8y_Command="+script(t, `echo $$ > `+pid+`.new; mv `+pid+`.new `+pid+`; sleep 3600`))
+		require.Eventually(t, func() bool {
+			data, err = os.ReadFile(pid)
+			return err == nil
+		}, 30*time.Second, 50*time.Millisecond)
+		program, err := strconv.Atoi(strings.TrimSpace(string(data)))
+		require.NoError(t, err)
+		require.NoError(t, p.cmd.Process.Signal(stop))
+		require.Equal(t, 0, p.wait(), p.errOut.String())
+		assert.Equal(t, "The agent was stopped", s.operation(op).Get("failureReason").String())
+		require.Eventually(t, func() bool { return syscall.Kill(program, 0) != nil }, 5*time.Second, 50*time.Millisecond, stop.String())
+	}
 }
