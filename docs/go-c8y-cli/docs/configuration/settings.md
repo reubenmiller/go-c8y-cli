@@ -310,7 +310,7 @@ Cache time-to-live (TTL) settings to control the maximum age that a cached respo
 
 Default help level used when the `--help` flag is given without a value. Defaults to `all`, which shows the command's own flags and all of the global flags.
 
-Valid values are `all`, `local`, `global`, `category`, or one or more categories of the global flags (i.e. `output`, `pagination`, `session`). Multiple values can be combined using a comma separated list, i.e. `local,output`. See the [help](../concepts/common-parameters#help) parameter for the full list of categories.
+Valid values are `all`, `local`, `global`, `category`, or one or more categories of the global flags (i.e. `output`, `pagination`, `session`). Multiple values can be combined using a comma separated list, i.e. `local,output`. See the [help](../concepts/common-parameters.md#help) parameter for the full list of categories.
 
 A level given on the command line (i.e. `--help all`) overrides this setting.
 
