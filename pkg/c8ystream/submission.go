@@ -37,6 +37,8 @@ type submission struct {
 	targetInfo     string // "host <fqdn> (tenant <id>)" shown in the prompt
 	delay          time.Duration
 	delayBefore    time.Duration
+	// logDeclined logs a request which the user did not confirm
+	logDeclined func(jobID int64, all bool, err error, path string)
 
 	mu          sync.Mutex
 	jobID       int64
@@ -59,6 +61,7 @@ func (r *Runner) newSubmission() *submission {
 	if !s.confirmActive() && !s.hasDelays() {
 		return nil
 	}
+	s.logDeclined = r.logDeclined
 	// Target shown in the prompt (best-effort, taken from the session so it does not send any request)
 	if session, err := r.Factory.ClientSession(); err == nil {
 		if session.Host != "" {
@@ -126,9 +129,38 @@ func (s *submission) confirm(req *http.Request) (proceed bool, err error) {
 	case prompt.ConfirmNoToAll:
 		// Cancel this and every remaining item; surface the abort once.
 		s.aborted = true
+		s.declined(true, promptErr, req)
 		return false, promptErr
 	default: // ConfirmNo: skip just this item, recorded as an item error
+		s.declined(false, promptErr, req)
 		return false, promptErr
+	}
+}
+
+func (s *submission) declined(all bool, err error, req *http.Request) {
+	if s.logDeclined == nil || err == nil {
+		return
+	}
+	path := ""
+	if req != nil && req.URL != nil {
+		path = req.URL.Path
+	}
+	s.logDeclined(s.jobID, all, err, path)
+}
+
+// logDeclined writes the skipped job to the log and to the activity log, as the
+// worker of v2.60.0 did.
+func (r *Runner) logDeclined(jobID int64, all bool, err error, path string) {
+	if log, logErr := r.Factory.Logger(); logErr == nil && log != nil {
+		if all {
+			log.Infof("skipping job: %d. %s", jobID, err)
+			log.Infof("cancelling all remaining jobs")
+		} else {
+			log.Warningf("skipping job: %d. %s", jobID, err)
+		}
+	}
+	if activity, logErr := r.Factory.ActivityLogger(); logErr == nil && activity != nil {
+		activity.LogCustom(err.Error() + ". " + strings.TrimPrefix(path, "/"))
 	}
 }
 

@@ -2,7 +2,10 @@ package c8ystream
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -32,5 +35,23 @@ func TestConfirmMessage(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// A request which the user declines is reported with the job and the path.
+func TestDeclined(t *testing.T) {
+	req, err := http.NewRequest(http.MethodDelete, "http://localhost/inventory/managedObjects/10", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	s := &submission{jobID: 2, logDeclined: func(jobID int64, all bool, err error, path string) {
+		got = append(got, fmt.Sprintf("%d %t %s %s", jobID, all, err, path))
+	}}
+	s.declined(false, errors.New("no"), req)
+	s.declined(true, errors.New("no"), nil)
+	s.declined(true, nil, req)
+	if want := []string{"2 false no /inventory/managedObjects/10", "2 true no "}; !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
