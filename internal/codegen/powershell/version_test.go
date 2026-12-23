@@ -44,3 +44,33 @@ func TestResolveVersion(t *testing.T) {
 		})
 	}
 }
+
+// GoReleaser also accepts a lightweight tag, so the module must not get the version of the
+// annotated tag before it. The tags of the extension SDK are not versions of the module
+func TestResolveVersionOfALightweightTag(t *testing.T) {
+	dir := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		args = append([]string{"-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"}, args...)
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("commit", "-q", "--allow-empty", "-m", "first")
+	git("tag", "-a", "v2.60.0", "-m", "v2.60.0")
+	git("commit", "-q", "--allow-empty", "-m", "second")
+	git("tag", "v3.0.0-beta.1")
+	git("tag", "-a", "pkg/extsdk/v0.1.0", "-m", "pkg/extsdk/v0.1.0")
+
+	got, err := ResolveVersion(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := GitVersion{Version: "3.0.0", Prerelease: "beta1", IsPrerelease: true}
+	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
