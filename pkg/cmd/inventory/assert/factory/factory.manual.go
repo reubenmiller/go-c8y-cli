@@ -5,10 +5,14 @@ package factory
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"slices"
 	"time"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ywait"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/clio"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
@@ -78,6 +82,11 @@ func New(cmd *cobra.Command, f *cmdutil.Factory, a Assert) *cobra.Command {
 		strict, err := cmd.Flags().GetBool("strict")
 		if err != nil {
 			return err
+		}
+		// nothing to assert: an error as in v2.60.0, not a failed assertion
+		if values, err := flags.GetFlagStringValues(cmd, flag); flag == "device" && err == nil &&
+			!slices.ContainsFunc(values, func(v string) bool { return v != "" }) && !clio.HasPipedInput(os.Stdin) {
+			return fmt.Errorf("missing required parameters. [%s]", flag)
 		}
 		r, err := c8ystream.NewRunner(cmd, f)
 		if err != nil {

@@ -285,7 +285,15 @@ func (n *CmdAPI) RunE(cmd *cobra.Command, args []string) error {
 	cmd.SilenceUsage = true
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		urlHost, path, query, err := requestURL(urlTemplate, itemURL(in), pathPrefix)
+		target := itemURL(in)
+		// No url argument, no --url and no url in the input: v2.60.0 reported
+		// an unresolved reference and sent no request
+		if target == "" && uri == "" && !cmd.Flags().Changed("url") {
+			notFound := cmderrors.NewUserErrorWithExitCode(cmderrors.ExitNotFound404, cmderrors.ErrNoMatchesFound)
+			notFound.StatusCode = http.StatusNotFound
+			return nil, notFound
+		}
+		urlHost, path, query, err := requestURL(urlTemplate, target, pathPrefix)
 		if err != nil {
 			return nil, cmderrors.NewUserError(err)
 		}

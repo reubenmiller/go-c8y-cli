@@ -317,7 +317,7 @@ func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
 	pipeOpts.Disabled = pipeOpts.Disabled || r.stdinDisabled()
 	flagFirst := slices.Contains(opts, FlagFirst) && r.Cmd.Flags().Changed(name)
 	if flagFirst && !r.hasFlagValue(name) {
-		return missingParameter(name)
+		return r.deferMissingParameter(name, missingParameter(name))
 	}
 	if flagFirst || slices.Contains(opts, FlagOnly) {
 		pipeOpts.Disabled = pipeOpts.Disabled || !r.hasPipeReference()
@@ -331,7 +331,7 @@ func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
 			// assert command, as in v1.
 			return cmderrors.NewUserError(err)
 		}
-		return err
+		return r.deferMissingParameter(name, err)
 	}
 	if iter != nil && !slices.Contains(opts, PipeFirst) && !slices.Contains(opts, FlagFirst) {
 		// Mirror v1 (flags.WithStringSliceValues): an explicit --<name> value
@@ -356,7 +356,7 @@ func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
 	r.detectPipeOverride()
 	if slices.Contains(opts, FlagFirst) {
 		if iter == nil {
-			return missingParameter(name)
+			return r.deferMissingParameter(name, missingParameter(name))
 		}
 		r.primaryRequired = true
 	}
@@ -833,7 +833,13 @@ func (r *Runner) producer(build Build) Producer {
 		if r.primaryRequired && in.primary == "" {
 			err = cmderrors.ErrNoMatchesFound
 		} else {
-			call, err = build(in)
+			var abort bool
+			if abort, err = in.missingPathParams(); err != nil && abort {
+				return nil, err
+			}
+			if err == nil {
+				call, err = build(in)
+			}
 		}
 		if err != nil {
 			// A per-item build/validation error (e.g. a missing required body
@@ -849,6 +855,7 @@ func (r *Runner) producer(build Build) Producer {
 			}), nil
 		}
 		item := in.primary
+		target := confirmItem{input: in.input, value: in.primary}
 		job := Job(func(ctx context.Context) output.Seq {
 			// One approval scope per input item: an item whose call sends
 			// several requests (upload then update, ...) is confirmed once.
@@ -857,6 +864,7 @@ func (r *Runner) producer(build Build) Producer {
 			// error, as go-c8y-cli always did: the SDK returns both as errors.
 			// Resolver lookups use runCtx and keep their own behavior.
 			callCtx := apiv2.WithApprovalScope(ctx, true)
+			callCtx = context.WithValue(callCtx, confirmItemKey{}, target)
 			if r.getPageSize > 0 {
 				callCtx = apiv2.WithRequestHook(callCtx, defaultPageSizeHook(r.getPageSize))
 			}

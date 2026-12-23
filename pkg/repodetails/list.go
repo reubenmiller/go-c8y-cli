@@ -2,10 +2,13 @@ package repodetails
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
@@ -22,6 +25,10 @@ type ListSpec struct {
 	// Flag is the flag of the firmware or software (an id or a name, from the
 	// pipeline or --firmware / --software).
 	Flag string
+	// NoInputListAll lists the items of all firmware when the Flag has no value
+	// and nothing is piped. Piped input which names no firmware stays an error:
+	// it must not list the items of all of them.
+	NoInputListAll bool
 	// Resolve returns the id of the firmware or software the Flag names. An
 	// empty reference gives an empty id, which leaves out the bygroupid term
 	// (software lists the versions of all software).
@@ -60,8 +67,13 @@ func RunList(cmd *cobra.Command, f *cmdutil.Factory, spec ListSpec) error {
 	if err != nil {
 		return err
 	}
+	listAll := false
 	if err := r.InputFlag(spec.Flag); err != nil {
-		return err
+		var missing *flags.ParameterError
+		if !spec.NoInputListAll || !errors.As(err, &missing) {
+			return err
+		}
+		listAll = true
 	}
 	client, err := r.Client()
 	if err != nil {
@@ -77,9 +89,15 @@ func RunList(cmd *cobra.Command, f *cmdutil.Factory, spec ListSpec) error {
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		// Resolve the reference to an id under a real (dry-disabled) context so
 		// the bygroupid term is correct even under --dry.
-		groupID, err := spec.Resolve(in.ResolveContext(), client, c8ystream.NameOrID(in.String(spec.Flag)))
-		if err != nil {
-			return nil, err
+		ref, groupID := in.String(spec.Flag), ""
+		if spec.NoInputListAll && !listAll && ref == "" {
+			return nil, cmderrors.NewNoMatchesFoundError("")
+		}
+		if !listAll {
+			var err error
+			if groupID, err = spec.Resolve(in.ResolveContext(), client, c8ystream.NameOrID(ref)); err != nil {
+				return nil, err
+			}
 		}
 		opt := managedobjects.ListOptions{
 			Query: ListQuery(QueryTerm(queryTemplate, in.String("query")), groupID, spec.Terms(in), orderBy),
