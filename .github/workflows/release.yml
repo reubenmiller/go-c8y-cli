@@ -12,7 +12,7 @@ jobs:
     steps:
       # free disk space due to avoid runner errors when it runs out of space
       - name: Free Disk Space (Ubuntu)
-        uses: jlumbroso/free-disk-space@main
+        uses: jlumbroso/free-disk-space@3f13feab2962a87273d379ebc36ea159527e6cc9 # v1.3.2
         with:
           tool-cache: false
           android: true
@@ -59,4 +59,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{secrets.HOMEBREW_TAP_GITHUB_TOKEN}}
-        run: task generate release
+          # Without it, v3.0.0 on the commit of v3.0.0-beta.2 would build v3.0.0-beta.2 again
+          GORELEASER_CURRENT_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        # A run which was started by hand on a branch publishes nothing
+        run: task generate release -- ${{ github.ref_type != 'tag' && '--snapshot' || '' }}

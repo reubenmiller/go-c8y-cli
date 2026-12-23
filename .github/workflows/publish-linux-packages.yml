@@ -53,6 +53,9 @@ jobs:
         repo-token: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Build Powershell Module
+      env:
+        # Without it, v3.0.0 on the commit of v3.0.0-beta.2 would build v3.0.0-beta.2 again
+        GORELEASER_CURRENT_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       run: task generate build
 
     - uses: actions/upload-artifact@v6
