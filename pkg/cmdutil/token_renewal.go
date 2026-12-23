@@ -119,9 +119,7 @@ func (f *Factory) renewExpired(token string) string {
 		return token
 	}
 	baseURL, auth, _ := f.resolveSession(cfg, log)
-	if auth.Token != token {
-		auth.Token = token
-	}
+	auth.Token = token
 	renewer := f.tokenRenewer(cfg, baseURL, auth)
 	if renewer == nil {
 		return token

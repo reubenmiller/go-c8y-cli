@@ -175,6 +175,55 @@ set-session
 You can also provide additional flags to set session, as these are passed directly to the underlying `c8y sessions login` command.
 :::
 
+## Renewal of session tokens
+
+A token of a session expires, and the platform can revoke it. **c8y** v3 then renews it, and the command continues. A valid token is used as it is.
+
+A command renews the token when the expiry time of the token has passed, or when the platform refuses it with a 401. It does this once. A refused request is sent again once, also a `POST`, as the platform did nothing with it. A dry run (`--dry`) never renews.
+
+The new token comes from one of these, in this order:
+
+1. The session file, when another command or terminal renewed the token already.
+2. One login with the password of the session.
+
+The new token replaces the old one in the session file. It is encrypted when the file is, and nothing else in the file changes. Commands which run at the same time log in once. `C8Y_TOKEN` keeps the old value until the next `set-session`, and **c8y** takes the new token from the file.
+
+The password stays where it is. It is read at the moment of the login, and it is not exported, logged or stored in another place.
+
+There is no renewal by login in these cases. The command then fails with the 401 as before, and a warning gives the reason:
+
+* The session has no password which can be read.
+* The session is encrypted and `C8Y_PASSPHRASE` is not set. **c8y** never asks for it here.
+* The session needs a two-factor code, or signs in with SSO or a certificate, or comes from a password manager.
+* The token belongs to another user than the session, or the session file is for another host.
+* The last login with this session was refused. **c8y** tries again when the session file changes, for example after `set-session`. This protects your account from being locked.
+
+Run `set-session` to sign in again.
+
+### Without a stored password
+
+Set `storage.storePassword` to `false` if you do not want the password in the session file. A token which another command saved is still used. An expired token then needs `set-session`.
+
+### Passphrase of encrypted sessions
+
+A renewal by login needs to read the password, so `C8Y_PASSPHRASE` has to be set. The shell helpers set it when `encryption.cachePassphrase` is on, which is the default of the addons.
+
+### Environment variables only (CI)
+
+With `C8Y_HOST`, `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` and no session file, an expired token is renewed with these values. The new token is only kept in memory.
+
+### Programs and extensions
+
+A command which starts an extension renews an expired token first. Other programs which read `C8Y_TOKEN` keep the old token. Use `c8y sessions login` to get a new one for them. `c8y mcp serve` renews the token of its own session.
+
+### Turn it off
+
+```bash
+c8y settings update session.autoRenewToken false
+# or for one terminal
+export C8Y_SETTINGS_SESSION_AUTORENEWTOKEN=false
+```
+
 ## Activate a session from a session provider
 
 By default, `set-session` lists the session files that go-c8y-cli manages. A session provider can return the session from somewhere else instead, for example a password manager.

@@ -38,6 +38,8 @@ Not confirmed:
 
 A new token from the platform was planned as a source between these two. It is dropped, because the live check could not confirm it (see "Live check").
 
+A login counts as failed when the platform refuses it (a 4xx other than 408 and 429). A login which got no answer (network error, timeout, 429, 5xx) does not block the next command, as it does not count against the account.
+
 **D2: Only when needed.** Before a request, when the expiry time of the token has passed. After a 401, once for each command: the refused request is sent again one time, also a POST, because the platform refused it before it did anything. A second 401 is returned to the user. `--dry` never renews.
 
 **D3: The password stays where it is.** It is read from the session file at the moment of the login, kept in memory for this login, and never written to the environment, a log, the activity log, an argument or a child process. No password, and no copy of one, is stored in a new place. When the user sets `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` without a session file (CI), the renewal uses these values and keeps the new token in memory.
@@ -53,6 +55,14 @@ A new token from the platform was planned as a source between these two. It is d
 **D8: MCP.** `c8y mcp serve` already renews its session. It turns the renewal off for the commands it starts, so that there is one owner.
 
 **D9: Without a stored password.** `storage.storePassword` `false` is a supported way of working: the first source still works. An expired token then needs `set-session`.
+
+## Notes from the implementation
+
+- The renewal is a round tripper below the cache of the CLI, so a cached response causes no login. Websockets don't use it, so the token is renewed when the connection is prepared. A subscription whose token expires or is revoked later is not renewed.
+- A token of the session file which replaces a refused token is checked with `GET /user/currentUser` first, so a refused request is sent again at most once.
+- A microservice can answer 401 by itself after it did something. For a `/service/` request with a token which has not expired, c8y checks the token with `GET /user/currentUser` and only renews when the platform refuses it too.
+- The lock and the mark of a failed login are in `.token-renewal` in the session home folder (or in the user cache folder when that is read-only). Without a session file the mark holds a hash of the old token.
+- A request body up to 32 MiB is kept in memory to send it again. A larger refused request is not sent again.
 
 ## Risks
 

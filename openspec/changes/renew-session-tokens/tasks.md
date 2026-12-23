@@ -7,12 +7,12 @@ Start after the fix of finding P4 (token first) is merged in the CLI. Test first
 
 ## 2. Renewal
 
-- [ ] 2.1 Token source of the CLI with the sources and triggers of D1 and D2.
-- [ ] 2.2 Lock, atomic write and the mark after a failed login (D4, D6), with tests of several processes on Linux, macOS and Windows.
-- [ ] 2.3 Errors with a reason (D7), the setting, and `c8y mcp serve` (D8).
-- [ ] 2.4 Offline suites for every scenario, including the search for the password.
+- [x] 2.1 Token source of the CLI with the sources and triggers of D1 and D2.
+- [x] 2.2 Lock, atomic write and the mark after a failed login (D4, D6), with tests of several processes on Linux, macOS and Windows.
+- [x] 2.3 Errors with a reason (D7), the setting, and `c8y mcp serve` (D8).
+- [x] 2.4 Offline suites for every scenario, including the search for the password.
 
 ## 3. Docs
 
-- [ ] 3.1 Settings, the sessions page (how renewal works, working without a stored password, `C8Y_PASSPHRASE`), and the upgrade guide.
-- [ ] 3.2 docs/proposals/BREAKING_CHANGE_CANDIDATES.md: do not export `C8Y_PASSWORD` for BASIC sessions, as c8y can read it from the session file.
+- [x] 3.1 Settings, the sessions page (how renewal works, working without a stored password, `C8Y_PASSPHRASE`), and the upgrade guide.
+- [x] 3.2 docs/proposals/BREAKING_CHANGE_CANDIDATES.md: do not export `C8Y_PASSWORD` for BASIC sessions, as c8y can read it from the session file.

@@ -337,6 +337,10 @@ func (r *Renewer) renew(ctx context.Context, old string, rejected bool) (string,
 		return "", err
 	}
 	if _, err := r.sameUser(token); err != nil {
+		// another login would give the same token
+		if markErr := state.setFailed(mark); markErr != nil {
+			r.log.Infof("Could not record the failed login. %s", markErr)
+		}
 		return "", err
 	}
 	state.clearFailed()
