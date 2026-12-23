@@ -42,6 +42,11 @@ func (r *Runner) adapt(v any) output.Seq {
 // adaptItem is adapt for the result of one input item; item is the item's
 // driver value (e.g. the --id), available as {id} in --outputFileRaw.
 func (r *Runner) adaptItem(v any, item string) output.Seq {
+	if r.Config.IsResponseOutput() && r.tmpl == nil && r.Config.GetOutputFileRaw() == "" {
+		if src, ok := v.(op.DocumentSource); ok {
+			return skipDeclined(r.serverResponse(src))
+		}
+	}
 	var seq output.Seq
 	switch x := v.(type) {
 	case nil:
@@ -72,6 +77,40 @@ func (r *Runner) adaptItem(v any, item string) output.Seq {
 		return errSeq(fmt.Errorf("c8ystream: unsupported call result %T", v))
 	}
 	return skipDeclined(seq)
+}
+
+// serverResponse is --output serverresponse as in v2.60.0: the body of the
+// first response is written as received (also with --includeAll, a list sends
+// one request only), without a line break. --select, --filter and the views do
+// not apply.
+func (r *Runner) serverResponse(src op.DocumentSource) output.Seq {
+	docs := output.Seq(src.Documents())
+	if pages, ok := src.(pageSource); ok {
+		docs = output.Seq(pages.Pages())
+	}
+	return func(yield func(jsondoc.JSONDoc, error) bool) {
+		var body []byte
+		if whole, kind, _ := wholeBody(src); kind != bodyNone {
+			body = whole.Bytes()
+		}
+		for doc, err := range docs {
+			if err != nil {
+				yield(doc, err)
+				return
+			}
+			if body == nil {
+				body = doc.Bytes()
+			}
+			break
+		}
+		if len(body) == 0 {
+			return
+		}
+		r.Factory.IOStreams.WaitForProgressIndicator()
+		if _, err := r.Cmd.OutOrStdout().Write(body); err != nil {
+			yield(jsondoc.Empty(), err)
+		}
+	}
 }
 
 // rawDocuments is the --raw rendering of an op.Result: the response body as

@@ -98,7 +98,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return client.TrustedCertificates.CertificateAuthority.Update(ctx, certificateauthority.UpdateOptions{Body: body})
+			return notFoundAsV260(client.TrustedCertificates.CertificateAuthority.Update(ctx, certificateauthority.UpdateOptions{Body: body}))
 		}, nil
 	})
 }

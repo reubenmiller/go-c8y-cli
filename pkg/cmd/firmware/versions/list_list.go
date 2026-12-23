@@ -87,7 +87,8 @@ Get all versions of a firmware using an existing version object
 // RunE executes the command
 func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	return repodetails.RunList(cmd, n.factory, repodetails.ListSpec{
-		Flag: "firmware",
+		Flag:           "firmware",
+		NoInputListAll: true,
 		Resolve: func(ctx context.Context, client *apiv2.Client, ref string) (string, error) {
 			return client.Repository.Firmware.Items.ResolveID(ctx, ref, nil)
 		},

@@ -6,6 +6,7 @@ package create
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
@@ -139,8 +140,13 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		dependency := in.String("dependencyVersion")
+		// a dependency of --data or --template keeps its JSON type (v2.60.0)
+		var dependencyValue any
 		if dependency == "" {
-			dependency = gjson.GetBytes(body, "c8y_Patch.dependency").String()
+			if value := gjson.GetBytes(body, "c8y_Patch.dependency"); value.String() != "" {
+				dependency = value.String()
+				dependencyValue = json.RawMessage(value.Raw)
+			}
 		}
 		if dependency == "" {
 			return nil, cmderrors.NewUserError("Body is missing required properties: c8y_Patch.dependency")
@@ -149,6 +155,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		opt := firmwarepatches.CreateOptions{
 			Version:           version,
 			DependencyVersion: dependency,
+			Dependency:        dependencyValue,
 			URL:               urlValue,
 		}
 		if file != "" {

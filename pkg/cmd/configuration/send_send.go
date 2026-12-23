@@ -10,6 +10,7 @@ package configuration
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/MakeNowJust/heredoc/v2"
@@ -19,6 +20,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/spf13/cobra"
@@ -132,9 +134,6 @@ func (n *SendCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		device := in.String("device")
-		if device == "" {
-			return nil, cmderrors.NewUserError("Body is missing required properties: deviceId")
-		}
 		body, err := in.Body()
 		if err != nil {
 			return nil, err
@@ -149,12 +148,18 @@ func (n *SendCmd) RunE(cmd *cobra.Command, args []string) error {
 		// description) from the repository when a configuration reference is given,
 		// matching v1. Explicit --url / --configurationType are otherwise used as-is.
 		var configName string
+		hasFile := gjson.GetBytes(body, "c8y_DownloadConfigFile.url").String() != "" &&
+			gjson.GetBytes(body, "c8y_DownloadConfigFile.type").String() != ""
 		if ref := in.FirstString("configuration"); ref != "" {
 			res := client.Repository.Configuration.Get(in.ResolveContext(), c8ystream.NameOrID(ref), configuration.GetOptions{})
+			if errors.Is(res.Err, core.ErrNameNotFound) {
+				return nil, cmderrors.NewUserError("reference by name: no matches found")
+			}
 			if res.Err != nil {
 				return nil, res.Err
 			}
 			configName = res.Data.Name()
+			hasFile = true
 			if t := res.Data.Get("configurationType").String(); t != "" {
 				if body, err = sjson.SetBytes(body, "c8y_DownloadConfigFile.type", t); err != nil {
 					return nil, err
@@ -164,6 +169,21 @@ func (n *SendCmd) RunE(cmd *cobra.Command, args []string) error {
 				if body, err = sjson.SetBytes(body, "c8y_DownloadConfigFile.url", url); err != nil {
 					return nil, err
 				}
+			}
+		}
+
+		// Both the url and the type are needed: v2.60.0 looked up a configuration without a name, and
+		// sent no operation
+		if !hasFile {
+			return nil, cmderrors.NewUserError(cmderrors.NewNoMatchesFoundError("configuration").Error())
+		}
+		if device == "" {
+			return nil, cmderrors.NewUserError("Body is missing required properties: deviceId")
+		}
+		// The name is always part of the operation (empty without --configuration)
+		if !gjson.GetBytes(body, "c8y_DownloadConfigFile.name").Exists() {
+			if body, err = sjson.SetBytes(body, "c8y_DownloadConfigFile.name", configName); err != nil {
+				return nil, err
 			}
 		}
 

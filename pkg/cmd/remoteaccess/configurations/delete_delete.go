@@ -75,6 +75,10 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	// v2.60.0 looked the device up before it read the input
+	if cmdutil.IsEmptyDevice(cmd) {
+		return cmdutil.ErrDeviceNotFound()
+	}
 	if err := r.InputFlag("id"); err != nil {
 		return err
 	}

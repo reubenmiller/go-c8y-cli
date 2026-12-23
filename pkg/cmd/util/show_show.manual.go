@@ -79,11 +79,16 @@ func (n *CmdShow) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	// No client: each JSON-object line is yielded as-is into the pipeline.
-	// Non-object lines are skipped (matching the v1 behaviour).
+	// Non-object lines are skipped with a warning (matching the v1 behaviour).
+	log, err := n.factory.Logger()
+	if err != nil {
+		return err
+	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		line := in.Input()
 		return func(context.Context) any {
 			if !jsonUtilities.IsJSONObject(line) {
+				log.Warnf("Could not process line. only json lines are accepted")
 				return c8ystream.FromDocs()
 			}
 			return c8ystream.FromDocs(jsondoc.New(line))

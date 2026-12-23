@@ -70,7 +70,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		return func(ctx context.Context) any {
-			return client.TrustedCertificates.CertificateAuthority.Get(ctx, certificateauthority.GetOptions{})
+			return notFoundAsV260(client.TrustedCertificates.CertificateAuthority.Get(ctx, certificateauthority.GetOptions{}))
 		}, nil
 	})
 }

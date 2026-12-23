@@ -2,6 +2,7 @@ package certificate_authority
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -9,8 +10,11 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificateauthority"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/spf13/cobra"
 )
 
@@ -98,7 +102,28 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			AutoRegistrationEnabled: in.BoolPtr("autoRegistrationEnabled"),
 		}
 		return func(ctx context.Context) any {
-			return client.TrustedCertificates.CertificateAuthority.Create(ctx, opt)
+			res := client.TrustedCertificates.CertificateAuthority.Create(ctx, opt)
+			if !core.ErrHasStatus(res.Err, http.StatusConflict) {
+				return res
+			}
+			// One exists already, which is not an error (as in v2.60.0): it gets
+			// the settings of the flags when they differ, and is printed
+			res = notFoundAsV260(client.TrustedCertificates.CertificateAuthority.Get(ctx, certificateauthority.GetOptions{}))
+			if res.Err != nil || !settingsDiffer(res.Data, opt) {
+				return res
+			}
+			changes := map[string]any{"autoRegistrationEnabled": *opt.AutoRegistrationEnabled}
+			if opt.Status != "" {
+				changes["status"] = opt.Status
+			}
+			return client.TrustedCertificates.Update(ctx, res.Data.Fingerprint(), trustedcertificates.UpdateOptions{Body: changes})
 		}, nil
 	})
+}
+
+// settingsDiffer reports whether the certificate authority has other settings
+// than the ones of the flags.
+func settingsDiffer(cert jsonmodels.TrustedCertificate, opt certificateauthority.CreateOptions) bool {
+	return cert.Get("autoRegistrationEnabled").Bool() != *opt.AutoRegistrationEnabled ||
+		(opt.Status != "" && string(opt.Status) != string(cert.Status()))
 }

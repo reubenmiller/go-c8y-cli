@@ -1,10 +1,13 @@
 package c8ystream
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +19,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
+	"github.com/tidwall/gjson"
 )
 
 // submission carries the cross-cutting concerns that sit around a service call
@@ -33,6 +37,8 @@ type submission struct {
 	targetInfo     string // "host <fqdn> (tenant <id>)" shown in the prompt
 	delay          time.Duration
 	delayBefore    time.Duration
+	// logDeclined logs a request which the user did not confirm
+	logDeclined func(jobID int64, all bool, err error, path string)
 
 	mu          sync.Mutex
 	jobID       int64
@@ -48,13 +54,14 @@ func (r *Runner) newSubmission() *submission {
 	s := &submission{
 		cfg:            cfg,
 		semanticMethod: flags.GetSemanticMethodFromAnnotation(r.Cmd),
-		confirmText:    cfg.ConfirmText(),
+		confirmText:    cmp.Or(cfg.ConfirmText(), r.Cmd.Short),
 		delay:          cfg.WorkerDelay(),
 		delayBefore:    cfg.WorkerDelayBefore(),
 	}
 	if !s.confirmActive() && !s.hasDelays() {
 		return nil
 	}
+	s.logDeclined = r.logDeclined
 	// Target shown in the prompt (best-effort, taken from the session so it does not send any request)
 	if session, err := r.Factory.ClientSession(); err == nil {
 		if session.Host != "" {
@@ -122,9 +129,38 @@ func (s *submission) confirm(req *http.Request) (proceed bool, err error) {
 	case prompt.ConfirmNoToAll:
 		// Cancel this and every remaining item; surface the abort once.
 		s.aborted = true
+		s.declined(true, promptErr, req)
 		return false, promptErr
 	default: // ConfirmNo: skip just this item, recorded as an item error
+		s.declined(false, promptErr, req)
 		return false, promptErr
+	}
+}
+
+func (s *submission) declined(all bool, err error, req *http.Request) {
+	if s.logDeclined == nil || err == nil {
+		return
+	}
+	path := ""
+	if req != nil && req.URL != nil {
+		path = req.URL.Path
+	}
+	s.logDeclined(s.jobID, all, err, path)
+}
+
+// logDeclined writes the skipped job to the log and to the activity log, as the
+// worker of v2.60.0 did.
+func (r *Runner) logDeclined(jobID int64, all bool, err error, path string) {
+	if log, logErr := r.Factory.Logger(); logErr == nil && log != nil {
+		if all {
+			log.Infof("skipping job: %d. %s", jobID, err)
+			log.Infof("cancelling all remaining jobs")
+		} else {
+			log.Warningf("skipping job: %d. %s", jobID, err)
+		}
+	}
+	if activity, logErr := r.Factory.ActivityLogger(); logErr == nil && activity != nil {
+		activity.LogCustom(err.Error() + ". " + strings.TrimPrefix(path, "/"))
 	}
 }
 
@@ -141,9 +177,9 @@ func (s *submission) requiresPrompt(req *http.Request) bool {
 	return s.cfg.ShouldConfirm(method)
 }
 
-// operationText builds the verb shown in the prompt: the configured
-// confirmText, or the command derived from the invocation (e.g. "delete
-// device"), matching v1.
+// operationText builds the text shown in the prompt: the configured
+// confirmText or the description of the command, else the command derived from
+// the invocation (e.g. "delete device"), matching v2.60.0.
 func (s *submission) operationText() string {
 	if s.confirmText != "" {
 		return s.confirmText
@@ -154,22 +190,56 @@ func (s *submission) operationText() string {
 	return "Execute command"
 }
 
-// confirmMessage appends the request target ("[id=...]") to the operation
-// text. The id is taken from the request path (the resolved, about-to-be-sent
-// request), so a name → id lookup is already reflected.
+// confirmItem is the input item a request is sent for.
+type confirmItem struct {
+	input []byte // the piped item (or the value of the driving flag)
+	value string // the value of the driving flag
+}
+
+type confirmItemKey struct{}
+
+// confirmMessage appends the target of the request to the operation text, as
+// v2.60.0 did: "[id=X]" (and ", name=Y") of the input item when its id is part
+// of the url, or the source.id, deviceId or id of the request body.
 func (s *submission) confirmMessage(prefix string, req *http.Request) string {
-	id := ""
-	if req != nil {
-		for part := range strings.SplitSeq(req.URL.Path, "/") {
-			if part != "" && c8ydata.IsID(part) {
-				id = part
+	if req == nil {
+		return prefix
+	}
+	id, name := "", ""
+	item, _ := req.Context().Value(confirmItemKey{}).(confirmItem)
+	if item.value != "" && c8ydata.IsID(item.value) && slices.Contains(strings.Split(req.URL.Path, "/"), item.value) {
+		id = item.value
+		// an object names its target with its id and name properties only
+		if input := gjson.ParseBytes(item.input); input.IsObject() {
+			if input.Get("id").String() == id {
+				name = input.Get("name").String()
+			} else {
+				id = ""
 			}
 		}
 	}
-	if id != "" {
+	if req.GetBody != nil && strings.Contains(req.Header.Get("Content-Type"), "json") {
+		if body, err := req.GetBody(); err == nil {
+			defer func() { _ = body.Close() }()
+			if raw, err := io.ReadAll(body); err == nil {
+				for _, path := range []string{"source.id", "deviceId", "id"} {
+					if v := gjson.GetBytes(raw, path).String(); v != "" && c8ydata.IsID(v) {
+						if v != id {
+							id, name = v, ""
+						}
+						break
+					}
+				}
+			}
+		}
+	}
+	switch {
+	case id == "":
+		return prefix
+	case name == "":
 		return fmt.Sprintf("%s [id=%s]", prefix, id)
 	}
-	return prefix
+	return fmt.Sprintf("%s [id=%s, name=%s]", prefix, id, name)
 }
 
 // withDelays wraps a job so it sleeps --delayBefore before running and --delay
