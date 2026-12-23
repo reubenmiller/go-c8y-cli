@@ -85,6 +85,10 @@ type platform struct {
 	block chan struct{}
 	// serviceRefuses lets the microservice answer 401 to every token
 	serviceRefuses bool
+	// behind is how much the clock of the platform is behind the one of the test
+	behind time.Duration
+	// loginLocation redirects the logins
+	loginLocation string
 }
 
 func newPlatform(t *testing.T) *platform {
@@ -111,8 +115,13 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.mu.Lock()
 		p.logins++
 		p.requests = append(p.requests, r.Method+" "+r.URL.Path)
-		block := p.block
+		block, location := p.block, p.loginLocation
 		p.mu.Unlock()
+		if location != "" {
+			w.Header().Set("Location", location)
+			w.WriteHeader(http.StatusTemporaryRedirect)
+			return
+		}
 		if block != nil {
 			select {
 			case <-block:
@@ -127,7 +136,7 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		// a slow login, so the other commands wait for it
 		time.Sleep(200 * time.Millisecond)
-		fmt.Fprintf(w, `{"access_token":%q,"token_type":"bearer"}`, p.issue(userToken("peter", time.Hour)))
+		fmt.Fprintf(w, `{"access_token":%q,"token_type":"bearer"}`, p.issue(userToken("peter", time.Hour-p.behind)))
 		return
 	}
 
@@ -145,11 +154,13 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal(data, &claims)
 	}
 	exp, _ := claims["exp"].(float64)
-	if !p.valid[token] || int64(exp) <= time.Now().Unix() || (p.serviceRefuses && strings.HasPrefix(r.URL.Path, "/service/")) {
+	if !p.valid[token] || int64(exp) <= time.Now().Add(-p.behind).Unix() || (p.serviceRefuses && strings.HasPrefix(r.URL.Path, "/service/")) {
 		refuse(w)
 		return
 	}
 	switch {
+	case strings.HasSuffix(r.URL.Path, "/configurations"):
+		fmt.Fprint(w, `[{"id":"1","name":"passthrough","protocol":"PASSTHROUGH","hostname":"127.0.0.1","port":22}]`)
 	case r.URL.Path == "/inventory/managedObjects" && r.Method == http.MethodGet:
 		fmt.Fprint(w, `{"managedObjects":[{"id":"1","name":"dev01"}],"statistics":{"pageSize":5}}`)
 	case r.URL.Path == "/inventory/managedObjects" && r.Method == http.MethodPost:

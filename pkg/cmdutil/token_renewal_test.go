@@ -23,8 +23,12 @@ func TestRenewExpiredTokenOfAWebsocket(t *testing.T) {
 	expired, renewed := token(-time.Minute), token(time.Hour)
 	logins := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		logins++
 		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path != "/tenant/oauth/token" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		logins++
 		fmt.Fprintf(w, `{"access_token":%q}`, renewed)
 	}))
 	defer server.Close()

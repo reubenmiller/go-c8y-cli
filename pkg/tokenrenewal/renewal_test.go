@@ -33,14 +33,15 @@ func TestValidToken(t *testing.T) {
 
 func TestExpiredToken(t *testing.T) {
 	p := newPlatform(t)
-	s := newTerminal(t, p, userToken("peter", -time.Minute), nil)
+	expired := userToken("peter", -time.Minute)
+	s := newTerminal(t, p, expired, nil)
 
 	res := s.run(list...)
 	assert.Equal(t, 0, res.code, res.err)
 	assert.Equal(t, "1\n", res.out)
 	assert.Empty(t, res.err)
 	token := s.value("token")
-	assert.Equal(t, []string{"POST /tenant/oauth/token", "GET /inventory/managedObjects " + token}, p.take())
+	assert.Equal(t, []string{"GET /user/currentUser " + expired, "POST /tenant/oauth/token", "GET /inventory/managedObjects " + token}, p.take())
 	assert.Equal(t, password, s.value("password"))
 	if runtime.GOOS != "windows" {
 		info, err := os.Stat(s.file)
@@ -67,6 +68,7 @@ func TestRevokedTokenOnCreate(t *testing.T) {
 	assert.Equal(t, 1, objects)
 	assert.Equal(t, []string{
 		"POST /inventory/managedObjects " + revoked,
+		"GET /user/currentUser " + revoked,
 		"POST /tenant/oauth/token",
 		"POST /inventory/managedObjects " + s.value("token"),
 	}, p.take())
@@ -178,7 +180,7 @@ func TestNewerTokenOfTheFileForARevokedToken(t *testing.T) {
 
 	res := s.run(create...)
 	assert.Equal(t, 0, res.code, res.err)
-	assert.Equal(t, []string{"POST /inventory/managedObjects " + revoked, "GET /user/currentUser " + newer, "POST /inventory/managedObjects " + newer}, p.take())
+	assert.Equal(t, []string{"POST /inventory/managedObjects " + revoked, "GET /user/currentUser " + revoked, "GET /user/currentUser " + newer, "POST /inventory/managedObjects " + newer}, p.take())
 }
 
 func TestTurnedOff(t *testing.T) {
@@ -394,7 +396,7 @@ func TestEncryptedSession(t *testing.T) {
 		require.True(t, strings.HasPrefix(line, "{encrypted}"), after)
 		token, err := secure.DecryptString(line, passphrase)
 		require.NoError(t, err)
-		assert.Equal(t, []string{"POST /tenant/oauth/token", "GET /inventory/managedObjects " + token}, p.take())
+		assert.Equal(t, []string{"GET /user/currentUser " + expired, "POST /tenant/oauth/token", "GET /inventory/managedObjects " + token}, p.take())
 		oldLine, _, _ := strings.Cut(before[strings.Index(before, "\ntoken: ")+8:], "\n")
 		oldLine = strings.Trim(oldLine, `"`)
 		assert.Equal(t, strings.Replace(before, oldLine, line, 1), after)
