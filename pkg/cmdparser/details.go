@@ -130,6 +130,7 @@ func noMatches(err error, flagName string) error {
 // (of the device if it is found) is used.
 func resolveDeviceService(deviceFlag string) resolveFunc {
 	return func(ctx context.Context, r *references, cmd *cobra.Command, value string) (string, error) {
+		value = strings.TrimSpace(value)
 		if isID(value) {
 			return value, nil
 		}

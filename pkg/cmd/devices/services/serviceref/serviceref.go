@@ -10,6 +10,7 @@ package serviceref
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -40,6 +41,8 @@ func First(values []string) string {
 // is then reported as the lookup of a flag which does not drive the command
 // (exit code 100), as in v2.59.0.
 func ResolveID(ctx context.Context, client *apiv2.Client, deviceRef, idRef string) (string, error) {
+	// the value is trimmed before the lookup, as in v2.60.0
+	idRef = strings.TrimSpace(idRef)
 	if idRef == "" || isPlainID(idRef) {
 		return idRef, nil
 	}
