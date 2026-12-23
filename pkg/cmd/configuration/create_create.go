@@ -87,6 +87,11 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	// without a file there is nothing to take the url from, so it must be given
+	required := []string{"type", "name"}
+	if !cmd.Flags().Changed("file") {
+		required = append(required, "url")
+	}
 	err = r.Body(
 		flags.WithOverrideValue("deviceType", "deviceType"),
 		flags.WithDataFlagValue(),
@@ -99,7 +104,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 {type: 'c8y_ConfigurationDump', c8y_Global:{}}`),
 		cmdutil.WithTemplateValue(n.factory),
 		flags.WithTemplateVariablesValue(),
-		flags.WithRequiredProperties("type", "name"),
+		flags.WithRequiredProperties(required...),
 	)
 	if err != nil {
 		return err

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
@@ -201,6 +202,15 @@ func (n *CmdAPI) RunE(cmd *cobra.Command, args []string) error {
 	if !strings.Contains(urlTemplate, "{url}") {
 		urlTemplate = strings.ReplaceAll(urlTemplate, "%s", "{url}")
 	}
+	// as v2.60.0: a placeholder other than {url} has no value, so the request
+	// is not sent. --url given per item (the pipe) is not a template.
+	if missing := unknownPlaceholders(urlTemplate); len(missing) > 0 {
+		return cmderrors.CommandError{
+			Message:   fmt.Sprintf("missing required parameters. [%s]", strings.Join(missing, " ")),
+			ErrorType: cmderrors.ErrTypeCommand,
+			ExitCode:  cmderrors.ExitError,
+		}
+	}
 
 	if cmd.Flags().Changed("form") {
 		if !requestutil.RequestSupportsBody(method) {
@@ -345,6 +355,20 @@ func (n *CmdAPI) RunE(cmd *cobra.Command, args []string) error {
 		}
 		return r.RequestCall(client, opts), nil
 	})
+}
+
+var placeholderPattern = regexp.MustCompile(`\{(\w+)\}`)
+
+// unknownPlaceholders are the names of the {name} placeholders of a url
+// template which have no value
+func unknownPlaceholders(template string) []string {
+	var names []string
+	for _, m := range placeholderPattern.FindAllStringSubmatch(template, -1) {
+		if m[1] != "url" {
+			names = append(names, m[1])
+		}
+	}
+	return names
 }
 
 func isMethod(v string) bool {
