@@ -49,6 +49,31 @@ func TestAgentChild(t *testing.T) {
 	assert.Empty(t, operationsOf([]byte("124,123\n106,pump01\n601,1.0")))
 }
 
+func TestPendingList(t *testing.T) {
+	for _, test := range []struct {
+		messages []string
+		list     string
+		clear    bool
+	}{
+		{nil, "", true},
+		{[]string{"511,dev01,a"}, "511,dev01,a", true},
+		// the operations which the platform sends by itself
+		{[]string{"511,dev01,b", "511,dev01,a\n511,dev01,b"}, "511,dev01,a\n511,dev01,b", true},
+		{[]string{"510,dev01", "510,dev01"}, "510,dev01", true},
+		// b can be the push of a newer operation, or the list
+		{[]string{"511,dev01,b", "511,dev01,a"}, "511,dev01,b", false},
+		{[]string{"511,dev01,b", "511,dev01,a", "511,dev01,a\n511,dev01,b"}, "511,dev01,a\n511,dev01,b", true},
+	} {
+		var messages [][]smartrest.Record
+		for _, message := range test.messages {
+			messages = append(messages, operationsOf([]byte(message)))
+		}
+		list, clear := pendingList(messages)
+		assert.Equal(t, operationsOf([]byte(test.list)), list, test.messages)
+		assert.Equal(t, test.clear, clear, test.messages)
+	}
+}
+
 func TestOutputText(t *testing.T) {
 	assert.Equal(t, "a\uFFFDb", text([]byte("a\xffb\x00\r\n\n")))
 	assert.Equal(t, "last", lastLine("first\nlast\n\n"))

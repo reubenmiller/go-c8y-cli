@@ -15,6 +15,10 @@
 - **WHEN** three operations are pending when the agent starts and a fourth is created while it works
 - **THEN** each of the four is SUCCESSFUL, and each was set to EXECUTING once
 
+#### Scenario: Operations of several users at once
+- **WHEN** several c8y_Command operations with different texts are created at the same moment
+- **THEN** each one is handled once, and has the result of its own text
+
 #### Scenario: Not supported
 - **WHEN** an operation arrives that is not in `--supports`
 - **THEN** it is printed as ignored and stays PENDING

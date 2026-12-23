@@ -415,7 +415,7 @@ func (a *agent) send(ctx context.Context, child string, record smartrest.Record)
 // by itself look like the ones of 500. So a row only triggers a new list of the
 // pending operations (500), and only this list is worked through.
 func (a *agent) run(ctx context.Context, yield func(jsondoc.JSONDoc, error) bool) error {
-	ask := true
+	ask, unclear := true, 0
 	for {
 		if !ask {
 			if ended, err := a.wait(ctx); ended {
@@ -429,13 +429,20 @@ func (a *agent) run(ctx context.Context, yield func(jsondoc.JSONDoc, error) bool
 		if err := a.send(ctx, "", smartrest.PendingOperations()); err != nil {
 			return a.ending(ctx, err)
 		}
-		list, several, ended, err := a.collect(ctx)
+		messages, ended, err := a.collect(ctx)
 		if ended {
 			return err
 		}
 		// a message besides the list can be an operation which is newer than
 		// the list, so ask once more
-		ask = several
+		ask = len(messages) > 1
+		list, clear := pendingList(messages)
+		if !clear && unclear < maxUnclear {
+			// the next list has all of these operations
+			unclear++
+			continue
+		}
+		unclear = 0
 		done, err := a.work(ctx, list, yield)
 		if done || err != nil {
 			return err
@@ -471,32 +478,49 @@ func (a *agent) wait(ctx context.Context) (ended bool, err error) {
 	}
 }
 
-// collect returns the list of the pending operations: the message with the most
-// operations of those which arrive until 500 ms after the first one
-func (a *agent) collect(ctx context.Context) (list []smartrest.Record, several, ended bool, err error) {
+// maxUnclear is how often the agent asks again for a list which it can not tell
+// from the other messages
+const maxUnclear = 3
+
+// pendingList finds the list of the pending operations, the reply to 500, in
+// the messages which arrived with it: the one with the most operations. It is
+// not clear when messages of this size differ. An operation which is not the
+// oldest one must not be worked on, because the platform would give its result
+// to the oldest one.
+func pendingList(messages [][]smartrest.Record) (list []smartrest.Record, clear bool) {
+	same := func(a, b smartrest.Record) bool { return a.String() == b.String() }
+	clear = true
+	for _, records := range messages {
+		switch {
+		case len(records) > len(list):
+			list, clear = records, true
+		case len(records) == len(list) && !slices.EqualFunc(records, list, same):
+			clear = false
+		}
+	}
+	return list, clear
+}
+
+// collect returns the messages which arrive until 500 ms after the first one
+func (a *agent) collect(ctx context.Context) (messages [][]smartrest.Record, ended bool, err error) {
 	timer := time.NewTimer(3 * time.Second)
 	defer timer.Stop()
-	messages := 0
 	for {
 		select {
 		case <-a.inbox.notify:
-			for _, records := range a.inbox.take() {
-				if messages == 0 {
-					timer.Reset(500 * time.Millisecond)
-				}
-				messages++
-				if len(records) > len(list) {
-					list = records
-				}
+			arrived := a.inbox.take()
+			if len(messages) == 0 && len(arrived) > 0 {
+				timer.Reset(500 * time.Millisecond)
 			}
+			messages = append(messages, arrived...)
 		case <-timer.C:
-			return list, messages > 1, false, nil
+			return messages, false, nil
 		case <-ctx.Done():
-			return nil, false, true, nil
+			return nil, true, nil
 		case <-a.client.Done():
-			return nil, false, true, a.client.Err()
+			return nil, true, a.client.Err()
 		case <-a.inbox.closed:
-			return nil, false, true, a.ending(ctx, a.inbox.err)
+			return nil, true, a.ending(ctx, a.inbox.err)
 		}
 	}
 }

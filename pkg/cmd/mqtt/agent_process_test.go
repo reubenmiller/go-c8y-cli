@@ -201,6 +201,31 @@ func TestAgentStopped(t *testing.T) {
 	}
 }
 
+// Operations of several users at once: each gets the result of its own text
+func TestAgentParallelOperations(t *testing.T) {
+	s := newSession(t, computer(t), "t12345")
+	s.createDevice("dev01")
+	id := s.deviceID("dev01")
+	agent := runAgent(s, "--on", "c8y_Command="+script(t, "cat"), "--count", "12")
+	s.waitAgent()
+
+	var created []*process
+	for round := range 3 {
+		for user := range 4 {
+			created = append(created, s.start(nil, "operations", "create", "--device", id, "--force", "--select", "id", "--output", "csv",
+				"--template", fmt.Sprintf(`{c8y_Command:{text:'%d-%d'}}`, round, user)))
+		}
+		time.Sleep(time.Second)
+	}
+	for _, p := range created {
+		require.Equal(t, 0, p.wait(), p.errOut.String())
+		op := s.waitOperation(strings.TrimSpace(p.out.String()), "SUCCESSFUL")
+		text := op.Get("c8y_Command.text").String()
+		assert.Equal(t, text, gjson.Get(op.Get("c8y_Command.result").String(), "command").String())
+	}
+	require.Equal(t, 0, agent.wait(), agent.errOut.String())
+}
+
 // Nobody reads the output any more, e.g. "c8y mqtt agent | head -1"
 func TestAgentOutputEnds(t *testing.T) {
 	s := newSession(t, computer(t), "t12345")

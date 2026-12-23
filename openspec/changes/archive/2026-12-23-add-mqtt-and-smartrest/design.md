@@ -353,6 +353,7 @@ None that block. After the first release: does background mode need a time limit
 - D12: the owner gives the role of the agent only when it accepts subscriptions, so a short owner does not refuse an agent which waits for it.
 - D12: an operation of a child of a child is answered on `s/us/<child>/<grandchild>`.
 - D12: with `--on` the stop of the agent, also by the end of the connection, stops the program.
+- D12: when several messages have the most rows and differ, the agent can not tell the list from a pushed operation. It asks again (at most three times in a row) instead of working on the first one, because the platform would give the result to an older operation.
 - D12: SIGHUP (closed terminal) and the end of standard output stop the agent like Ctrl-C. Before, the signal ended the process at once, so the operation stayed in EXECUTING and the program ran on without a time limit. With `nohup` the agent goes on.
 - D12: when the owner of the connection ends, a joined agent can not set its running operation to FAILED. It does not connect by itself, so the operation stays in EXECUTING. The docs say so.
 - D13: the offline tests are Go process tests in `pkg/cmd/mqtt`, as for CLI-A and CLI-B, not commander suites.
