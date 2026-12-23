@@ -16,6 +16,15 @@ func TestUserText(t *testing.T) {
 	assert.Equal(t, `failed: mqtt connection core as "dev01": the platform closed the connection. `+restartHint, err.Error())
 	assert.ErrorIs(t, err, mqtt.ErrConnectionLost)
 
+	// a request after the end of the connection has the same hint
+	later := &mqtt.Error{Op: "publish", ClientID: "dev01", Topic: "s/us", Reason: lost.Reason, Hint: lost.Hint, Err: lost}
+	assert.Equal(t, `mqtt publish core as "dev01" (topic "s/us"): the platform closed the connection. `+restartHint, UserText(later).Error())
+	// a message which may have arrived keeps its hint
+	sent := &mqtt.Error{Op: "publish", ClientID: "dev01", Hint: "The message may have arrived.", Err: mqtt.ErrConnectionLost}
+	assert.Equal(t, sent.Hint, UserHint(sent))
+	version := &mqtt.Error{Op: "connect", Hint: "Core MQTT supports MQTT 3.1.1 only: use mqtt.Core for this address."}
+	assert.Equal(t, "Core MQTT supports MQTT 3.1.1 only: use --endpoint core for this address.", UserHint(version))
+
 	other := errors.New("other")
 	assert.Same(t, other, UserText(other))
 }

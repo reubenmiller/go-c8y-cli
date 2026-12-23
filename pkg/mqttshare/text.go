@@ -12,12 +12,21 @@ const restartHint = "Probably another client connected with the client ID (or th
 // UserHint is the hint of an error of the SDK in the words of the commands: the
 // SDK writes its hints for Go developers.
 func UserHint(e *mqtt.Error) string {
-	// all hints of a lost connection tell to call Connect again, and repeat the
-	// reason of an orderly close
-	if e.Op == "connection" && e.Hint != "" && errors.Is(e, mqtt.ErrConnectionLost) {
+	// all hints of a connection which ended tell to call Connect again, and
+	// repeat the reason of an orderly close. A later request has the same hint.
+	if e.Hint != "" && ended(e) && errors.Is(e, mqtt.ErrConnectionLost) {
 		return restartHint
 	}
-	return strings.ReplaceAll(e.Hint, "(mqtt.Service)", "(--endpoint service)")
+	return hints.Replace(e.Hint)
+}
+
+// hints are the Go identifiers in the hints of the SDK, and the flags for them
+var hints = strings.NewReplacer("(mqtt.Service)", "(--endpoint service)", "use mqtt.Core", "use --endpoint core")
+
+// ended reports if an error is the end of the connection, or was caused by it
+func ended(e *mqtt.Error) bool {
+	var cause *mqtt.Error
+	return e.Op == "connection" || (errors.As(e.Err, &cause) && cause.Op == "connection")
 }
 
 // userError has another text, and matches like the error which it replaces
