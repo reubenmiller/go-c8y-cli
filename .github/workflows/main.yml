@@ -60,7 +60,7 @@ jobs:
     steps:
     # free disk space due to avoid runner errors when it runs out of space
     - name: Free Disk Space (Ubuntu)
-      uses: jlumbroso/free-disk-space@main
+      uses: jlumbroso/free-disk-space@3f13feab2962a87273d379ebc36ea159527e6cc9 # v1.3.2
       with:
         tool-cache: false
         android: true
@@ -96,8 +96,23 @@ jobs:
       with:
         repo-token: ${{ secrets.GITHUB_TOKEN }}
 
+    - name: Generate code, tests and docs
+      run: task generate
+      shell: bash
+
+    # A release fails on a dirty tree, so the generated files have to be committed
+    - name: Check that the generated files are committed
+      run: |
+        if [ -n "$(git status --porcelain)" ]; then
+          echo "::error::'task generate' changed the tree. Run it and commit the result."
+          git status --porcelain
+          git diff
+          exit 1
+        fi
+      shell: bash
+
     - name: Build cli
-      run: task build-powershell build-snapshot
+      run: task build-snapshot
       shell: bash
 
     # Compiles all packages and their test files for Windows (the unit tests only run on unix),

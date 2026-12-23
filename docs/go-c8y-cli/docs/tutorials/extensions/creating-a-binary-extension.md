@@ -65,6 +65,16 @@ return extsdk.Print(results)
 
 ## Add a command which uses the API
 
+:::note
+The project which `c8y extensions create` generates uses the extension SDK `v0.0.1`. That release creates a go-c8y v1 client, so the code below does not build with it. Until a newer SDK is released, use the SDK of the `v3` branch. It needs Go 1.27 or newer:
+
+```bash
+go get github.com/reubenmiller/go-c8y-cli/pkg/extsdk@$(git ls-remote https://github.com/reubenmiller/go-c8y-cli refs/heads/v3 | cut -f1)
+```
+
+Run this after you have added the code, followed by `go mod tidy`.
+:::
+
 Add a command which counts the devices of each type. `extsdk.FromEnv()` reads the session which c8y passes to the extension, and `ctx.Client()` creates a [go-c8y v2](https://github.com/reubenmiller/go-c8y) client for it.
 
 ```go title="file: main.go"
