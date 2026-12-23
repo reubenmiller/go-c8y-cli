@@ -565,9 +565,15 @@ func pipelineName(it *flags.RequestInputIterators) string {
 // command (encoding/json of the parsed value): compact, with sorted keys and a
 // line break at the end. Any other body is sent as it is.
 func encodeBody(contents []byte) []byte {
+	if !json.Valid(contents) {
+		return contents
+	}
+	// keep the numbers as they are written, e.g. an id with more digits than a float64 holds
 	var value any
+	decoder := json.NewDecoder(bytes.NewReader(contents))
+	decoder.UseNumber()
 	out := &bytes.Buffer{}
-	if json.Unmarshal(contents, &value) != nil || json.NewEncoder(out).Encode(value) != nil {
+	if decoder.Decode(&value) != nil || json.NewEncoder(out).Encode(value) != nil {
 		return contents
 	}
 	return out.Bytes()

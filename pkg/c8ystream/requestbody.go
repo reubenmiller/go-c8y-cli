@@ -19,6 +19,12 @@ import (
 // the service methods which have no option for the properties of --data and
 // --template.
 func WithRequestBody(ctx context.Context, method string, body []byte) context.Context {
+	// compact and with a line break at the end, as the other bodies of the CLI
+	line := &bytes.Buffer{}
+	if json.Compact(line, body) == nil {
+		line.WriteByte('\n')
+		body = line.Bytes()
+	}
 	return apiv2.WithRequestHook(ctx, func(req *http.Request) error {
 		if req.Method == method {
 			setRequestBody(req, body)
@@ -87,10 +93,6 @@ func replacePart(body io.Reader, boundary, name string, value []byte) ([]byte, e
 
 // setRequestBody gives the request a body which can be read again.
 func setRequestBody(req *http.Request, body []byte) {
-	// compact, as the other bodies of the CLI
-	if compact := (&bytes.Buffer{}); json.Compact(compact, body) == nil {
-		body = compact.Bytes()
-	}
 	req.Body = io.NopCloser(bytes.NewReader(body))
 	req.GetBody = func() (io.ReadCloser, error) {
 		return io.NopCloser(bytes.NewReader(body)), nil
