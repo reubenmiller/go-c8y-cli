@@ -54,6 +54,21 @@ var DefaultDenyCommands = []string{
 	"deviceregistration getCredentials",
 	"remoteaccess connect run",
 	"remoteaccess server",
+	// they leave a process behind, or end a connection which the user started
+	"mqtt connect",
+	"mqtt disconnect",
+}
+
+// DefaultWriteCommands commands which are always treated as writes, although
+// their name or a read pattern (e.g. "* subscribe") says otherwise. A command
+// which connects as a device can take the device offline and receive its
+// operations.
+var DefaultWriteCommands = []string{
+	"mqtt check",
+	"mqtt publish",
+	"mqtt subscribe",
+	"mqtt agent",
+	"smartrest send",
 }
 
 // DeviceShellCommands commands which run a shell command on a device through a
@@ -82,6 +97,10 @@ var DefaultReadCommands = []string{
 	"operations wait",
 	"realtime subscribe",
 	"realtime subscribeAll",
+	"mqtt connections",
+	"smartrest templates",
+	"smartrest encode",
+	"smartrest decode",
 }
 
 // readVerbPrefixes command names starting with one of these values are read-only
@@ -107,6 +126,11 @@ var DeniedFlags = []string{
 	"confirm",
 	"confirmText",
 	"debug",
+	// would start a local program
+	"on",
+	// would send the credentials to another server
+	"brokerUrl",
+	"background-child",
 }
 
 // DeniedShortFlags shorthand versions of DeniedFlags
@@ -220,6 +244,9 @@ func (p Policy) CheckCommand(commandPath string) error {
 
 // IsReadCommand checks if the command only reads data
 func (p Policy) IsReadCommand(commandPath string) bool {
+	if _, ok := matchAny(DefaultWriteCommands, commandPath); ok {
+		return false
+	}
 	if _, ok := matchAny(p.ReadCommands, commandPath); ok {
 		return true
 	}
