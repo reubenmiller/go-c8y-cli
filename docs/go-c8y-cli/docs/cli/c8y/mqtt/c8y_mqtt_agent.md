@@ -12,11 +12,11 @@ feature without writing an agent. thin-edge.io is an agent for real devices.
 
 By default nothing is executed. --on \<operation>=\<program> starts your own
 program for an operation. The program gets the operation as JSON on standard
-input, and no arguments. There is no shell, and the environment has no
-passwords or tokens. Exit code 0 is SUCCESSFUL (the output of a c8y_Command is
-its result), any other one FAILED with the last line of standard error. The
-program gets text from everybody who may create operations for the device, so
-it must not pass that text to a shell.
+input, and no arguments. There is no shell, and the environment has none of the
+passwords and tokens of c8y. Exit code 0 is SUCCESSFUL (the output of a
+c8y_Command is its result), any other one FAILED with the last line of standard
+error. The program gets text from everybody who may create operations for the
+device, so it must not pass that text to a shell.
 
 The device is created when it does not exist, and --supports and --on replace
 the list of supported operations of an existing device. An operation which is

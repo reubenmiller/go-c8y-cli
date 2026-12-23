@@ -183,12 +183,12 @@ c8y mqtt agent --clientId dev01 --on c8y_Command=./handle-command.sh
 
 ```bash title="Terminal 2"
 c8y operations create --device dev01 --template "{c8y_Command: {text: 'uptime'}}" | c8y operations wait --duration 30s
-c8y operations create --device dev01 --template "{c8y_Command: {text: 'rm -rf /'}}" | c8y operations wait --duration 30s --status SUCCESSFUL --status FAILED
+c8y operations create --device dev01 --template "{c8y_Command: {text: 'reboot'}}" | c8y operations wait --duration 30s --status SUCCESSFUL --status FAILED
 ```
 
 The first operation is `SUCCESSFUL` with the output of `uptime`. The second one is `FAILED` with `command not allowed`.
 
-The program runs without arguments and without a shell, and its environment has no passwords or tokens. It is stopped after `--onTimeout` (default 60 seconds). On Windows give an `.exe`, `.bat` or `.cmd` file.
+The program runs without arguments and without a shell, and its environment has none of the passwords and tokens of c8y. It is stopped after `--onTimeout` (default 60 seconds). On Windows give an `.exe`, `.bat` or `.cmd` file.
 
 ## 8. Clean up
 
