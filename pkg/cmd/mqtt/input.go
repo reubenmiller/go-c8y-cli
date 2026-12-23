@@ -111,9 +111,49 @@ func askable() error {
 	return cmderrors.NewUserError("confirmation is needed but there is no terminal: add --force or set C8Y_SETTINGS_CI=true")
 }
 
-// notReached is the error of --count when --duration ends first
+// countText is how far --count got
+func countText(received, count int64) string {
+	return fmt.Sprintf("received %d of %d messages", received, count)
+}
+
+// endedEarly is the error of --count when the command ends before it is reached
+func endedEarly(text string) error {
+	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitTimeout, text)
+}
+
+// notReached is endedEarly when --duration ends first
 func notReached(received, count int64, duration time.Duration) error {
-	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitTimeout, fmt.Sprintf("received %d of %d messages within %s", received, count, duration))
+	return endedEarly(countText(received, count) + " within " + duration.String())
+}
+
+// publishTopic refuses a topic on which a device can not publish
+func publishTopic(topic string, endpoint string) error {
+	if trimmed := strings.TrimSpace(topic); trimmed != topic {
+		return cmderrors.NewUserError(fmt.Sprintf("the topic %q has white space at its start or end. Did you mean %s?", topic, trimmed))
+	}
+	first, rest, _ := strings.Cut(topic, "/")
+	name, child, hasChild := strings.Cut(rest, "/")
+	var meant string
+	switch {
+	case first != "s" && first != "t" && first != "q" && first != "c":
+		// free topics of the MQTT Service have any name
+		if endpoint == "service" || (topic != "error" && topic != "devicecontrol/notifications") {
+			return nil
+		}
+		meant = "s/us"
+	case name == "ds" || name == "e" || name == "dl" || name == "dcr":
+		meant = first + "/us"
+	case name == "dt" || name == "dat":
+		meant = first + "/u" + name[1:]
+	case name == "dc":
+		meant = first + "/uc"
+		if hasChild {
+			meant += "/" + child
+		}
+	default:
+		return nil
+	}
+	return cmderrors.NewUserError(fmt.Sprintf("only the platform sends on %s. Did you mean %s?", topic, meant))
 }
 
 // coreDownstream are the topics of Core MQTT on which a device receives, the

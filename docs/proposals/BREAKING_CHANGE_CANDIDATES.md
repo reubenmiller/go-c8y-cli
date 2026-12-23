@@ -348,6 +348,11 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **Proposed**: match the exact name on commands which change data.
 - **Breaks**: scripts which give a name in another case or with a wildcard to `update` or `delete`.
 
+### 32a. Quotes in table cells
+
+- **v2.59.0 and v2.60.0**: a table cell is the JSON text of a value without the quotes around it. A quote inside stays escaped, and a value which ends with a quote loses it: `say "hi"` is shown as `say \"hi\`. v3 does the same. JSON and csv output are right.
+- **Proposed**: decode a string before it is written to a cell.
+
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.

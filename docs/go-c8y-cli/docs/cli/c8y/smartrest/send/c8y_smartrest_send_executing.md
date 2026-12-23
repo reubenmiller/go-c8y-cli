@@ -12,6 +12,9 @@ Template 501. Fields in the order of the row:
 
 - fragment (string, required)
 
+The platform gives no error when no operation matches. Send executing first,
+and check with "c8y operations list --device \<id>".
+
 Example row:
 
 ```

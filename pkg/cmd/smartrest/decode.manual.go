@@ -1,6 +1,7 @@
 package smartrest
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -111,13 +112,59 @@ func parseRows(topic string, data []byte) ([]decoded, error) {
 	return rows, nil
 }
 
+// rowWarnings are what the document of a row does not show
+func rowWarnings(record smartrest.Record) []string {
+	err := record.Check()
+	if errors.Is(err, smartrest.ErrUnknownTemplate) {
+		return []string{record.ID + " is not a static template, perhaps one of a template collection"}
+	}
+	if err == nil {
+		return nil
+	}
+	var warnings []string
+	// the SDK names the template first, then each problem
+	_, problems, _ := strings.Cut(strings.TrimPrefix(err.Error(), "smartrest: "), ": ")
+	for problem := range strings.SplitSeq(problems, "; ") {
+		if name, ok := strings.CutSuffix(problem, " is required"); ok {
+			warnings = append(warnings, name+" is missing")
+		}
+	}
+	return warnings
+}
+
+// explain is the document of a row, with the description of its template
+func explain(row decoded) (jsondoc.JSONDoc, error) {
+	var doc jsondoc.JSONDoc
+	if row.topic != "" {
+		doc = recordDocument(row.topic, row.record)
+	} else {
+		body, err := row.record.MarshalJSON()
+		if err != nil {
+			return doc, err
+		}
+		doc = jsondoc.New(body)
+	}
+	t, ok := smartrest.LookupTemplate(row.record.ID)
+	if !ok {
+		return doc, nil
+	}
+	description, err := json.Marshal(t.Description)
+	if err != nil {
+		return doc, err
+	}
+	raw := doc.Raw()
+	return jsondoc.New(append(append(append(bytes.Clone(raw[:len(raw)-1]), `,"description":`...), description...), '}')), nil
+}
+
 func newCmdDecode(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "decode [row...]",
 		Short: "Explain SmartREST rows",
 		Long: `Explain SmartREST rows: print the template and its fields as JSON, without a
 session and without network. Rows are given as arguments or through the
-standard input. The quoting follows the direction of the template.
+standard input. The quoting follows the direction of the template. A template
+which is not a static one and a missing required field are warnings on standard
+error.
 
 The standard input can also be the output of "c8y mqtt subscribe": the payload of
 each message is decoded, and the document gets its topic.`,
@@ -133,17 +180,19 @@ each message is decoded, and the document gets its topic.`,
 			if err != nil {
 				return err
 			}
+			if len(rows) == 0 {
+				return cmderrors.NewUserError("no rows. Give them as arguments or through the standard input")
+			}
 			docs := make([]jsondoc.JSONDoc, 0, len(rows))
-			for _, row := range rows {
-				if row.topic != "" {
-					docs = append(docs, recordDocument(row.topic, row.record))
-					continue
+			for i, row := range rows {
+				for _, warning := range rowWarnings(row.record) {
+					fmt.Fprintf(f.IOStreams.ErrOut, "Warning: row %d: %s\n", i+1, warning)
 				}
-				body, err := row.record.MarshalJSON()
+				doc, err := explain(row)
 				if err != nil {
 					return err
 				}
-				docs = append(docs, jsondoc.New(body))
+				docs = append(docs, doc)
 			}
 			return printDocuments(cmd, f, docs)
 		},

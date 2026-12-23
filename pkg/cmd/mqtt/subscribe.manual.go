@@ -41,8 +41,13 @@ Service a device user may only use SmartREST topics, and no client receives its
 own messages. With "c8y mcp serve" give --count or --duration.
 
 The end of --duration is a normal end (exit code 0), but with --count the exit
-code is 106 when fewer messages arrived. The command asks for confirmation like
-the commands which send: without a terminal give --force.`,
+code is 106 when fewer messages arrived, also after "c8y mqtt disconnect". Ctrl-C
+and SIGTERM exit with 0, as for other subscribe commands, and print how many of
+the messages arrived on standard error. The command asks for confirmation like
+the commands which send: without a terminal give --force.
+
+A table has the columns time, topic, qos and payload, or with --decode time,
+topic, id, name and the other fields. --select and --view choose other columns.`,
 		Example: heredoc.Doc(`
 			$ c8y mqtt subscribe --clientId dev01 --topic s/ds --topic s/e
 			Receive the operations and the errors of the device dev01
@@ -58,7 +63,7 @@ the commands which send: without a terminal give --force.`,
 	cmd.SilenceUsage = true
 	addConnectionFlags(cmd, &n.conn, "core")
 	addReceiveFlags(cmd, &n.topics, &n.decode)
-	cmd.Flags().Int64("count", 0, "Stop after this number of messages. With --duration the exit code is 106 when fewer arrived")
+	cmd.Flags().Int64("count", 0, "Stop after this number of messages. The exit code is 106 when --duration or a disconnect ends first")
 	flags.WithOptions(cmd, flags.WithSemanticMethod("POST"))
 	cmdutil.DisableAuthCheck(cmd)
 	return cmd
@@ -87,6 +92,8 @@ func stopContext(parent context.Context, duration time.Duration) (context.Contex
 type limit struct {
 	count    int64
 	duration time.Duration
+	// notice tells how many messages arrived when the exit code does not
+	notice func(string)
 }
 
 // listen yields the messages of topics until the command is stopped. Without
@@ -103,6 +110,8 @@ func listen(ctx context.Context, client mqttshare.Client, topics []string, l lim
 			}
 		}, nil
 	}
+	// stop ends with Ctrl-C and --duration, ctx also with the connection
+	stop := ctx
 	ctx, cancel := endWith(ctx, client)
 	s := client.Subscribe(ctx, topics...)
 	if err := s.Err(); err != nil {
@@ -112,9 +121,35 @@ func listen(ctx context.Context, client mqttshare.Client, topics []string, l lim
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
 		defer cancel()
 		defer s.Close()
-		received, ok := receive(ctx, client, s.Items(), l.count, p, yield)
-		if ok && received < l.count && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		var failed error
+		received, ok := receive(ctx, client, s.Items(), l.count, p, func(doc jsondoc.JSONDoc, err error) bool {
+			if err != nil {
+				failed = err
+				return true
+			}
+			return yield(doc, nil)
+		})
+		short := received < l.count
+		switch {
+		case failed != nil:
+			// the disconnect of the owner of a joined connection is one of the
+			// ends which --count did not expect
+			if short && stop.Err() == nil && mqttshare.Disconnected(client) {
+				yield(jsondoc.Empty(), endedEarly(countText(received, l.count)))
+				return
+			}
+			yield(jsondoc.Empty(), failed)
+			if short {
+				l.notice(countText(received, l.count))
+			}
+		case !ok || !short:
+		case errors.Is(stop.Err(), context.DeadlineExceeded):
 			yield(jsondoc.Empty(), notReached(received, l.count, l.duration))
+		case stop.Err() != nil:
+			// Ctrl-C and SIGTERM keep the exit code of other subscribe commands
+			l.notice(countText(received, l.count))
+		default:
+			yield(jsondoc.Empty(), endedEarly(countText(received, l.count)))
 		}
 	}, nil
 }
@@ -163,6 +198,12 @@ func (n *cmdSubscribe) RunE(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
+	if n.decode {
+		r.FixedTable(decodedTable)
+	} else {
+		r.FixedTable(messageTable)
+	}
+
 	var client mqttshare.Client
 	defer func() {
 		if client != nil {
@@ -187,7 +228,7 @@ func (n *cmdSubscribe) RunE(cmd *cobra.Command, args []string) error {
 				p.raw = cmd.OutOrStdout()
 			}
 			t.warnTopics(n.topics)
-			return listen(ctx, client, n.topics, limit{count: count, duration: duration}, p)
+			return listen(ctx, client, n.topics, limit{count: count, duration: duration, notice: t.notice}, p)
 		}()
 		if err != nil {
 			stop()

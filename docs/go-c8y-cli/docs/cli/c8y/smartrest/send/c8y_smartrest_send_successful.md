@@ -13,6 +13,9 @@ Template 503. Fields in the order of the row:
 - fragment (string, required)
 - parameter (string, repeated)
 
+The platform gives no error when no operation matches. Send executing first,
+and check with "c8y operations list --device \<id>".
+
 Example row:
 
 ```

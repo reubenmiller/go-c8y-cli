@@ -35,7 +35,7 @@ Check if the MQTT Service can be reached
 ```
       --brokerUrl string                 Another broker address: mqtts://host:port, mqtt://host:port or wss://host/mqtt (settings.mqtt.coreUrl and settings.mqtt.serviceUrl)
       --cert string                      Device certificate (PEM file). Default: <clientId>.crt in the current folder
-      --clientId string                  MQTT client ID, the device which the command connects as (required)
+      --clientId string                  MQTT client ID, the device which the command connects as
       --endpoint string                  MQTT endpoint: core (Core MQTT) or service (MQTT Service)
       --host string                      Connect to this host without a session, only with a certificate. It can not see that a command with a session connects the same device at the same moment
       --key string                       Private key of the certificate (PEM file). Default: <clientId>.key in the current folder

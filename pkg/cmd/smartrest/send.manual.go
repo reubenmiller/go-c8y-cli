@@ -74,6 +74,9 @@ flags. Rows are checked with the catalog before anything is sent, and are sent
 as they are typed, each as one message. A quote inside a quoted value is
 doubled: "say ""hi""".
 
+A name in place of the number and a template which only the platform sends are
+refused too. --noCheck sends the rows without these checks.
+
 Errors of the platform on s/e are printed, and the exit code is then 100. No
 error is not a proof of success, because s/e is a debugging aid. Replies of
 templates like 123 and the pending operations of 500 are printed.

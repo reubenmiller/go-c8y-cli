@@ -226,6 +226,9 @@ func own(ctx context.Context, cfg Config, dir string, lock *os.File, lockPath, s
 	}
 	info := lockInfo{PID: os.Getpid(), Command: cfg.Command, StartedAt: o.startedAt}
 	writeLockInfo(lock, info)
+	for _, e := range TakeEnded(cfg.Identity) {
+		cfg.notice(e.Text(cfg.Identity.ClientID))
+	}
 	if cfg.Guard != nil {
 		err := cfg.Guard(ctx, prior, func() {
 			waiting := info

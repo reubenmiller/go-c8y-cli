@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"slices"
@@ -113,8 +114,9 @@ kind. Create one after the other when it matters which is which, and set left
 over EXECUTING operations to FAILED before the next test. With "c8y mcp serve"
 give --count or --duration.
 
-With --count the exit code is 106 when --duration ends before this many
-operations were handled. The command asks for confirmation when the session
+With --count the exit code is 106 when --duration or "c8y mqtt disconnect" ends
+the agent before this many operations were handled. Ctrl-C and SIGTERM exit with
+0 and print how many were handled on standard error. The command asks for confirmation when the session
 asks: without a terminal give --force.`,
 		Example: heredoc.Doc(`
 			$ c8y mqtt agent --clientId dev01 --supports c8y_Restart,c8y_Command
@@ -135,12 +137,14 @@ asks: without a terminal give --force.`,
 	addConnectionFlags(cmd, &n.conn, "core")
 	cmd.Flags().StringSliceVar(&n.supports, "supports", nil, "Operations which the device supports, e.g. c8y_Restart. Can be repeated")
 	cmd.Flags().StringArrayVar(&n.on, "on", nil, "Start a program for an operation: <operation>=<program>. Can be repeated")
+	// replaces the global flag, which means something else for other commands
+	cmd.Flags().String("delay", "0ms", "Time a simulated operation stays in EXECUTING, e.g. 20s")
 	cmd.Flags().String("onTimeout", "60s", "Stop a program of --on after this time")
 	cmd.Flags().StringVar(&n.result, "result", "successful", "Result of the simulated operations: successful or failed")
 	cmd.Flags().StringVar(&n.reason, "reason", "", "Failure reason of --result failed")
 	cmd.Flags().StringVar(&n.deviceName, "deviceName", "", "Name of the device, when it is created")
 	cmd.Flags().StringVar(&n.deviceType, "deviceType", "", "Type of the device, when it is created")
-	cmd.Flags().Int64("count", 0, "Stop after this number of operations. With --duration the exit code is 106 when fewer were handled")
+	cmd.Flags().Int64("count", 0, "Stop after this number of operations. The exit code is 106 when --duration or a disconnect ends first")
 	cmd.Flags().String("duration", "", "Stop after this duration, e.g. 30s or 5m (default: no limit)")
 	completion.WithOptions(cmd,
 		completion.WithValidateSet("result", "successful", resultFailed),
@@ -166,6 +170,8 @@ type agent struct {
 	// limit is how many operations are answered, 0 is no limit
 	limit    int64
 	answered int64
+	// skipped counts the operations which were ignored
+	skipped int
 	// ignored counts the ignored rows of the last list, to print each once
 	ignored map[string]int
 	inbox   *operationInbox
@@ -200,6 +206,11 @@ func (n *cmdAgent) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	a.t, a.delay = t, t.cfg.WorkerDelay()
+	if cmd.Flags().Changed("delay") {
+		if a.delay, err = flags.GetDurationFlag(cmd, "delay", true, time.Millisecond); err != nil {
+			return err
+		}
+	}
 	t.guardNote = ". The agent replaces the supported operations of the device"
 
 	var start []smartrest.Record
@@ -221,8 +232,9 @@ func (n *cmdAgent) RunE(cmd *cobra.Command, args []string) error {
 			a.client.Close()
 		}
 	}()
+	r.FixedTable(agentTable)
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ctx, stop := agentContext(in.Context(), duration)
+		ctx, stop := agentContext(in.Context(), duration, cmd.OutOrStdout())
 		if err := a.start(ctx, r, start); err != nil {
 			stop()
 			return nil, commandError(err)
@@ -237,11 +249,26 @@ func (n *cmdAgent) RunE(cmd *cobra.Command, args []string) error {
 					ended = ended || !yield(doc, err)
 					return !ended
 				}
-				switch err := a.run(ctx, emit); {
+				err := a.run(ctx, emit)
+				short := a.answered < a.limit
+				handled := fmt.Sprintf("handled %d of %d operations", a.answered, a.limit)
+				ignored := fmt.Sprintf(" (%d ignored)", a.skipped)
+				switch {
+				case err != nil && short && ctx.Err() == nil && mqttshare.Disconnected(a.client):
+					emit(jsondoc.Empty(), endedEarly(handled+ignored))
 				case err != nil:
 					emit(jsondoc.Empty(), commandError(err))
-				case !ended && a.answered < a.limit && errors.Is(ctx.Err(), context.DeadlineExceeded):
-					emit(jsondoc.Empty(), notReached(a.answered, a.limit, duration))
+					if short {
+						t.notice(handled + ignored)
+					}
+				case ended || !short:
+				case errors.Is(ctx.Err(), context.DeadlineExceeded):
+					emit(jsondoc.Empty(), endedEarly(handled+" within "+duration.String()+ignored))
+				case ctx.Err() != nil:
+					// Ctrl-C and SIGTERM keep the exit code of other commands
+					t.notice(handled + ignored)
+				default:
+					emit(jsondoc.Empty(), endedEarly(handled+ignored))
 				}
 			})
 		}, nil
@@ -252,7 +279,7 @@ func (n *cmdAgent) RunE(cmd *cobra.Command, args []string) error {
 // terminal is closed or its output has no reader any more. Otherwise the signal
 // ends the process at once: a running operation stays in EXECUTING, and a
 // program of --on runs on without a time limit.
-func agentContext(parent context.Context, duration time.Duration) (context.Context, context.CancelFunc) {
+func agentContext(parent context.Context, duration time.Duration, out io.Writer) (context.Context, context.CancelFunc) {
 	// A caught SIGPIPE makes the write to standard output fail, which stops the
 	// agent. The signal itself does not stop it: it is also sent for a closed
 	// socket, and for a program which does not read its input.
@@ -264,7 +291,12 @@ func agentContext(parent context.Context, duration time.Duration) (context.Conte
 		ctx, stopHangup = signal.NotifyContext(parent, syscall.SIGHUP)
 	}
 	ctx, stop := stopContext(ctx, duration)
+	// a write tells that the output has no reader, but the agent may not write
+	// for a long time
+	ctx, closed := context.WithCancel(ctx)
+	go watchOutput(ctx, out, closed)
 	return ctx, func() {
+		closed()
 		stop()
 		stopHangup()
 		signal.Stop(caught)
@@ -333,6 +365,9 @@ func (n *cmdAgent) operations(cmd *cobra.Command, a *agent) ([]string, error) {
 func similarFragment(name string, known []string) string {
 	for _, fragment := range known {
 		if strings.EqualFold(name, fragment) {
+			return fragment
+		}
+		if strings.EqualFold("c8y_"+name, fragment) {
 			return fragment
 		}
 	}
@@ -638,6 +673,7 @@ func (a *agent) work(ctx context.Context, list []smartrest.Record, yield func(js
 		if !ok {
 			key := record.String()
 			if ignored[key]++; ignored[key] > a.ignored[key] {
+				a.skipped++
 				if !yield(document(newStep(record, statusIgnored)), nil) {
 					return true, nil
 				}
