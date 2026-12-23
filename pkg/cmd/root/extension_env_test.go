@@ -57,7 +57,7 @@ func extensionEnvValues(t *testing.T, cfg *config.Config) map[string]string {
 		PathFunc: func() string { return "/data/c8y-foo" },
 	}
 	values := map[string]string{}
-	for _, item := range extensionEnv(f, ext) {
+	for _, item := range extensionEnv(f, ext, false) {
 		if key, value, ok := strings.Cut(item, "="); ok {
 			values[key] = value
 		}

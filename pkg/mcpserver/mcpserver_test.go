@@ -306,7 +306,7 @@ func TestRunnerEnv(t *testing.T) {
 			t.Errorf("env should not contain %q", unwanted)
 		}
 	}
-	for _, wanted := range []string{"PATH=/usr/bin", "C8Y_PASSPHRASE=secret", "C8Y_MODE=prod", "C8Y_SETTINGS_CI=false", "C8Y_SESSION=/tmp/session.json", "C8Y_SETTINGS_LOGGER_HIDESENSITIVE=true"} {
+	for _, wanted := range []string{"PATH=/usr/bin", "C8Y_PASSPHRASE=secret", "C8Y_MODE=prod", "C8Y_SETTINGS_CI=false", "C8Y_SESSION=/tmp/session.json", "C8Y_SETTINGS_LOGGER_HIDESENSITIVE=true", "C8Y_SETTINGS_SESSION_AUTORENEWTOKEN=false"} {
 		if !strings.Contains(env, wanted) {
 			t.Errorf("env should contain %q", wanted)
 		}

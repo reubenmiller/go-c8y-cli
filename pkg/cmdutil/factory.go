@@ -38,6 +38,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/prompt"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/requestutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/tableviewer"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/tokenrenewal"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/currenttenant"
 	"github.com/spf13/cobra"
@@ -50,6 +51,12 @@ type Browser interface {
 }
 
 type Factory struct {
+	// the renewal of the token of the session (see tokenRenewer)
+	renewalMu     sync.Mutex
+	renewal       *tokenrenewal.Renewer
+	renewalWarned sync.Once
+	executing     *cobra.Command
+
 	IOStreams      *iostreams.IOStreams
 	Browser        Browser
 	Config         func() (*config.Config, error)
@@ -84,6 +91,9 @@ type Factory struct {
 	realtimeConnected atomic.Bool
 	timeoutLogged     sync.Once
 }
+
+// SetExecutingCommand sets the command which was started
+func (f *Factory) SetExecutingCommand(cmd *cobra.Command) { f.executing = cmd }
 
 // SetRunningCommand sets the command which runs (a subcommand, where Command is the root),
 // which the log of the responses reads the result property from.

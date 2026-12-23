@@ -23,6 +23,14 @@ A command SHALL renew the token of its session when the token has expired or the
 - **WHEN** a command in one terminal has renewed the token, and a command starts in a second terminal with the old token
 - **THEN** the second command uses the token of the session file, without a login
 
+#### Scenario: Wrong clock
+- **WHEN** the token has expired by the clock of the computer, but the platform accepts it
+- **THEN** the command uses the token, without a login
+
+#### Scenario: A 401 with a valid token
+- **WHEN** a request gets a 401 and the platform still accepts the token
+- **THEN** there is no login, and the request is not sent again
+
 #### Scenario: Turned off
 - **WHEN** `session.autoRenewToken` is `false` and the token has expired
 - **THEN** the command fails as in v2.60.0
@@ -37,6 +45,14 @@ The password of a session with a token SHALL not be exported, logged, passed to 
 #### Scenario: Look for the password
 - **WHEN** a token is renewed with `--debug`
 - **THEN** the password is in no output, log, activity log or argument of a process
+
+#### Scenario: Another session
+- **WHEN** a command runs with `--session`, and `C8Y_PASSWORD` is set
+- **THEN** this password is not sent to the platform of the other session
+
+#### Scenario: Redirected login
+- **WHEN** the platform redirects the login to another host
+- **THEN** the password is not sent there
 
 #### Scenario: Token storage turned off
 - **WHEN** `storage.storeToken` is `false`

@@ -57,6 +57,9 @@ var controlledEnvPrefixes = []string{
 	EnvDeniedPaths + "=",
 }
 
+// envNoTokenRenewal turns the renewal of the token off for the started commands
+const envNoTokenRenewal = "C8Y_SETTINGS_SESSION_AUTORENEWTOKEN=false"
+
 // Runner executes c8y commands as child processes
 type Runner struct {
 	// Executable path to the c8y binary
@@ -204,6 +207,8 @@ func (r *Runner) Env(mode config.SessionMode, authEnv []string) []string {
 		env = append(env, item)
 	}
 	env = append(env,
+		// the server renews the token of its session, so there is one owner
+		envNoTokenRenewal,
 		config.EnvSessionMode+"="+mode.String(),
 		"C8Y_SETTINGS_CI=false",
 		"C8Y_SETTINGS_LOGGER_HIDESENSITIVE=true",
