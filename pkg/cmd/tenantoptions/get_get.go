@@ -6,6 +6,8 @@ package tenantoptions
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -45,6 +47,12 @@ Get a tenant option
 
 	cmd.Flags().String("category", "", "Tenant Option category (required)")
 	cmd.Flags().String("key", "", "Tenant Option key (required) (accepts pipeline)")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithTenantOptionCategory("category", ccmd.factory.ClientV2),
+		completion.WithTenantOptionKey("key", "category", ccmd.factory.ClientV2),
+	)
 
 	flags.WithOptions(
 		cmd,

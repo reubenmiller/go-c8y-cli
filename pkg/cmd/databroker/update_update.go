@@ -7,6 +7,8 @@ package databroker
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -46,6 +48,11 @@ Suspend a data broker connector
 
 	cmd.Flags().StringSlice("id", []string{""}, "Data broker connector id (required) (accepts pipeline)")
 	cmd.Flags().String("status", "", "DataBroker status [SUSPENDED].")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithValidateSet("status", "SUSPENDED"),
+	)
 
 	flags.WithOptions(
 		cmd,

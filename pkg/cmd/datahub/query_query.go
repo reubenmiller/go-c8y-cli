@@ -7,6 +7,8 @@ package datahub
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -48,6 +50,11 @@ Execute a SQL query and return the first 10 rows
 	cmd.Flags().String("sql", "", "The SQL query to execute (accepts pipeline)")
 	cmd.Flags().Int("limit", 1000, "The maximum number of query results")
 	cmd.Flags().String("format", "", "The response format, which is either DREMIO or PANDAS")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithValidateSet("format", "DREMIO", "PANDAS"),
+	)
 
 	flags.WithOptions(
 		cmd,

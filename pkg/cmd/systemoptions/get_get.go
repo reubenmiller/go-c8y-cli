@@ -7,6 +7,8 @@ package systemoptions
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -46,6 +48,12 @@ Get a system option by category and key
 
 	cmd.Flags().String("category", "", "System Option category (required)")
 	cmd.Flags().String("key", "", "System Option key (required) (accepts pipeline)")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithSystemOptionCategory("category", ccmd.factory.ClientV2),
+		completion.WithSystemOptionKey("key", "category", ccmd.factory.ClientV2),
+	)
 
 	flags.WithOptions(
 		cmd,
