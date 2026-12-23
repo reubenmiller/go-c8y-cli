@@ -1,0 +1,29 @@
+{
+    "version": "1",
+    "definitions": [
+        {
+            "name": "mqttConnection",
+            "priority": 500,
+            "fragments": ["clientId", "endpoint", "pid"],
+            "columns": ["clientId", "endpoint", "tenant", "host", "user", "state", "command", "pid", "clients", "topics", "startedAt"]
+        },
+        {
+            "name": "mqttCheck",
+            "priority": 500,
+            "fragments": ["endpoint", "dns", "login"],
+            "columns": ["endpoint", "status", "address", "dns", "tcp", "tls", "login", "shared", "error", "hint"]
+        },
+        {
+            "name": "mqttPublished",
+            "priority": 400,
+            "fragments": ["topic", "clientId", "shared"],
+            "columns": ["clientId", "endpoint", "topic", "qos", "payload", "shared"]
+        },
+        {
+            "name": "mqttMessage",
+            "priority": 300,
+            "fragments": ["topic", "payload", "qos"],
+            "columns": ["time", "topic", "payload", "qos"]
+        }
+    ]
+}

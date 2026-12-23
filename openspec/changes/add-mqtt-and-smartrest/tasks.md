@@ -2,16 +2,16 @@ Rules for all groups: read design.md, a neighbor command (`pkg/cmd/realtime/subs
 
 ## 1. CLI-A: `c8y mqtt` and the shared connection (branch feat/v3-mqtt)
 
-- [ ] 1.1 Pin go-c8y to the merged SDK head. `tool` directive for the fake server, `golang.org/x/sys` as a direct dependency. `tests/run-offline.sh` with the MQTT addresses and a private socket folder (D13).
-- [ ] 1.2 `pkg/mqttshare`: identity and key (D3), folder checks, lock for Linux, macOS and Windows, `Open` (D4). Tests with several processes: ten starts, SIGKILL, waiting for a short owner, wrong folder, long path.
-- [ ] 1.3 `pkg/mqttshare`: the protocol (D5) with owner and client, peer check, limits, slow readers, `bye` and `handled`, another version, another login. Fuzz test for the reader. `-race`.
-- [ ] 1.4 Connection flags, credentials, settings `settings.mqtt.coreUrl` and `serviceUrl` (D2), the protection and the confirmation (D7), the exit codes (D8), `--dry`.
-- [ ] 1.5 `publish` and `subscribe`. `--decode` uses the SDK package.
-- [ ] 1.6 `check`, `connections`, `disconnect`.
-- [ ] 1.7 `connect` with foreground, `--interactive` and `--background` (D9). The common list of secret variables. The test that looks for the password in arguments, environment, log and socket.
-- [ ] 1.8 MCP: write list, denied commands and flags (D10), with tests in `pkg/mcpserver`. Guardrail tests pass without new exceptions, or each one has a reason in the PR.
-- [ ] 1.9 Views, generated docs, the concept page `docs/go-c8y-cli/docs/concepts/mqtt-connection.md` (sharing, several sessions, limits, protection), and `devices enroll` help that names `c8y mqtt subscribe` next to mosquitto.
-- [ ] 1.10 Offline suites for every scenario of specs/mqtt-commands and specs/mqtt-shared-connection.
+- [x] 1.1 Pin go-c8y to the merged SDK head. `tool` directive for the fake server, `golang.org/x/sys` as a direct dependency. `tests/run-offline.sh` with the MQTT addresses and a private socket folder (D13).
+- [x] 1.2 `pkg/mqttshare`: identity and key (D3), folder checks, lock for Linux, macOS and Windows, `Open` (D4). Tests with several processes: ten starts, SIGKILL, waiting for a short owner, wrong folder, long path.
+- [x] 1.3 `pkg/mqttshare`: the protocol (D5) with owner and client, peer check, limits, slow readers, `bye` and `handled`, another version, another login. Fuzz test for the reader. `-race`.
+- [x] 1.4 Connection flags, credentials, settings `settings.mqtt.coreUrl` and `serviceUrl` (D2), the protection and the confirmation (D7), the exit codes (D8), `--dry`.
+- [x] 1.5 `publish` and `subscribe`. `--decode` uses the SDK package.
+- [x] 1.6 `check`, `connections`, `disconnect`.
+- [x] 1.7 `connect` with foreground, `--interactive` and `--background` (D9). The common list of secret variables. The test that looks for the password in arguments, environment, log and socket.
+- [x] 1.8 MCP: write list, denied commands and flags (D10), with tests in `pkg/mcpserver`. Guardrail tests pass without new exceptions, or each one has a reason in the PR.
+- [x] 1.9 Views, generated docs, the concept page `docs/go-c8y-cli/docs/concepts/mqtt-connection.md` (sharing, several sessions, limits, protection), and `devices enroll` help that names `c8y mqtt subscribe` next to mosquitto.
+- [x] 1.10 Offline suites for every scenario of specs/mqtt-commands and specs/mqtt-shared-connection.
 
 ## 2. CLI-B: `c8y smartrest` (branch feat/v3-smartrest, after CLI-A is merged)
 

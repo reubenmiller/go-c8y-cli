@@ -1,0 +1,35 @@
+// Package mqtt has the commands of "c8y mqtt"
+package mqtt
+
+import (
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
+	"github.com/spf13/cobra"
+)
+
+// SubCmdMqtt is "c8y mqtt"
+type SubCmdMqtt struct {
+	*subcommand.SubCommand
+}
+
+// NewSubCommand creates the "c8y mqtt" commands
+func NewSubCommand(f *cmdutil.Factory) *SubCmdMqtt {
+	cmd := &cobra.Command{
+		Use:   "mqtt",
+		Short: "Send and receive MQTT messages as a device",
+		Long: `Send and receive MQTT messages as a device, over Core MQTT or the MQTT Service.
+
+Commands for the same device share one connection: the first command which stays
+open (subscribe or connect) owns it, and later commands join it, also from other
+terminals. A client ID can be connected once only.`,
+	}
+	cmd.AddCommand(
+		newCmdCheck(f),
+		newCmdPublish(f),
+		newCmdSubscribe(f),
+		newCmdConnect(f),
+		newCmdConnections(f),
+		newCmdDisconnect(f),
+	)
+	return &SubCmdMqtt{SubCommand: subcommand.NewSubCommand(cmd)}
+}

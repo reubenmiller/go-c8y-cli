@@ -2,6 +2,8 @@
 # Run the dry-run CLI tests (tests/auto) against the go-c8y fake server, so no
 # Cumulocity tenant is needed.
 #
+# The fake server also has the MQTT brokers, for the c8y mqtt commands.
+#
 # The fake server (github.com/reubenmiller/go-c8y/v2/cmd/c8y-fakeserver) is an
 # in-memory Cumulocity built from the go-c8y version in go.mod. The dry-run
 # tests still look up names (devices, groups, users, ...) for real, so the
@@ -62,6 +64,7 @@ FAKESERVER_PID=$!
 cleanup() {
     kill "$FAKESERVER_PID" 2>/dev/null || true
     rm -rf "$WORK_DIR"
+    [ -z "${MQTT_DIR:-}" ] || rm -rf "$MQTT_DIR"
 }
 trap cleanup EXIT
 
@@ -95,6 +98,12 @@ export C8Y_SETTINGS_EXTENSIONS_DATADIR="$WORK_DIR/extensions"
 export C8Y_SETTINGS_EXTENSIONS_SYSTEMDIRS="$WORK_DIR/extensions-system"
 mkdir -p "$C8Y_SETTINGS_EXTENSIONS_DATADIR" "$C8Y_SETTINGS_EXTENSIONS_SYSTEMDIRS"
 export C8Y_HOST="$HOST"
+# The MQTT brokers of the fake server, and a private folder for the sockets of
+# the shared connections (short: a socket path is limited to 103 bytes)
+export C8Y_SETTINGS_MQTT_COREURL="$(sed -n 's/^MQTT_CORE_URL=//p' "$WORK_DIR/fakeserver.log" | head -n1)"
+export C8Y_SETTINGS_MQTT_SERVICEURL="$(sed -n 's/^MQTT_SERVICE_URL=//p' "$WORK_DIR/fakeserver.log" | head -n1)"
+MQTT_DIR="$(mktemp -d /tmp/mq.XXXXXX)"
+export C8Y_MQTT_SOCKET_DIR="$MQTT_DIR"
 export C8Y_TENANT=t12345
 export C8Y_USER=admin
 export C8Y_USERNAME=admin

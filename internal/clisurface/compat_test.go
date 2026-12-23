@@ -108,6 +108,15 @@ func allowedDifferences() map[string]string {
 	return allowed
 }
 
+// newGroups are the top level commands which v2.60.0 did not have at all.
+// Everything below them is new.
+var newGroups = []string{"mqtt"}
+
+func inNewGroup(key string) bool {
+	words := strings.Fields(key)
+	return len(words) > 1 && slices.Contains(newGroups, words[1])
+}
+
 func surfaceMap(lines []string) map[string]string {
 	out := map[string]string{}
 	for _, line := range lines {
@@ -140,6 +149,7 @@ func TestSurfaceMatchesReleasedVersion(t *testing.T) {
 	differences := []string{}
 	var removed []string
 	for key, was := range released {
+		assert.False(t, inNewGroup(key), "%s is in v2.60.0, so its group is not new", key)
 		now, ok := current[key]
 		if !ok {
 			removed = append(removed, key)
@@ -153,7 +163,7 @@ func TestSurfaceMatchesReleasedVersion(t *testing.T) {
 	for key, now := range current {
 		if _, ok := released[key]; !ok {
 			differences = append(differences, key)
-			if _, ok := allowed[key]; !ok {
+			if _, ok := allowed[key]; !ok && !inNewGroup(key) {
 				t.Errorf("added: %s (%s)\n  add it to allowedDifferences with a reason", key, now)
 			}
 		}
