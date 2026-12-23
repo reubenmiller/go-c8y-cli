@@ -40,7 +40,7 @@ func checkCutOff(resp *http.Response) {
 		return
 	}
 	data, err := io.ReadAll(resp.Body)
-	if err == nil && len(bytes.TrimSpace(data)) > 0 && !json.Valid(data) {
+	if err == nil && isCutOff(data) {
 		err = io.ErrUnexpectedEOF
 	}
 	reader := io.Reader(bytes.NewReader(data))
@@ -48,6 +48,18 @@ func checkCutOff(resp *http.Response) {
 		reader = io.MultiReader(reader, errorReader{err})
 	}
 	resp.Body = &readCloser{Reader: reader, Closer: resp.Body}
+}
+
+// isCutOff reports whether data ends inside a JSON document. A body which is not
+// JSON at all, or holds several documents, is complete.
+func isCutOff(data []byte) bool {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	for {
+		var doc json.RawMessage
+		if err := decoder.Decode(&doc); err != nil {
+			return errors.Is(err, io.ErrUnexpectedEOF)
+		}
+	}
 }
 
 type errorReader struct{ err error }

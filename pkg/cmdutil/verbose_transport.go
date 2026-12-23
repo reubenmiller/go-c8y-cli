@@ -87,11 +87,12 @@ func (t *verboseTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		t.log.Debug("Overriding common options provided in the context. dryRun=false")
 	}
 	t.log.Info(t.headers(req.Header))
-	target := req.URL
+	// the request as it is logged
+	logged := *req
 	if t.cfg.HideSensitive() && isLoginRequest(req) {
-		target = redactQuery(target)
+		logged.URL = redactQuery(req.URL)
 	}
-	t.log.Infof("Sending request: %s %s", req.Method, t.mask(target.String()))
+	t.log.Infof("Sending request: %s %s", req.Method, t.mask(logged.URL.String()))
 	if t.verbose {
 		t.logRequestBody(req)
 	}
@@ -100,7 +101,7 @@ func (t *verboseTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 	resp, err := t.base.RoundTrip(req)
 	if err != nil {
 		// v2.59.0 logged the error of http.Client.Do, which names the request: Get "<url>": <error>
-		t.log.Infof("ERROR: Request failed. %s", &url.Error{Op: urlErrorOp(req.Method), URL: req.URL.String(), Err: err})
+		t.log.Infof("ERROR: Request failed. %s", &url.Error{Op: urlErrorOp(req.Method), URL: logged.URL.String(), Err: err})
 		return resp, err
 	}
 	duration := time.Since(start)
@@ -111,7 +112,7 @@ func (t *verboseTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		t.log.Infof("Invalid response received from server. %s", errorSummary(req, resp, body))
+		t.log.Infof("Invalid response received from server. %s", errorSummary(&logged, resp, body))
 	} else {
 		t.log.Infof("Status code: %d", resp.StatusCode)
 	}

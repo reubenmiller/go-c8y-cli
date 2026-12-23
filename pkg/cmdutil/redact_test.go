@@ -2,10 +2,12 @@ package cmdutil
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRedactLoginBody(t *testing.T) {
@@ -31,4 +33,28 @@ func TestIsLoginRequest(t *testing.T) {
 	// the bodies of the user commands are logged as in v2.60.0
 	assert.False(t, isLoginRequest(request("/user/t1/users", "application/json", `{"password":"x"}`)))
 	assert.False(t, isLoginRequest(request("/user/currentUser", "application/json", `{"password":"x"}`)))
+}
+
+// The url of a login which fails is logged without its secrets
+func TestLoginQueryIsRedactedWhenItFails(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	log, read := captureLog(t)
+	transport, _ := newVerboseTestTransport(t, server, log)
+	send := func() error {
+		req, err := http.NewRequest(http.MethodPost, server.URL+"/tenant/oauth?tenant_id=t1&code=s3cret", nil)
+		require.NoError(t, err)
+		resp, err := transport.RoundTrip(req)
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+		return err
+	}
+	assert.NoError(t, send())
+	server.Close()
+	assert.Error(t, send())
+	out := read()
+	assert.NotContains(t, out, "s3cret")
+	assert.Equal(t, 4, strings.Count(out, "code={code}"), out)
 }
