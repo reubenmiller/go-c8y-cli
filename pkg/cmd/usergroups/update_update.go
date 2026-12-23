@@ -1,7 +1,7 @@
 // v2-based user group update: the id flag drives iteration (pipe or --id) and the
 // body builder (name/description + --data/--template) is evaluated per item, then
 // both feed UserGroups.Update. The id may be a group id or a name (resolved via
-// the groupByName endpoint).
+// c8ystream.UserGroupID).
 
 package usergroups
 
@@ -109,7 +109,10 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID := c8ystream.NameOrID(in.String("id"))
+		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.String("id"))
+		if err != nil {
+			return nil, err
+		}
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

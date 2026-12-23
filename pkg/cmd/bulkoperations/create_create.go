@@ -119,6 +119,9 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if body, err = in.ApplyOverrideSlice(body, "group", "groupId"); err != nil {
 			return nil, err
 		}
+		if body, err = c8ystream.BodyRefs(body, "groupId"); err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context) any {
 			return client.BulkOperations.Create(ctx, bulkoperations.CreateOptions{Body: body})
 		}, nil

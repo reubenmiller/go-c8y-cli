@@ -1,7 +1,7 @@
 // v2-based delete-user-from-group: the user flag drives iteration (pipe users
 // or pass --user), and each user is removed from the user group via
 // UserGroups.Users.UnassignUser. A group name reference is resolved to its id
-// via the groupByName endpoint (under ResolveContext so it works under --dry);
+// with c8ystream.UserGroupID (under ResolveContext so it works under --dry);
 // the user id is the user name (used as-is in the path). Success yields no output.
 
 package userreferences
@@ -16,7 +16,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
 	"github.com/spf13/cobra"
 )
@@ -101,7 +100,7 @@ func (n *DeleteUserFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := client.UserGroups.ResolveID(apiv2.WithTenant(in.ResolveContext(), tenant), c8ystream.NameOrID(in.FirstString("group")), nil)
+		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.FirstString("group"))
 		if err != nil {
 			return nil, err
 		}

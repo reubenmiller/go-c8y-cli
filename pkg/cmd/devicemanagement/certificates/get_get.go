@@ -1,6 +1,6 @@
 // v2-based trusted device certificate get: the id flag drives iteration (pipe or
 // --id); each reference (a fingerprint or a name, resolved to a fingerprint via
-// TrustedCertificates.ResolveID) is fetched via TrustedCertificates.Get.
+// c8ystream.CertificateFingerprint) is fetched via TrustedCertificates.Get.
 
 package certificates
 
@@ -13,7 +13,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/spf13/cobra"
 )
@@ -94,7 +93,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		// The reference may be a fingerprint or a name; resolve to a fingerprint
 		// (runs for real even under --dry so the rendered request is resolved).
-		fingerprint, err := client.TrustedCertificates.ResolveID(apiv2.WithTenant(in.ResolveContext(), tenant), in.String("id"), nil)
+		fingerprint, err := c8ystream.CertificateFingerprint(in.ResolveContext(), client, tenant, in.String("id"))
 		if err != nil {
 			return nil, err
 		}

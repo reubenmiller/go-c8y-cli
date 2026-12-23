@@ -116,10 +116,14 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 	}
 	session := config.NewClientSession(baseURL, auth, cfg.GetCumulocityVersion())
 
+	// v2.60.0 sends the credentials of a session as they are and never signs in by
+	// itself: not when the session has no token yet, and not after a 401
+	auth.DisableAutoLogin = true
+
 	// Note: The authorization which was detected from the session is set (see AuthOptions.AuthType).
 	// Without this a password-only session makes the v2 client exchange the password for a
 	// bearer token (POST /tenant/oauth/token) on EVERY command, where Authorization: Basic is
-	// sent directly. Bearer sessions keep the token-source behaviour so expired tokens still refresh.
+	// sent directly. A session with a token sends only the token (see DisableAutoLogin).
 	return apiv2.ClientOptions{
 		BaseURL:            baseURL.String(),
 		Auth:               auth,
@@ -197,10 +201,15 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 	// --verbose/--debug log the requests as v2.59.0 did (see verboseTransport), not with the
 	// request and response dump of the SDK (opts.Debug)
 	verbose := cfg.Verbose() || cfg.Debug()
-	if opts.Auth.GetAuthTypes()[0] == authentication.AuthTypeNone {
-		// no credentials are sent
+	authType := opts.Auth.GetAuthTypes()[0]
+	if authType == authentication.AuthTypeNone || (authType == authentication.AuthTypeBearer && opts.Auth.Token == "") {
+		// no credentials are sent (as v2.60.0, a session which wants a token and has
+		// none does not fall back to basic auth)
 		opts.Auth = authentication.AuthOptions{Tenant: opts.Auth.Tenant, AuthType: opts.Auth.AuthType}
 	}
+
+	// the innermost layer: it sees the responses of the network, not of the cache
+	opts.Transport = responseTransport{base: opts.Transport}
 
 	logger := f.clientSlogLogger(cfg)
 	// The cache logs like the rest of the CLI ("Using cached response. file: ..., age: ..., ttl: ...")

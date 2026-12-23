@@ -342,6 +342,12 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **Proposed**: send the value of `--status`, or remove the flag.
 - **Breaks**: scripts which pass another status and rely on `FAILED`.
 
+### 31. Exact names for user groups and trusted certificates
+
+- **Today (as `v2.60.0`)**: a name of a user group (`usergroups get|update|delete` and every `--group` flag) and of a trusted certificate (`devicemanagement certificates get|update|delete`) is matched ignoring the case, with `*` as wildcard, and the first match is used. Other characters of a regular expression keep their meaning, so `a.b` is literal but `ops (eu)` does not match its own name.
+- **Proposed**: match the exact name on commands which change data.
+- **Breaks**: scripts which give a name in another case or with a wildcard to `update` or `delete`.
+
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.

@@ -1,7 +1,7 @@
 // v2-based group role-reference list: the group flag drives iteration (pipe or
 // --group), and each group's assigned role references are listed (paginated) via
-// UserRoles.Groups.ListAll. A group name reference is resolved to its id via the
-// groupByName endpoint (under ResolveContext so it works under --dry). Output is
+// UserRoles.Groups.ListAll. A group name reference is resolved to its id with
+// c8ystream.UserGroupID (under ResolveContext so it works under --dry). Output is
 // the role reference collection (collectionProperty "references"), matching v1.
 
 package userroles
@@ -15,7 +15,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
 	"github.com/spf13/cobra"
 )
@@ -98,7 +97,7 @@ func (n *GetRoleReferenceCollectionFromGroupCmd) RunE(cmd *cobra.Command, args [
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := client.UserGroups.ResolveID(apiv2.WithTenant(in.ResolveContext(), tenant), c8ystream.NameOrID(in.String("group")), nil)
+		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.String("group"))
 		if err != nil {
 			return nil, err
 		}

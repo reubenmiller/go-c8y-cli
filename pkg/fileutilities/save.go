@@ -68,7 +68,7 @@ func WriteToFile(src io.Reader, filename string, append bool, newline bool, fiel
 	// Write to file
 	_, writeErr := io.Copy(out, src)
 	if writeErr != nil {
-		return "", fmt.Errorf("failed to copy file contents to file. %s", err)
+		return "", fmt.Errorf("failed to copy file contents to file. %w", writeErr)
 	}
 
 	if fullpath, err := filepath.Abs(filename); err == nil {

@@ -223,9 +223,7 @@ func (n *SubscribeCmd) messages(ctx context.Context, cfg *config.Config, client 
 				}
 			}
 
-			if err := stream.AcknowledgeMessage(msg.Identifier); err != nil {
-				cfg.Logger.Warnf("Failed to send ack. %s", err)
-			}
+			logAckError(cfg.Logger, stream.AcknowledgeMessage(msg.Identifier))
 		}
 	}
 }
@@ -304,4 +302,22 @@ func (n *SubscribeCmd) matchesAction(action string) bool {
 	return slices.ContainsFunc(n.ActionTypes, func(item string) bool {
 		return strings.EqualFold(item, action)
 	})
+}
+
+type ackLogger interface {
+	Debugf(template string, args ...interface{})
+	Warnf(template string, args ...interface{})
+}
+
+// logAckError logs an acknowledgement which could not be sent. While the client
+// has no connection v2.60.0 printed nothing: the platform sends the message
+// again.
+func logAckError(log ackLogger, err error) {
+	switch {
+	case err == nil:
+	case errors.Is(err, realtime.ErrNotConnected):
+		log.Debugf("Failed to send ack. %s", err)
+	default:
+		log.Warnf("Failed to send ack. %s", err)
+	}
 }
