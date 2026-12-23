@@ -1,10 +1,14 @@
 package mqtt
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mqttshare"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/mqtt"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/smartrest"
 	"github.com/stretchr/testify/assert"
 )
@@ -72,6 +76,55 @@ func TestPendingList(t *testing.T) {
 		assert.Equal(t, operationsOf([]byte(test.list)), list, test.messages)
 		assert.Equal(t, test.clear, clear, test.messages)
 	}
+}
+
+// scriptedClient answers each 500 with the next messages, and keeps what the
+// agent published
+type scriptedClient struct {
+	mqttshare.Client
+	inbox   *operationInbox
+	replies [][]string
+	sent    []string
+	done    chan struct{}
+}
+
+func (c *scriptedClient) Done() <-chan struct{} { return c.done }
+func (c *scriptedClient) Err() error            { return nil }
+
+func (c *scriptedClient) Publish(_ context.Context, msg mqtt.Message) error {
+	c.sent = append(c.sent, string(msg.Payload))
+	if string(msg.Payload) != "500" || len(c.replies) == 0 {
+		return nil
+	}
+	c.inbox.mu.Lock()
+	for _, reply := range c.replies[0] {
+		c.inbox.messages = append(c.inbox.messages, operationsOf([]byte(reply)))
+	}
+	c.inbox.mu.Unlock()
+	c.replies = c.replies[1:]
+	c.inbox.notify <- struct{}{}
+	return nil
+}
+
+// The push of the newer operation b arrives before the list, which only has a
+func TestAgentAsksAgainForAnUnclearList(t *testing.T) {
+	inbox := newOperationInbox()
+	client := &scriptedClient{inbox: inbox, done: make(chan struct{}), replies: [][]string{
+		{"511,dev01,b", "511,dev01,a"},
+		{"511,dev01,a\n511,dev01,b"},
+	}}
+	a := &agent{client: client, inbox: inbox, deviceID: "dev01", limit: 2, supported: map[string]bool{"c8y_Command": true}}
+	var texts []string
+	err := a.run(t.Context(), func(doc jsondoc.JSONDoc, err error) bool {
+		assert.NoError(t, err)
+		if doc.Get("status").String() == statusExecuting {
+			texts = append(texts, doc.Get("operation.command").String())
+		}
+		return true
+	})
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"a", "b"}, texts)
+	assert.Equal(t, []string{"500", "500", "501,c8y_Command", "503,c8y_Command", "501,c8y_Command", "503,c8y_Command"}, client.sent)
 }
 
 func TestOutputText(t *testing.T) {
