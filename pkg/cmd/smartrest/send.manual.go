@@ -3,6 +3,7 @@ package smartrest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
@@ -19,6 +20,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/prompt"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	mqttSDK "github.com/reubenmiller/go-c8y/v2/pkg/c8y/mqtt"
@@ -85,7 +87,7 @@ templates like 123 and the pending operations of 500 are printed.`,
 			$ c8y smartrest send --clientId dev01 --child pump01 --mode transient 211,25
 			Send a transient measurement for the child device pump01
 
-			$ c8y smartrest send --clientId dev01 < startup.csv
+			$ cat startup.csv | c8y smartrest send --clientId dev01
 			Send the rows of a file
 
 			$ c8y smartrest send 500 --clientId dev01
@@ -114,10 +116,14 @@ templates like 123 and the pending operations of 500 are printed.`,
 }
 
 // topic is where the rows are published
-func (n *sender) topic() (string, error) {
+func (n *sender) topic(cmd *cobra.Command) (string, error) {
 	mode, ok := processingModes[strings.ToLower(n.mode)]
 	if !ok {
 		return "", cmderrors.NewUserError(fmt.Sprintf("unknown mode %q. Accepted values: persistent, transient, quiescent, cep", n.mode))
+	}
+	if n.child == "" && cmd.Flags().Changed("child") {
+		// e.g. a variable which is not set: the rows would be sent for the device
+		return "", cmderrors.NewUserError("--child is empty")
 	}
 	if strings.ContainsAny(n.child, "/+# \t\r\n") {
 		return "", cmderrors.NewUserError("--child must not have /, +, # or white space")
@@ -237,6 +243,17 @@ func (r *results) add(msg mqttSDK.Message) []jsondoc.JSONDoc {
 	return docs
 }
 
+// report lists the errors of the platform
+func (r *results) report() string {
+	return "the platform reported on s/e:\n" + strings.Join(r.problems, "\n")
+}
+
+// declinedOne reports if the user answered "no" for one row, and not "no to all"
+func declinedOne(err error) bool {
+	var abort *prompt.ErrAbortAction
+	return errors.As(err, &abort) && abort.Err == nil
+}
+
 // recordDocument is the document of decode, with the topic
 func recordDocument(topic string, record smartrest.Record) jsondoc.JSONDoc {
 	name, err := json.Marshal(topic)
@@ -254,7 +271,7 @@ func recordDocument(topic string, record smartrest.Record) jsondoc.JSONDoc {
 // run checks the rows, publishes them and prints what the platform answers
 func (n *sender) run(cmd *cobra.Command, texts []string) error {
 	warn := func(message string) { fmt.Fprintln(n.factory.IOStreams.ErrOut, message) }
-	topic, err := n.topic()
+	topic, err := n.topic(cmd)
 	if err != nil {
 		return err
 	}
@@ -335,6 +352,8 @@ func (n *sender) run(cmd *cobra.Command, texts []string) error {
 				received.readers.Wait()
 			}()
 			fail := func(err error) { yield(jsondoc.Empty(), err) }
+			var sent int
+			var declined error
 			drain := func() bool {
 				for _, msg := range received.take() {
 					for _, doc := range res.add(msg) {
@@ -352,10 +371,22 @@ func (n *sender) run(cmd *cobra.Command, texts []string) error {
 					return
 				}
 				if err := device.Publish(ctx, msg); err != nil {
-					drain()
+					if declinedOne(err) {
+						// as in other commands, "no" only skips this row
+						warn(fmt.Sprintf("Row %d was not sent", i+1))
+						declined = err
+						continue
+					}
+					if !drain() {
+						return
+					}
+					if len(res.problems) > 0 {
+						warn(res.report())
+					}
 					fail(err)
 					return
 				}
+				sent++
 				for _, record := range rows[i].records {
 					if !yield(recordDocument(msg.Topic, record), nil) {
 						return
@@ -366,7 +397,7 @@ func (n *sender) run(cmd *cobra.Command, texts []string) error {
 				}
 			}
 
-			if len(subscriptions) > 0 {
+			if len(subscriptions) > 0 && sent > 0 {
 				timer := time.NewTimer(wait)
 				defer timer.Stop()
 			waiting:
@@ -399,7 +430,9 @@ func (n *sender) run(cmd *cobra.Command, texts []string) error {
 
 			switch {
 			case len(res.problems) > 0:
-				fail(cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, "the platform reported on s/e:\n"+strings.Join(res.problems, "\n")))
+				fail(cmderrors.NewUserErrorWithExitCode(cmderrors.ExitError, res.report()))
+			case declined != nil:
+				fail(declined)
 			case noReplies != nil:
 				fail(noReplies)
 			case wait > 0 && len(res.expected.ids) > 0:

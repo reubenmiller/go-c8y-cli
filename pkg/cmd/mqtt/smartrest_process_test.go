@@ -64,6 +64,22 @@ func TestSmartRESTSend(t *testing.T) {
 	require.Equal(t, 0, res.code, res.errOut)
 	assert.Equal(t, "t/us/pump01", docs(res)[0].Get("topic").String())
 
+	// an empty variable must not send the row for the device itself
+	res = send(s, "--child", "", "--wait", "0", "211,26")
+	assert.Equal(t, 101, res.code, res.errOut)
+	assert.Contains(t, res.errOut, "--child is empty")
+	assert.NotContains(t, s.measurements(), "26")
+
+	// a file of a Windows program starts with a byte order mark
+	p = s.start(strings.NewReader("\ufeff211,27\r\n"), "smartrest", "send", "--clientId", "dev01", "--wait", "1s")
+	require.Equal(t, 0, p.wait(), p.errOut.String())
+	assert.Contains(t, s.measurements(), "27")
+
+	// an empty pipe sends nothing, and does not connect
+	p = s.start(strings.NewReader("\n"), "smartrest", "send", "--clientId", "dev01")
+	require.Equal(t, 0, p.wait(), p.errOut.String())
+	assert.Empty(t, p.out.String())
+
 	// a number alone is a row, which is checked
 	res = send(s, "211")
 	assert.Equal(t, 101, res.code, res.errOut)

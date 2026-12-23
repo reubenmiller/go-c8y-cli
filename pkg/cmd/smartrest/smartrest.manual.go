@@ -73,6 +73,8 @@ func unknownTemplate(cmd *cobra.Command, name string) error {
 	cmd.SuggestionsMinimumDistance = 2
 	if found := cmd.SuggestionsFor(name); len(found) > 0 {
 		message += ". Did you mean " + strings.Join(found, ", ") + "?"
+	} else {
+		message += "."
 	}
 	return cmderrors.NewUserError(message + ` See "c8y smartrest templates list"`)
 }

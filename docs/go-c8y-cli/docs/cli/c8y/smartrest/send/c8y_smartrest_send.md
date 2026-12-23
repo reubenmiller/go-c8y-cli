@@ -35,7 +35,7 @@ The same, with the name of the template and its fields
 $ c8y smartrest send --clientId dev01 --child pump01 --mode transient 211,25
 Send a transient measurement for the child device pump01
 
-$ c8y smartrest send --clientId dev01 < startup.csv
+$ cat startup.csv | c8y smartrest send --clientId dev01
 Send the rows of a file
 
 $ c8y smartrest send 500 --clientId dev01

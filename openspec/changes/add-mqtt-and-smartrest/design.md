@@ -321,6 +321,12 @@ Found by the review of CLI-A:
 - D11: the hint of a late subscription of `s/ds` is left out for `send`, which subscribes for replies only.
 - D11: the commands of `encode` are not hidden commands, so help and completion show them. An annotation leaves their pages out of the docs.
 
+Found by the review of CLI-B:
+
+- D11: the answer "no" to the question for one row skips this row, as in other commands. The next rows are asked for and sent, and the exit code is 101. "No to all" ends the command.
+- D11: `--child` with an empty value is a user error, so an unset variable does not send the rows for the device itself.
+- D11: a byte order mark at the start of the standard input is left out.
+
 ## Risks / Trade-offs
 
 - [`/tmp` can be cleaned while an owner runs] → the owner renews its files every 30 s and listens again.

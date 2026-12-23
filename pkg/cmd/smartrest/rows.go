@@ -37,6 +37,8 @@ func readInput(cmd *cobra.Command, f *cmdutil.Factory) ([]byte, error) {
 	if len(data) > maxInput {
 		return nil, cmderrors.NewUserError("the standard input is larger than 10 MB")
 	}
+	// Windows programs start a UTF-8 file with a byte order mark
+	data = bytes.TrimPrefix(data, []byte("\ufeff"))
 	if len(bytes.TrimSpace(data)) == 0 {
 		return nil, iterator.ErrEmptyPipeInput
 	}

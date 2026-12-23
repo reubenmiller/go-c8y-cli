@@ -1,8 +1,10 @@
 package smartrest
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/prompt"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -23,4 +25,11 @@ func TestSplitRows(t *testing.T) {
 func TestShellWord(t *testing.T) {
 	assert.Equal(t, "c8y_Water", shellWord("c8y_Water"))
 	assert.Equal(t, `'it'\''s here'`, shellWord("it's here"))
+}
+
+// "no" skips one row, "no to all" and other errors end the command
+func TestDeclinedOne(t *testing.T) {
+	assert.True(t, declinedOne(&prompt.ErrAbortAction{Message: "Publish"}))
+	assert.False(t, declinedOne(&prompt.ErrAbortAction{Message: "Publish", Err: prompt.ErrCancelAll}))
+	assert.False(t, declinedOne(errors.New("not connected")))
 }
