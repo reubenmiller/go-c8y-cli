@@ -157,6 +157,7 @@ tests:
         - '"id":2'
       not-contains:
         - 'exit code'
+        - 'isError'
         - 'did not confirm'
 
   It sends the data flags of features tenants enable:
@@ -343,6 +344,89 @@ tests:
     stdout:
       contains:
         - '{"active":true,"enable":false}'
+
+  It keeps the numbers of an extension command body as they are:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      c8y kitchensink body booleanDefault --data '{"z":12345678901234567890,"y":1.0}' >/dev/null
+      grep -x '{"active":true,"enable":false,"y":1.0,"z":12345678901234567890}' "$LOG"
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"active":true,"enable":false,"y":1.0,"z":12345678901234567890}'
+
+  It uses the id which the lookup command of an extension prints:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server data
+      c8y kitchensink presets query-inventory-children --id abc >/dev/null
+      requests | grep -o '/inventory/managedObjects/.*/childDevices'
+    exit-code: 0
+    stdout:
+      exactly: /inventory/managedObjects/8/childDevices
+
+  It prints the completion output format:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server data
+      c8y inventory list --pageSize 1 --select id,type,name --output completion
+      c8y inventory list --pageSize 1 --select id --output completion
+    exit-code: 0
+    stdout:
+      exactly: "8\ttype: t | name: n8\n8"
+
+  It looks up a role name with wildcards when it adds a role to a group:
+    command: |
+      c8y userroles addRoleToGroup --group 12345 --role "ROLE_ALARM_R*" --dry --dryFormat json | c8y util show --select body.role.self -o csv
+    exit-code: 0
+    stdout:
+      contains:
+        - '/user/roles/ROLE_ALARM_READ'
+
+  It looks up a role name with wildcards when it adds a role to a user:
+    command: |
+      c8y userroles addRoleToUser --user admin --role "ROLE_ALARM_R*" --dry --dryFormat json | c8y util show --select body.role.self -o csv
+    exit-code: 0
+    stdout:
+      contains:
+        - '/user/roles/ROLE_ALARM_READ'
+
+  It does not send a role name with wildcards which matches nothing:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      c8y userroles addRoleToGroup --group 12345 --role "NOPE*" --force
+      echo "exit=$?"
+      requests | grep -c '^POST ' || true
+    exit-code: 0
+    stdout:
+      contains:
+        - 'exit=4'
+        - '0'
+    stderr:
+      contains:
+        - 'referenceByName: no matching items found. name=NOPE*'
+
+  It closes the dry run block of a feature toggle on its own line:
+    command: |
+      c8y features tenants enable --key x --tenant t1 --dry --dryFormat markdown | grep -x '{"active":true}'
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"active":true}'
+
+  It uses --tag before the deprecated --tags for a plugin version:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      file=$(mktemp)
+      c8y ui plugins versions create --plugin 1 --version 1 --file "$file" --tags a --tag b >/dev/null 2>&1
+      form_json applicationVersion
+    exit-code: 0
+    stdout:
+      contains:
+        - '{"tags":["b"],"version":"1"}'
 
   It closes the dry run block of an extension command on its own line:
     command: |
