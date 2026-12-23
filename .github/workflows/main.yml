@@ -104,7 +104,7 @@ jobs:
     - name: Check that the generated files are committed
       run: |
         if [ -n "$(git status --porcelain)" ]; then
-          echo "::error::'task generate' changed the tree. Run it and commit the result."
+          echo "::error::'task generate' changed the tree. Run 'task --force generate' and commit the result."
           git status --porcelain
           git diff
           exit 1

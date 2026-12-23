@@ -4,11 +4,13 @@ package releaseconfig
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
+	"text/template"
 )
 
 func readFile(t *testing.T, name string) string {
@@ -52,6 +54,60 @@ func Test_ReleaseTaskFailsOnADirtyTree(t *testing.T) {
 	}
 }
 
+// The hook copies each binary into the PowerShell module. If a copy fails, the release has
+// to fail too, otherwise the pwsh image has no c8y
+func Test_PowerShellCopyHookFails(t *testing.T) {
+	config := readFile(t, ".goreleaser.yml")
+
+	hook := regexp.MustCompile(`(?m)^ +- bash -c '(.*output_pwsh/PSc8y/Dependencies/.*)'$`).FindStringSubmatch(config)
+	if hook == nil {
+		t.Fatal("no hook found which copies the binary to output_pwsh")
+	}
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Skip("bash is needed")
+	}
+	var script strings.Builder
+	tmpl, err := template.New("hook").Parse(hook[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tmpl.Execute(&script, map[string]string{
+		"Path": "c8y", "ProjectName": "c8y", "RawVersion": "3.0.0", "Os": "windows", "Arch": "amd64",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	run := func(dir string) error {
+		cmd := exec.Command(bash, "-c", script.String())
+		cmd.Dir = dir
+		return cmd.Run()
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "c8y"), []byte("test"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(dir); err != nil {
+		t.Errorf("a build without the PowerShell module must work: %v", err)
+	}
+	// the Dependencies folder is missing, so the copy fails
+	if err := os.MkdirAll(filepath.Join(dir, "output_pwsh"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(dir); err == nil {
+		t.Error("a failed copy must fail the build")
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "output_pwsh", "PSc8y", "Dependencies"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(dir); err != nil {
+		t.Errorf("copy: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "output_pwsh", "PSc8y", "Dependencies", "c8y_3.0.0_windows_amd64.exe")); err != nil {
+		t.Error(err)
+	}
+}
+
 func Test_CIChecksThatGenerateLeavesACleanTree(t *testing.T) {
 	workflow := readFile(t, ".github/workflows/main.yml")
 
@@ -68,7 +124,7 @@ func Test_ActionsAreNotUsedFromABranch(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no workflows found: %v", err)
 	}
-	branch := regexp.MustCompile(`(?m)uses: *\S+@(main|master)\s*$`)
+	branch := regexp.MustCompile(`(?m)uses: *\S+@(main|master)\b.*$`)
 	for _, file := range files {
 		data, err := os.ReadFile(file)
 		if err != nil {
