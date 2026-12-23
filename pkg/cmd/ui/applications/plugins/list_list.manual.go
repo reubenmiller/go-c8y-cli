@@ -106,7 +106,7 @@ func (n *CmdList) RunE(cmd *cobra.Command, args []string) error {
 		return func(ctx context.Context) any {
 			// One document per plugin, also with --raw: v2.59.0 wrote each
 			// plugin on its own, so no plugin prints nothing (not "[]")
-			return output.Seq(client.UIApplicationPlugins.ListPlugins(ctx, app, applicationplugins.ListPluginsOptions{}).Documents())
+			return output.Seq(client.UIApplicationPlugins.ListPlugins(ctx, app, applicationplugins.ListPluginsOptions{Tenant: n.factory.GetTenant()}).Documents())
 		}, nil
 	})
 }

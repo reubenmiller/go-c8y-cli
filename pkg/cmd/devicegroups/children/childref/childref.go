@@ -8,8 +8,10 @@ package childref
 
 import (
 	"context"
-	"fmt"
+	"errors"
+	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/child"
@@ -19,6 +21,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/spf13/cobra"
 )
 
 // Child relationship type flag values.
@@ -49,10 +52,31 @@ func First(values []string) string {
 	return ""
 }
 
+// errChildType is the error of an unknown --childType, with the text of v2.60.0.
+var errChildType = errors.New("invalid value. childType only accepts asset,device,addition")
+
+// Validate checks the --childType flag before the input is read, as v2.60.0
+// did: a missing or unknown type is an error also with an empty pipe. A value
+// which refers to the piped item is checked when the item is read (see For).
+func Validate(cmd *cobra.Command) error {
+	value, err := cmd.Flags().GetString("childType")
+	if err != nil {
+		return err
+	}
+	if _, isRef := iterator.InputReference(value); isRef {
+		return nil
+	}
+	switch strings.ToLower(value) {
+	case TypeAddition, TypeAsset, TypeDevice:
+		return nil
+	}
+	return errChildType
+}
+
 // For returns the child-reference service for the given childType
 // (addition|asset|device), or an error for any other value.
 func For(client *apiv2.Client, childType string) (Service, error) {
-	switch childType {
+	switch strings.ToLower(childType) {
 	case TypeAddition:
 		return client.ManagedObjects.ChildAdditions, nil
 	case TypeAsset:
@@ -60,7 +84,7 @@ func For(client *apiv2.Client, childType string) (Service, error) {
 	case TypeDevice:
 		return client.ManagedObjects.ChildDevices, nil
 	default:
-		return nil, fmt.Errorf("invalid child type %q (expected addition, asset or device)", childType)
+		return nil, errChildType
 	}
 }
 
@@ -68,7 +92,7 @@ func For(client *apiv2.Client, childType string) (Service, error) {
 // shaped for c8ystream.ListCall. An invalid childType yields an error iterator.
 func ListAll(client *apiv2.Client, childType, parentID string) func(context.Context, child.ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	return func(ctx context.Context, o child.ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-		switch childType {
+		switch strings.ToLower(childType) {
 		case TypeAddition:
 			return client.ManagedObjects.ChildAdditions.ListAll(ctx, parentID, childadditions.ListOptions(o))
 		case TypeAsset:
@@ -76,7 +100,7 @@ func ListAll(client *apiv2.Client, childType, parentID string) func(context.Cont
 		case TypeDevice:
 			return client.ManagedObjects.ChildDevices.ListAll(ctx, parentID, childdevices.ListOptions(o))
 		default:
-			return pagination.NewErrorIterator[jsonmodels.ManagedObject](fmt.Errorf("invalid child type %q (expected addition, asset or device)", childType))
+			return pagination.NewErrorIterator[jsonmodels.ManagedObject](errChildType)
 		}
 	}
 }

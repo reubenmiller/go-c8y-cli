@@ -73,7 +73,7 @@ Get all versions of a firmware using an existing version object
 
 	flags.WithOptions(
 		cmd,
-		flags.WithExtendedPipelineSupport("firmware", "firmware", true, "additionParents.references.0.managedObject.id", "id"),
+		flags.WithExtendedPipelineSupport("firmware", "firmware", false, "additionParents.references.0.managedObject.id", "id"),
 		flags.WithCollectionProperty("managedObjects"),
 		flags.WithPowershellName("Get-FirmwareVersionCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.managedObjectCollection+json", "application/vnd.com.nsn.cumulocity.managedObject+json"),
@@ -89,6 +89,10 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	return repodetails.RunList(cmd, n.factory, repodetails.ListSpec{
 		Flag: "firmware",
 		Resolve: func(ctx context.Context, client *apiv2.Client, ref string) (string, error) {
+			// no firmware lists the items of all firmware, as in v2.60.0
+			if ref == "" {
+				return "", nil
+			}
 			return client.Repository.Firmware.Items.ResolveID(ctx, ref, nil)
 		},
 		Terms: func(in *c8ystream.Resolver) []string {

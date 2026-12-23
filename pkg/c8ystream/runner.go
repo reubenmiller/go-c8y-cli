@@ -310,7 +310,7 @@ func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
 	pipeOpts.Disabled = pipeOpts.Disabled || r.stdinDisabled()
 	flagFirst := slices.Contains(opts, FlagFirst) && r.Cmd.Flags().Changed(name)
 	if flagFirst && !r.hasFlagValue(name) {
-		return missingParameter(name)
+		return r.deferMissingParameter(name, missingParameter(name))
 	}
 	if flagFirst || slices.Contains(opts, FlagOnly) {
 		pipeOpts.Disabled = pipeOpts.Disabled || !r.hasPipeReference()
@@ -324,7 +324,7 @@ func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
 			// assert command, as in v1.
 			return cmderrors.NewUserError(err)
 		}
-		return err
+		return r.deferMissingParameter(name, err)
 	}
 	if iter != nil && !slices.Contains(opts, PipeFirst) && !slices.Contains(opts, FlagFirst) {
 		// Mirror v1 (flags.WithStringSliceValues): an explicit --<name> value
@@ -349,7 +349,7 @@ func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
 	r.detectPipeOverride()
 	if slices.Contains(opts, FlagFirst) {
 		if iter == nil {
-			return missingParameter(name)
+			return r.deferMissingParameter(name, missingParameter(name))
 		}
 		r.primaryRequired = true
 	}
@@ -825,7 +825,7 @@ func (r *Runner) producer(build Build) Producer {
 		var call Call
 		if r.primaryRequired && in.primary == "" {
 			err = cmderrors.ErrNoMatchesFound
-		} else {
+		} else if err = in.missingPathParams(); err == nil {
 			call, err = build(in)
 		}
 		if err != nil {

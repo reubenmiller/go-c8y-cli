@@ -88,9 +88,13 @@ func (n *UpdateEditCmd) RunE(cmd *cobra.Command, args []string) error {
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		category := in.String("category")
 		key := in.String("key")
-		opt := tenantoptions.UpdateEditableFlagOptions{
-			Editable: in.String("editable") == "true",
+		// The value is sent as it is (a string, as in v2.60.0): the server
+		// validates it, and no value does not mean "false"
+		body := map[string]any{}
+		if v := in.String("editable"); v != "" {
+			body["editable"] = v
 		}
+		opt := tenantoptions.UpdateEditableFlagOptions{Body: body}
 		return func(ctx context.Context) any {
 			return client.Tenants.Options.UpdateEditableFlag(ctx, category, key, opt)
 		}, nil

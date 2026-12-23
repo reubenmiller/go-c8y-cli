@@ -1,6 +1,8 @@
 package c8ystream
 
 import (
+	"encoding/json"
+	"bytes"
 	"context"
 	"strings"
 	"sync"
@@ -106,6 +108,9 @@ func (r *Runner) wrapTemplateJob(ot *mapbuilder.OutputTemplate, flags map[string
 					yield(jsondoc.Empty(), err)
 					return
 				}
+				// an object or array is compacted, so that a table shows an empty
+				// one as "{}" and not as "{ }" (as jsonnet writes it)
+				out = compactContainer(out)
 				// only a JSON array is split: the text of a template which returns a
 				// string is printed as it is (it can look like an array, e.g. "[c8y]")
 				res := gjson.ParseBytes(out)
@@ -299,6 +304,20 @@ func (r *Runner) commandFlags() map[string]string {
 		out[f.Name] = strings.Trim(f.Value.String(), "[]")
 	})
 	return out
+}
+
+// compactContainer removes the insignificant white space of a JSON object or
+// array. Any other output is returned as it is.
+func compactContainer(out []byte) []byte {
+	trimmed := bytes.TrimSpace(out)
+	if len(trimmed) == 0 || (trimmed[0] != '{' && trimmed[0] != '[') {
+		return out
+	}
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, trimmed); err != nil {
+		return out
+	}
+	return buf.Bytes()
 }
 
 // unwrapTemplateString reproduces v1's output handling for a template whose
