@@ -7,7 +7,7 @@ Today v3 seems to do this, but only because of a bug (finding P4 of the producti
 ## What Changes
 
 - An expired or refused token is renewed when a command needs it, and only then. The command continues with the new token.
-- Sources, in this order: a newer token in the session file, a new token from the platform, a login with the password of the session.
+- Sources, in this order: a newer token in the session file, a login with the password of the session.
 - The new token replaces the old one in the session file, so other commands and terminals use it too.
 - The password is never exported for a session with a token. This is already so, and gets a test.
 - When a renewal is not possible, the error says why and names `set-session`.
