@@ -318,7 +318,7 @@ func (f *Factory) GetViewProperties(cfg *config.Config, cmd *cobra.Command, outp
 	}
 
 	view := cfg.ViewOption()
-	showRaw := cfg.RawOutput() || cfg.WithTotalPages() || cfg.WithTotalElements()
+	showRaw := cfg.WholeResponse()
 
 	if showRaw {
 		return []string{"**"}, nil
@@ -673,7 +673,7 @@ func (f *Factory) WriteOutputWithRows(output []byte, params OutputContext, commo
 		isJSONResponse := jsonUtilities.IsValidJSON(output)
 
 		dataProperty := ""
-		showRaw := cfg.RawOutput() || cfg.WithTotalPages() || cfg.WithTotalElements()
+		showRaw := cfg.WholeResponse()
 
 		dataProperty = commonOptions.ResultProperty
 		if dataProperty == "" {

@@ -60,7 +60,7 @@ func (r *Runner) adaptItem(v any, item string) output.Seq {
 	case error:
 		seq = errSeq(x)
 	case pageSource:
-		if r.Config.RawOutput() {
+		if r.Config.WholeResponse() {
 			seq = output.Seq(x.Pages())
 		} else if ds, ok := v.(op.DocumentSource); ok {
 			seq = output.Seq(ds.Documents())
@@ -68,7 +68,7 @@ func (r *Runner) adaptItem(v any, item string) output.Seq {
 			seq = output.Seq(x.Pages())
 		}
 	case op.DocumentSource:
-		if r.Config.RawOutput() {
+		if r.Config.WholeResponse() {
 			seq = r.rawDocuments(x)
 		} else {
 			seq = output.Seq(x.Documents())
@@ -113,8 +113,8 @@ func (r *Runner) serverResponse(src op.DocumentSource) output.Seq {
 	}
 }
 
-// rawDocuments is the --raw rendering of an op.Result: the response body as
-// received. Documents() unwraps a response that holds a collection (a top-level
+// rawDocuments is the --raw rendering of an op.Result, also used with
+// --withTotalPages and --withTotalElements: the response body as received. Documents() unwraps a response that holds a collection (a top-level
 // JSON array such as the tenant usage statistics summary, or the items plucked
 // from an envelope such as the service users) into one document per element, so
 // under --raw the whole body is yielded instead, as the v2 CLI did. Anything
@@ -174,12 +174,12 @@ func (r *Runner) shapesItems() bool {
 }
 
 // filterStage is the --filter stage (also used for the filters of a command).
-// Under --raw a top-level JSON array is printed whole, so, as the v2 CLI did,
+// Under --raw (see Config.WholeResponse) a top-level JSON array is printed whole, so, as the v2 CLI did,
 // the filter selects its elements and the result is printed as an array again
 // ("[]" when no element matches). Any other document is kept or dropped as a
 // whole.
 func filterStage(cfg *config.Config, pred filter.Predicate) output.Stage {
-	if !cfg.RawOutput() {
+	if !cfg.WholeResponse() {
 		return output.Filter(pred)
 	}
 	return func(src output.Seq) output.Seq {
