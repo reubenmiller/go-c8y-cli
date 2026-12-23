@@ -118,6 +118,8 @@ type target struct {
 
 	// asked is set when the user confirmed the protection question
 	asked bool
+	// guardNote is added to the texts of the protection
+	guardNote string
 	// lenient continues with the host of the session when the tenant can not be
 	// read, so that check can report a refused login
 	lenient bool
@@ -417,7 +419,7 @@ func (t *target) guard(ctx context.Context, prior mqttshare.Prior, waiting func(
 	name := cmp.Or(device.Data.Name(), id)
 	recent := prior.Existed && prior.Age < recentConnection
 	if device.Data.Get("c8y_Connection.status").String() == "CONNECTED" && !recent {
-		question := fmt.Sprintf("Device %s (%s) is connected. A connection with its client ID can take it offline and receive its operations", name, moID)
+		question := fmt.Sprintf("Device %s (%s) is connected. A connection with its client ID can take it offline and receive its operations", name, moID) + t.guardNote
 		if t.cfg.Force() {
 			t.notice("Warning: " + question)
 			return nil
@@ -433,7 +435,7 @@ func (t *target) guard(ctx context.Context, prior mqttshare.Prior, waiting func(
 		return nil
 	}
 	if !prior.Existed {
-		t.notice(fmt.Sprintf("Warning: the device %s (%s) exists. If a real device uses this client ID, stop it first. The platform does not always show that a device is connected", name, moID))
+		t.notice(fmt.Sprintf("Warning: the device %s (%s) exists. If a real device uses this client ID, stop it first. The platform does not always show that a device is connected", name, moID) + t.guardNote)
 	}
 	return nil
 }

@@ -41,6 +41,7 @@ const (
 	codeOtherLogin     = "other_login"
 	codeOtherDevice    = "other_device"
 	codeBusy           = "busy"
+	codeAgentRunning   = "agent_running"
 	codeTooManyClients = "too_many_clients"
 	codeNotSupported   = "not_supported"
 	codeNotAuthorized  = "not_authorized"

@@ -20,6 +20,12 @@
             "columns": ["clientId", "endpoint", "topic", "qos", "payload", "shared"]
         },
         {
+            "name": "mqttAgent",
+            "priority": 400,
+            "fragments": ["device", "status", "operation"],
+            "columns": ["time", "device", "fragment", "status", "duration", "reason", "result"]
+        },
+        {
             "name": "mqttMessage",
             "priority": 300,
             "fragments": ["topic", "payload", "qos"],

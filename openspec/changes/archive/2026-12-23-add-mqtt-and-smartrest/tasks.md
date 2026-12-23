@@ -24,9 +24,9 @@ Rules for all groups: read design.md, a neighbor command (`pkg/cmd/realtime/subs
 
 ## 3. CLI-C: `c8y mqtt agent` and the tutorial (branch feat/v3-mqtt-agent, after CLI-B is merged)
 
-- [ ] 3.1 Start, work list, status rows, children, output, end (D12). The role `agent` on the socket.
-- [ ] 3.2 `--on` with all safety rules of D12. Tests for hostile text, exit codes, time limit with a grandchild, large output, no credentials in the environment.
-- [ ] 3.3 Offline suites for every scenario of specs/mqtt-test-agent, one with an agent that joins `connect --background`.
-- [ ] 3.4 Tutorial `docs/go-c8y-cli/docs/tutorials/mqtt-device.md`: enroll or register, check, subscribe and publish in two terminals, send by name, answer an operation, the agent, a safe `--on` script, clean up. Every command was run against the fake server.
-- [ ] 3.5 Notes for the release (new commands, the names `mqtt` and `smartrest`), ai-agents page (which commands are writes), known limits.
-- [ ] 3.6 Archive this change and the one in go-c8y. `openspec validate --all --strict` in both.
+- [x] 3.1 Start, work list, status rows, children, output, end (D12). The role `agent` on the socket.
+- [x] 3.2 `--on` with all safety rules of D12. Tests for hostile text, exit codes, time limit with a grandchild, large output, no credentials in the environment.
+- [x] 3.3 Offline suites for every scenario of specs/mqtt-test-agent, one with an agent that joins `connect --background`.
+- [x] 3.4 Tutorial `docs/go-c8y-cli/docs/tutorials/mqtt-device.md`: enroll or register, check, subscribe and publish in two terminals, send by name, answer an operation, the agent, a safe `--on` script, clean up. Every command was run against the fake server.
+- [x] 3.5 Notes for the release (new commands, the names `mqtt` and `smartrest`), ai-agents page (which commands are writes), known limits.
+- [x] 3.6 Archive this change and the one in go-c8y. `openspec validate --all --strict` in both.
