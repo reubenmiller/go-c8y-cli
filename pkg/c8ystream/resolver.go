@@ -376,7 +376,8 @@ func (in *Resolver) BodyFile() (*os.File, error) {
 // The flag was given, so a missing value never leaves it out: an item without
 // the property ends the input, and nothing is sent. A list flag and --tenant
 // hold a reference, where the item fails with "no matching items found"
-// instead, also when the value is empty.
+// instead, also when the value is empty. So does an empty filter of an
+// inventory query.
 func (in *Resolver) refForFlag(flag, reference string) string {
 	value, ok := in.lookupReference(flag, reference)
 	switch {
@@ -386,8 +387,22 @@ func (in *Resolver) refForFlag(flag, reference string) string {
 		}
 	case !ok:
 		in.end = true
+	case value == "" && in.r.filtersInventory(flag):
+		in.err = cmderrors.ErrNoMatchesFound
 	}
 	return value
+}
+
+// filtersInventory reports whether the value of the flag is a part of an
+// inventory query (e.g. "(name eq 'x')"). v2.60.0 compared with the empty text
+// when the value of the input was empty, which matches nothing. Without the part
+// the command would list every object, for example for "| c8y devices delete".
+func (r *Runner) filtersInventory(flag string) bool {
+	switch flag {
+	case "query", "queryTemplate", "orderBy":
+		return false
+	}
+	return r.Cmd.Flags().Lookup("queryTemplate") != nil || strings.HasPrefix(r.commandKey(), "devices services ")
 }
 
 // setPrimary sets the value of the flag which drives the command when the driver

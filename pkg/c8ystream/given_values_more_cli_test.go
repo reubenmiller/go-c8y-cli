@@ -161,3 +161,21 @@ func TestAPIURLNeedsTheInputValue(t *testing.T) {
 		}
 	}
 }
+
+// An empty value of the input never lists everything.
+func TestEmptyInputValueDoesNotListEverything(t *testing.T) {
+	c := newCLI(t)
+	for _, command := range []string{
+		"agents list", "configuration list", "devicegroups list", "deviceprofiles list", "devices list",
+		"devices services find", "firmware list", "inventory find", "smartgroups list", "software list",
+	} {
+		args := append(strings.Fields(command), "--name", "-.a")
+		_, code, message, _ := c.run(t, `{"a":""}`, args...)
+		if len(c.uris) != 0 || code != cmderrors.ExitNotFound404 {
+			t.Errorf("%s: sent %q, exit code %d (%s)", command, c.uris, code, message)
+		}
+		if _, _, message, _ = c.run(t, `{"a":"x"}`, args...); len(c.uris) != 1 || !strings.Contains(c.uris[0], "name+eq+%27x%27") {
+			t.Errorf("%s: sent %q (%s)", command, c.uris, message)
+		}
+	}
+}
