@@ -11,10 +11,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	_ "unsafe" // for go:linkname
 
 	c8ycmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/root"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 )
 
@@ -65,6 +68,13 @@ func newCLI(t *testing.T) *cli {
 	return c
 }
 
+// flagCompletions is the map of cobra with the completions of every flag. It
+// keeps each command tree which was built alive (some MB each): a test which
+// runs thousands of commands needs more memory than a CI runner has.
+//
+//go:linkname flagCompletions github.com/spf13/cobra.flagCompletionFunctions
+var flagCompletions map[*pflag.Flag]cobra.CompletionFunc
+
 // noPipe runs a command without piped input.
 const noPipe = "\x00"
 
@@ -73,6 +83,7 @@ const noPipe = "\x00"
 func (c *cli) run(t *testing.T, stdin string, args ...string) (string, cmderrors.ExitCode, string, []string) {
 	t.Helper()
 	viper.Reset()
+	clear(flagCompletions)
 	c.mu.Lock()
 	c.requests, c.uris = nil, nil
 	c.mu.Unlock()

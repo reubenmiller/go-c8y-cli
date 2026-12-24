@@ -142,6 +142,8 @@ type wireRecorder struct {
 }
 
 func (r *wireRecorder) handle(w http.ResponseWriter, req *http.Request) {
+	// an idle connection keeps the client of a finished command alive
+	w.Header().Set("Connection", "close")
 	body, _ := io.ReadAll(req.Body)
 	request := wire{method: req.Method, line: req.Method + " " + req.URL.RequestURI() + " " + string(body)}
 	request.atoms = append(request.atoms, strings.Split(req.URL.Path, "/")...)
@@ -372,6 +374,7 @@ func TestGivenValuesAreSent(t *testing.T) {
 	// and with fewer garbage collections, as that is where the time goes
 	c.options = []root.Option{root.DeferTemplateCommands()}
 	defer debug.SetGCPercent(debug.SetGCPercent(400))
+	defer debug.SetMemoryLimit(debug.SetMemoryLimit(3 << 30)) // of a CI runner
 	rec := &wireRecorder{}
 	server := httptest.NewServer(http.HandlerFunc(rec.handle))
 	t.Cleanup(server.Close)
