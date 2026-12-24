@@ -64,7 +64,7 @@ func (in *Resolver) lookupFlagIsSecondary(err error) bool {
 	if in.lastFlag == "" || in.lastFlag == in.r.primaryName {
 		return false
 	}
-	if name, ok := lookupName(err); ok && in.primary != "" && name == in.primary {
+	if name, ok := lookupName(err); ok && in.primary != "" && name == referenceText(in.primary) {
 		return false
 	}
 	return true
@@ -78,9 +78,24 @@ func lookupName(err error) (string, bool) {
 	}
 	var lookupErr *core.LookupError
 	if errors.As(err, &lookupErr) {
-		return strings.TrimPrefix(strings.TrimPrefix(lookupErr.Reference, "name:"), managedobjects.SchemeDeviceName+":"), true
+		return referenceText(lookupErr.Reference), true
 	}
 	return "", false
+}
+
+// referenceText returns the text of a reference without the scheme of a name, and
+// without the "device" the CLI adds to a scheme (see DeviceRef).
+func referenceText(ref string) string {
+	scheme, rest, _ := strings.Cut(ref, ":")
+	switch scheme {
+	case schemeName, managedobjects.SchemeDeviceName:
+		return rest
+	case managedobjects.SchemeDeviceExternalID:
+		return schemeExternalID + ":" + rest
+	case managedobjects.SchemeDeviceQuery:
+		return schemeQuery + ":" + rest
+	}
+	return ref
 }
 
 // Index is the zero-based position of this item in the input stream.

@@ -51,7 +51,7 @@ Create a webssh configuration with a custom hostname and port (with ssh key auth
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device (accepts pipeline)")
 	cmd.Flags().String("name", "webssh", "Connection name")
 	cmd.Flags().String("hostname", "127.0.0.1", "Hostname")
 	cmd.Flags().Int("port", 22, "Port")

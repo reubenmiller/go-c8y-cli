@@ -21,10 +21,22 @@ func TestNameOrID(t *testing.T) {
 		"":            "",
 		" 12345 ":     "12345",
 		"dev01":       "name:dev01",
-		"id:10004":    "name:id:10004",
-		"name:admins": "name:name:admins",
-		"query:x":     "name:query:x",
-		"ext:a:b":     "name:ext:a:b",
+		"id:10004":    "10004",
+		"id: 10004":   "10004",
+		"id:abc":      "id:abc",
+		"name:admins": "name:admins",
+		"name:123":    "name:123",
+		"name:id:5":   "name:id:5",
+		"name:a,b":    "name:a,b",
+		"ID:5":        "name:ID:5",
+		"line1:pump":  "name:line1:pump",
+		// only a managed object has these forms
+		"query:x": "name:query:x",
+		"ext:a:b": "name:ext:a:b",
+		// a form without a value stays a reference, and fails
+		"id:":         "id:",
+		"id: ":        "id:",
+		"name:":       "name:",
 		"fwa:2":       "name:fwa:2",
 		"83001,1.0.0": "83001",
 		"1.0.0,83001": "83001",
@@ -140,42 +152,42 @@ func TestColonNameIsAName(t *testing.T) {
 		_, _ = io.WriteString(w, `{"managedObjects":[]}`)
 	})
 	for _, args := range [][]string{
-		{"devices", "delete", "--id", "id:10004"},
-		{"firmware", "delete", "--id", "id:10004"},
-		{"inventory", "get", "--id", "id:10004"},
+		{"devices", "delete", "--id", "fwa:10004"},
+		{"firmware", "delete", "--id", "fwa:10004"},
+		{"inventory", "get", "--id", "fwa:10004"},
 	} {
 		_, code, message, requests := c.run(t, noPipe, append(args, "--force")...)
-		if code == cmderrors.ExitOK || len(requests) != 1 || !strings.Contains(requests[0], "id%3A10004") {
+		if code == cmderrors.ExitOK || len(requests) != 1 || !strings.Contains(requests[0], "fwa%3A10004") {
 			t.Errorf("%v: exit %d %s, requests %v", args, code, message, requests)
 		}
 	}
 }
 
 // P3: a write which carries its device or group in the body looks a name with a
-// ":" up as a name, and is not sent to the object "id:10004" points to.
+// ":" up as a name, and is not sent to another object.
 func TestColonNameInTheBodyIsAName(t *testing.T) {
 	c := newCLI(t)
 	c.serve(t, func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"managedObjects":[]}`)
 	})
 	for _, args := range [][]string{
-		{"events", "create", "--type", "t", "--text", "t", "--device", "id:10004"},
-		{"alarms", "create", "--type", "t", "--text", "t", "--severity", "MAJOR", "--device", "id:10004"},
-		{"measurements", "create", "--type", "t", "--device", "id:10004"},
-		{"measurements", "createBulk", "--type", "t", "--device", "id:10004"},
-		{"operations", "create", "--data", "a=1", "--device", "id:10004"},
-		{"operations", "create", "--data", "a=1", "--device", "1", "--agent", "id:10004"},
-		{"operations", "update", "--id", "1", "--status", "FAILED", "--agent", "id:10004"},
-		{"bulkoperations", "create", "--operation", "a=1", "--group", "id:10004"},
-		{"deviceregistration", "register", "--id", "1", "--group", "id:10004"},
-		{"notification2", "subscriptions", "create", "--name", "n", "--context", "mo", "--device", "id:10004"},
-		{"configuration", "send", "--url", "http://example.com", "--configurationType", "t", "--device", "id:10004"},
-		{"software", "versions", "uninstall", "--software", "s", "--version", "v", "--device", "id:10004"},
-		{"software", "versions", "install", "--software", "s", "--version", "v", "--url", "http://example.com", "--device", "id:10004"},
-		{"firmware", "versions", "install", "--firmware", "f", "--version", "v", "--url", "http://example.com", "--device", "id:10004"},
+		{"events", "create", "--type", "t", "--text", "t", "--device", "fwa:10004"},
+		{"alarms", "create", "--type", "t", "--text", "t", "--severity", "MAJOR", "--device", "fwa:10004"},
+		{"measurements", "create", "--type", "t", "--device", "fwa:10004"},
+		{"measurements", "createBulk", "--type", "t", "--device", "fwa:10004"},
+		{"operations", "create", "--data", "a=1", "--device", "fwa:10004"},
+		{"operations", "create", "--data", "a=1", "--device", "1", "--agent", "fwa:10004"},
+		{"operations", "update", "--id", "1", "--status", "FAILED", "--agent", "fwa:10004"},
+		{"bulkoperations", "create", "--operation", "a=1", "--group", "fwa:10004"},
+		{"deviceregistration", "register", "--id", "1", "--group", "fwa:10004"},
+		{"notification2", "subscriptions", "create", "--name", "n", "--context", "mo", "--device", "fwa:10004"},
+		{"configuration", "send", "--url", "http://example.com", "--configurationType", "t", "--device", "fwa:10004"},
+		{"software", "versions", "uninstall", "--software", "s", "--version", "v", "--device", "fwa:10004"},
+		{"software", "versions", "install", "--software", "s", "--version", "v", "--url", "http://example.com", "--device", "fwa:10004"},
+		{"firmware", "versions", "install", "--firmware", "f", "--version", "v", "--url", "http://example.com", "--device", "fwa:10004"},
 	} {
 		_, code, message, requests := c.run(t, noPipe, append(args, "--force")...)
-		if code == cmderrors.ExitOK || !slices.ContainsFunc(requests, func(r string) bool { return strings.Contains(r, "id%3A10004") }) ||
+		if code == cmderrors.ExitOK || !slices.ContainsFunc(requests, func(r string) bool { return strings.Contains(r, "fwa%3A10004") }) ||
 			slices.ContainsFunc(requests, func(r string) bool { return !strings.HasPrefix(r, "GET ") }) {
 			t.Errorf("%v: exit %d %s, requests %v", args, code, message, requests)
 		}
@@ -228,8 +240,9 @@ func TestGroupAndCertificateNames(t *testing.T) {
 		{[]string{"usergroups", "delete", "--id", "ADMINS"}, []string{groups, "DELETE /user/t12345/groups/7"}},
 		{[]string{"usergroups", "update", "--id", "admins", "--name", "x"}, []string{groups, "PUT /user/t12345/groups/7"}},
 		{[]string{"userreferences", "listGroupMembership", "--id", "adm*"}, []string{groups, "GET /user/t12345/groups/7/users"}},
-		{[]string{"usergroups", "get", "--id", "name:admins"}, nil},
-		{[]string{"usergroups", "delete", "--id", "id:7"}, nil},
+		{[]string{"usergroups", "get", "--id", "name:admins"}, []string{groups, "GET /user/t12345/groups/7"}},
+		{[]string{"usergroups", "delete", "--id", "id:7"}, []string{"DELETE /user/t12345/groups/7"}},
+		{[]string{"usergroups", "delete", "--id", "ext:7"}, nil},
 		{[]string{"devicemanagement", "certificates", "get", "--id", "my*"}, []string{certs, "GET /tenant/tenants/t12345/trusted-certificates/" + fingerprint}},
 		{[]string{"devicemanagement", "certificates", "delete", "--id", "name:MyCert"}, nil},
 		{[]string{"devicemanagement", "certificates", "delete", "--id", "id:" + fingerprint}, nil},

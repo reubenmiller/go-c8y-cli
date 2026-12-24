@@ -50,7 +50,7 @@ Delete agent and related device user/credentials
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Agent ID (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Agent ID (required) (accepts pipeline)")
 	cmd.Flags().Bool("withDeviceUser", false, "Delete associated device owner")
 	cmd.Flags().Bool("cascade", false, "Remove all child devices and child assets will be deleted recursively. By default, the delete operation is propagated to the subgroups only if the deleted object is a group")
 
@@ -89,7 +89,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.ObjectRef(in.String("id"))
 		opt := agents.DeleteOptions{
 			Cascade:        in.Bool("cascade"),
 			WithDeviceUser: in.Bool("withDeviceUser"),

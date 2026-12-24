@@ -45,7 +45,7 @@ Delete a device profile
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "DeviceProfile Package (managedObject) id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "DeviceProfile Package (managedObject) id (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,
@@ -81,7 +81,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.ObjectRef(in.String("id"))
 		return func(ctx context.Context) any {
 			return client.DeviceProfiles.Delete(ctx, ref, deviceprofiles.DeleteOptions{})
 		}, nil

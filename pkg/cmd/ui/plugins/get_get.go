@@ -48,7 +48,7 @@ Get ui plugin by name
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Plugin (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Plugin (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

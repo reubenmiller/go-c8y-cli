@@ -49,7 +49,7 @@ Remove a role from the given user group
 	cmd.SilenceUsage = true
 
 	cmd.Flags().StringSlice("role", []string{""}, "Role name, e.g. ROLE_TENANT_MANAGEMENT_ADMIN (required) (accepts pipeline)")
-	cmd.Flags().StringSlice("group", []string{""}, "Group id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group id (required)")
 	cmd.Flags().String("tenant", "", "Tenant")
 
 	completion.WithOptions(

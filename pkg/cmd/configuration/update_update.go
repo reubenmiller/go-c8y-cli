@@ -51,7 +51,7 @@ Update a configuration file
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Configuration package (managedObject) id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Configuration package (managedObject) id (required) (accepts pipeline)")
 	cmd.Flags().String("newName", "", "New configuration name")
 	cmd.Flags().String("description", "", "Description of the configuration package")
 	cmd.Flags().String("configurationType", "", "Configuration type")
@@ -110,7 +110,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.ObjectRef(in.String("id"))
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

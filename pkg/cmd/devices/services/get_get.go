@@ -52,8 +52,8 @@ Get service status (using pipeline)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device id (required for name lookup)")
-	cmd.Flags().StringSlice("id", []string{""}, "Service id or name (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device id (required for name lookup)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Service id or name (required) (accepts pipeline)")
 	cmd.Flags().Bool("skipChildrenNames", false, "Don't include the child devices names in the response. This can improve the API response because the names don't need to be retrieved")
 	cmd.Flags().Bool("withChildren", false, "Determines if children with ID and name should be returned when fetching the managed object. Set it to false to improve query performance.")
 	cmd.Flags().Bool("withChildrenCount", false, "When set to true, the returned result will contain the total number of children in the respective objects (childAdditions, childAssets and childDevices)")

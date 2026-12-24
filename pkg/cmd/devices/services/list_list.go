@@ -56,7 +56,7 @@ Get services which are currently down for a device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device id (required for name lookup) (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device id (required for name lookup) (required) (accepts pipeline)")
 	cmd.Flags().String("query", "", "Additional query filter")
 	cmd.Flags().String("serviceType", "", "Filter by service type e.g. systemd")
 	cmd.Flags().String("name", "", "Filter by name")

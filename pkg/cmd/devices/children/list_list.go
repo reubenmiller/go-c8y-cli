@@ -52,7 +52,7 @@ Get a list of the child devices of an existing managed object
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id. (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id. (required) (accepts pipeline)")
 	cmd.Flags().String("childType", "", "Child relationship type (required)")
 	cmd.Flags().String("query", "", "Additional query filter")
 	cmd.Flags().String("queryTemplate", "", "String template to be used when applying the given query. Use %s to reference the query/pipeline input")

@@ -48,7 +48,7 @@ Get a list of role references for a user group
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant")
-	cmd.Flags().StringSlice("group", []string{""}, "Group id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group id (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

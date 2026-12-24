@@ -53,7 +53,7 @@ Delete a device and any related child assets, additions and/or devices
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "ManagedObject id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "ManagedObject id (required) (accepts pipeline)")
 	cmd.Flags().Bool("cascade", false, "When set to true and the managed object is a device or group, all the hierarchy will be deleted.")
 	cmd.Flags().Bool("forceCascade", false, "When set to true all the hierarchy will be deleted without checking the type of managed object. It takes precedence over the parameter cascade.")
 	cmd.Flags().Bool("withDeviceUser", false, "When set to true and the managed object is a device, it deletes the associated device user (credentials).")

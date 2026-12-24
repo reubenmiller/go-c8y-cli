@@ -51,8 +51,8 @@ Delete a firmware patch (but keep the related binary)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Firmware patch id or name (required) (accepts pipeline)")
-	cmd.Flags().StringSlice("firmware", []string{""}, "Firmware id or name (used to help completion be more accurate)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Firmware patch id or name (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "firmware", []string{""}, "Firmware id or name (used to help completion be more accurate)")
 	cmd.Flags().Bool("forceCascade", true, "Remove version and any related binaries")
 
 	completion.WithOptions(
@@ -102,7 +102,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		} else if !c8ydata.IsID(parent) {
 			// the firmware is looked up first, before the version of it
 			var err error
-			if parent, err = client.Repository.Firmware.Items.ResolveID(in.ResolveContextFor("firmware"), c8ystream.NameOrID(parent), nil); err != nil {
+			if parent, err = client.Repository.Firmware.Items.ResolveID(in.ResolveContextFor("firmware"), c8ystream.ObjectRef(parent), nil); err != nil {
 				return nil, err
 			}
 		}

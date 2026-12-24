@@ -46,7 +46,7 @@ List the binaries of an application
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Application id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Application id (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

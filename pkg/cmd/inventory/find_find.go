@@ -68,7 +68,7 @@ Invert a given query received via piped input (stdin) by using a template
 	cmd.Flags().String("lastMessageDateFrom", "", "Filter c8y_Availability.lastMessage from a specific date")
 	cmd.Flags().String("creationTimeDateTo", "", "Filter creationTime.date to a specific date")
 	cmd.Flags().String("creationTimeDateFrom", "", "Filter creationTime.date from a specific date")
-	cmd.Flags().StringSlice("group", []string{""}, "Filter by group inclusion")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Filter by group inclusion")
 	cmd.Flags().Bool("onlyDevices", false, "Only include devices (deprecated)")
 	cmd.Flags().Bool("skipChildrenNames", false, "Don't include the child devices names in the response. This can improve the API response because the names don't need to be retrieved")
 	cmd.Flags().Bool("withChildren", false, "Determines if children with ID and name should be returned when fetching the managed object. Set it to false to improve query performance.")
@@ -153,7 +153,7 @@ func (n *FindCmd) RunE(cmd *cobra.Command, args []string) error {
 			if group == "" {
 				continue
 			}
-			groupID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(group), nil)
+			groupID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(group), nil)
 			if err != nil {
 				return nil, err
 			}

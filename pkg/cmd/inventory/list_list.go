@@ -64,7 +64,7 @@ Get managed objects which have the same type as the managed object id=1234. pipe
 	cmd.Flags().Bool("onlyRoots", false, "When set to `true` it returns managed objects which don't have any parent. If the current user doesn't have access to the parent, this is also root for the user")
 	cmd.Flags().String("childAdditionId", "", "Search for a specific child addition and list all the groups to which it belongs.")
 	cmd.Flags().String("childAssetId", "", "Search for a specific child asset and list all the groups to which it belongs.")
-	cmd.Flags().StringSlice("childDeviceId", []string{""}, "Search for a specific child device and list all the groups to which it belongs.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "childDeviceId", []string{""}, "Search for a specific child device and list all the groups to which it belongs.")
 	cmd.Flags().Bool("skipChildrenNames", false, "Don't include the child devices names in the response. This can improve the API response because the names don't need to be retrieved")
 	cmd.Flags().Bool("withParents", false, "Include a flat list of all parents and grandparents of the given object")
 	cmd.Flags().Bool("withChildren", false, "Determines if children with ID and name should be returned when fetching the managed object. Set it to false to improve query performance.")

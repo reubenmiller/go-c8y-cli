@@ -49,7 +49,7 @@ Update a firmware package name (using pipeline)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Firmware package (managedObject) id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Firmware package (managedObject) id (required) (accepts pipeline)")
 	cmd.Flags().String("newName", "", "New firmware package name")
 	cmd.Flags().String("description", "", "Description of the firmware package")
 	cmd.Flags().String("deviceType", "", "Device type filter. Only allow firmware to be applied to devices of this type")
@@ -103,7 +103,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.ObjectRef(in.String("id"))
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

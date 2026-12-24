@@ -95,7 +95,7 @@ func RunList(cmd *cobra.Command, f *cmdutil.Factory, spec ListSpec) error {
 		}
 		if !listAll {
 			var err error
-			if groupID, err = spec.Resolve(in.ResolveContext(), client, c8ystream.NameOrID(ref)); err != nil {
+			if groupID, err = spec.Resolve(in.ResolveContext(), client, c8ystream.ObjectRef(ref)); err != nil {
 				return nil, err
 			}
 		}

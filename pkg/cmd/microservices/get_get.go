@@ -48,7 +48,7 @@ Get a microservice by name
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Microservice id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Microservice id (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

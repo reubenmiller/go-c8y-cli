@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/internal/integration/models"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
@@ -280,26 +281,33 @@ func AddFlag(cmd *CmdOptions, p *models.Parameter, factory *cmdutil.Factory) err
 		cmd.Command.Flags().StringP(p.Name, p.ShortName, p.Default, p.GetDescription())
 		p.PipelineAliases = append(p.PipelineAliases, "id", "source.id", "managedObject.id", "deviceId")
 
-	case "string[]", "stringcsv[]", "devicerequest[]", "software[]", "softwareversion[]", "firmware[]", "firmwareversion[]", "firmwarepatch[]", "configuration[]", "configurationDetails", "deviceprofile[]", "deviceservice[]", "id[]", "user[]", "userself[]", "certificate[]":
+	case "string[]", "stringcsv[]", "devicerequest[]", "softwareversion[]", "firmwareversion[]", "firmwarepatch[]", "deviceservice[]", "id[]", "user[]", "userself[]", "certificate[]":
 		cmd.Command.Flags().StringSliceP(p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
 
+	case "software[]", "firmware[]", "configuration[]", "configurationDetails", "deviceprofile[]":
+		c8ystream.ReferenceFlagP(cmd.Command.Flags(), p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
+
 	case "device[]", "agent[]":
-		cmd.Command.Flags().StringSliceP(p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
+		c8ystream.ReferenceFlagP(cmd.Command.Flags(), p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
 		p.PipelineAliases = append(p.PipelineAliases, "deviceId", "source.id", "managedObject.id", "id")
 
 	case "devicegroup[]":
-		cmd.Command.Flags().StringSliceP(p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
+		c8ystream.ReferenceFlagP(cmd.Command.Flags(), p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
 		p.PipelineAliases = append(p.PipelineAliases, "source.id", "managedObject.id", "id")
 
 	case "smartgroup[]":
-		cmd.Command.Flags().StringSliceP(p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
+		c8ystream.ReferenceFlagP(cmd.Command.Flags(), p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
 		p.PipelineAliases = append(p.PipelineAliases, "managedObject.id")
 
 	case "roleself[]":
 		cmd.Command.Flags().StringSliceP(p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
 		p.PipelineAliases = append(p.PipelineAliases, "self", "id")
 
-	case "role[]", "usergroup[]":
+	case "usergroup[]":
+		c8ystream.ReferenceFlagP(cmd.Command.Flags(), p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
+		p.PipelineAliases = append(p.PipelineAliases, "id")
+
+	case "role[]":
 		cmd.Command.Flags().StringSliceP(p.Name, p.ShortName, []string{p.Default}, p.GetDescription())
 		p.PipelineAliases = append(p.PipelineAliases, "id")
 
@@ -663,7 +671,7 @@ func AddPredefinedGroupsFlags(cmd *CmdOptions, factory *cmdutil.Factory, templat
 		cmd.Command.Flags().String("lastMessageDateFrom", "", "Filter c8y_Availability.lastMessage from a specific date")
 		cmd.Command.Flags().String("creationTimeDateTo", "", "Filter creationTime.date to a specific date")
 		cmd.Command.Flags().String("creationTimeDateFrom", "", "Filter creationTime.date from a specific date")
-		cmd.Command.Flags().StringSlice("group", []string{""}, "Filter by group inclusion")
+		c8ystream.ReferenceFlag(cmd.Command.Flags(), "group", []string{""}, "Filter by group inclusion")
 		cmd.Command.Flags().Bool("skipChildrenNames", false, "Don't include the child devices names in the response. This can improve the API response because the names don't need to be retrieved")
 		cmd.Command.Flags().Bool("withChildren", false, "Determines if children with ID and name should be returned when fetching the managed object. Set it to false to improve query performance.")
 		cmd.Command.Flags().Bool("withChildrenCount", false, "When set to true, the returned result will contain the total number of children in the respective objects (childAdditions, childAssets and childDevices)")

@@ -190,6 +190,9 @@ func firstReferenceValue(cmd *cobra.Command, name string, args []string) string 
 // one (e.g. white space) is returned as it is, so the lookup fails and the flag
 // is not left out.
 func firstValue(value string) string {
+	if c8ystream.IsObjectForm(value) {
+		return value
+	}
 	for part := range strings.SplitSeq(value, ",") {
 		if part = strings.TrimSpace(part); part != "" {
 			return part
@@ -218,23 +221,23 @@ func dependentValue(cmd *cobra.Command, name string) string {
 // resolveManagedObject resolves the parameter type "device[]": a name only
 // matches a device, as in v2.60.0
 func resolveManagedObject(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.Devices.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.Devices.ResolveID(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 func resolveAgent(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.Agents.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.Agents.ResolveID(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 func resolveDeviceGroup(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.DeviceGroups.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.DeviceGroups.ResolveID(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 func resolveSmartGroup(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.SmartGroups.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.SmartGroups.ResolveID(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 func resolveDeviceProfile(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.DeviceProfiles.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.DeviceProfiles.ResolveID(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 func resolveApplication(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
@@ -250,15 +253,15 @@ func resolveUIPlugin(ctx context.Context, r *references, _ *cobra.Command, value
 }
 
 func resolveSoftware(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.Repository.Software.Items.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.Repository.Software.Items.ResolveID(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 func resolveFirmware(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.Repository.Firmware.Items.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.Repository.Firmware.Items.ResolveID(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 func resolveConfiguration(ctx context.Context, r *references, _ *cobra.Command, value string) (string, error) {
-	return r.client.Repository.Configuration.ResolveID(ctx, c8ystream.NameOrID(value), nil)
+	return r.client.Repository.Configuration.ResolveID(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 // resolveSoftwareVersion resolves a software version (an id, or a version of
@@ -269,7 +272,11 @@ func resolveSoftwareVersion(softwareFlag string) resolveFunc {
 			// as v2.59.0: a version number without its software is looked up in all software
 			return repodetails.VersionWithoutParent(ctx, r.client, repodetails.SoftwareVersionKind, c8ystream.FirstID(value))
 		}
-		ref := versionRef(value, dependentValue(cmd, softwareFlag), softwareversions.ByVersion, func(version, name string) string {
+		parent, err := parentRef(ctx, r.client.Repository.Software.Items.ResolveID, dependentValue(cmd, softwareFlag))
+		if err != nil {
+			return "", err
+		}
+		ref := versionRef(value, parent, softwareversions.ByVersion, func(version, name string) string {
 			return softwareversions.ByVersionAndName(version, name)
 		})
 		return r.client.Repository.Software.Versions.ResolveID(ctx, ref, nil)
@@ -283,7 +290,11 @@ func resolveFirmwareVersion(firmwareFlag string) resolveFunc {
 		if dependentValue(cmd, firmwareFlag) == "" {
 			return repodetails.VersionWithoutParent(ctx, r.client, repodetails.FirmwareVersionKind, c8ystream.FirstID(value))
 		}
-		ref := versionRef(value, dependentValue(cmd, firmwareFlag), firmwareversions.ByVersion, firmwareversions.ByVersionAndName)
+		parent, err := parentRef(ctx, r.client.Repository.Firmware.Items.ResolveID, dependentValue(cmd, firmwareFlag))
+		if err != nil {
+			return "", err
+		}
+		ref := versionRef(value, parent, firmwareversions.ByVersion, firmwareversions.ByVersionAndName)
 		return r.client.Repository.Firmware.Versions.ResolveID(ctx, ref, nil)
 	}
 }
@@ -295,9 +306,23 @@ func resolveFirmwarePatch(firmwareFlag string) resolveFunc {
 		if dependentValue(cmd, firmwareFlag) == "" {
 			return repodetails.VersionWithoutParent(ctx, r.client, repodetails.FirmwarePatchKind, c8ystream.FirstID(value))
 		}
-		ref := versionRef(value, dependentValue(cmd, firmwareFlag), firmwarepatches.ByVersion, firmwarepatches.ByVersionAndName)
+		parent, err := parentRef(ctx, r.client.Repository.Firmware.Items.ResolveID, dependentValue(cmd, firmwareFlag))
+		if err != nil {
+			return "", err
+		}
+		ref := versionRef(value, parent, firmwarepatches.ByVersion, firmwarepatches.ByVersionAndName)
 		return r.client.Repository.Firmware.Patches.ResolveID(ctx, ref, nil)
 	}
+}
+
+// parentRef resolves the software or firmware of a version when it is given in
+// one of the forms of c8ystream.ObjectRef. An id and a plain name are returned as
+// they are, because the lookup of the version takes them.
+func parentRef(ctx context.Context, resolve func(context.Context, string, map[string]any) (string, error), value string) (string, error) {
+	if !c8ystream.IsObjectForm(value) {
+		return value, nil
+	}
+	return resolve(ctx, c8ystream.ObjectRef(value), nil)
 }
 
 // versionRef returns the reference of a version scoped to its parent (a
@@ -392,7 +417,7 @@ func resolveRemoteAccessConfiguration(deviceFlag string) resolveFunc {
 		if device == "" {
 			return "", fmt.Errorf("device not found")
 		}
-		deviceID, err := r.client.Devices.ResolveID(ctx, c8ystream.NameOrID(device), nil)
+		deviceID, err := r.client.Devices.ResolveID(ctx, c8ystream.ObjectRef(device), nil)
 		if err != nil {
 			return "", err
 		}

@@ -47,7 +47,7 @@ Create a child addition and link it to an existing managed object
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id where the child addition will be added to (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id where the child addition will be added to (required) (accepts pipeline)")
 	cmd.Flags().String("childType", "", "Child relationship type (required)")
 	cmd.Flags().Bool("global", false, "Enable global access to the managed object")
 
@@ -106,7 +106,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		parentID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("id")), nil)
+		parentID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(in.String("id")), nil)
 		if err != nil {
 			return nil, err
 		}

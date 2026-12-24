@@ -47,7 +47,7 @@ Update the status of all active alarms on a device to ACKNOWLEDGED
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "The ManagedObject that the alarm originated from (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "The ManagedObject that the alarm originated from (accepts pipeline)")
 	cmd.Flags().String("status", "", "The status of the alarm to filter by: ACTIVE, ACKNOWLEDGED or CLEARED. Must be upper-case.")
 	cmd.Flags().String("severity", "", "The severity of the alarm to filter by: CRITICAL, MAJOR, MINOR or WARNING. Must be upper-case.")
 	cmd.Flags().Bool("resolved", false, "When set to true only resolved alarms will be updated (the one with status CLEARED), false means alarms with status ACTIVE or ACKNOWLEDGED.")

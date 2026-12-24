@@ -48,7 +48,7 @@ Create an alarm, resolving the device name to its id
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{}, "The ManagedObject that the alarm originated from (accepts pipeline). Multiple devices fan out one alarm per device.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{}, "The ManagedObject that the alarm originated from (accepts pipeline). Multiple devices fan out one alarm per device.")
 	cmd.Flags().String("type", "", "Identifies the type of this alarm, e.g. 'com_cumulocity_events_TamperEvent'")
 	cmd.Flags().String("time", "", "Time of the alarm. Defaults to current timestamp")
 	cmd.Flags().String("text", "", "Text description of the alarm")

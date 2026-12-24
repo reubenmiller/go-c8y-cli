@@ -58,7 +58,7 @@ Get a collection of device groups with names that start with 'parent'
 	cmd.Flags().String("fragmentType", "", "Filter by fragment type")
 	cmd.Flags().String("owner", "", "Filter by owner")
 	cmd.Flags().Bool("excludeRootGroup", false, "Filter by group inclusion")
-	cmd.Flags().StringSlice("group", []string{""}, "Filter by group inclusion")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Filter by group inclusion")
 	cmd.Flags().Bool("skipChildrenNames", false, "Don't include the child devices names in the response. This can improve the API response because the names don't need to be retrieved")
 	cmd.Flags().Bool("withChildren", false, "Include names of child assets (only use where necessary as it is slow for large groups)")
 	cmd.Flags().Bool("withChildrenCount", false, "When set to true, the returned result will contain the total number of children in the respective objects (childAdditions, childAssets and childDevices)")
@@ -154,7 +154,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			if g == "" {
 				continue
 			}
-			id, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(g), nil)
+			id, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(g), nil)
 			if err != nil {
 				return nil, err
 			}

@@ -51,7 +51,7 @@ Get a device's availability using a pipeline
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Device. (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Device. (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

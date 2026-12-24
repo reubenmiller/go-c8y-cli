@@ -46,7 +46,7 @@ Delete a device group by id
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Device group ID (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Device group ID (required) (accepts pipeline)")
 	cmd.Flags().Bool("cascade", false, "Remove all child devices and child assets will be deleted recursively. By default, the delete operation is propagated to the subgroups only if the deleted object is a group")
 
 	completion.WithOptions(
@@ -84,7 +84,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.ObjectRef(in.String("id"))
 		opt := devicegroups.DeleteOptions{Cascade: in.Bool("cascade")}
 		return func(ctx context.Context) any {
 			return client.DeviceGroups.Delete(ctx, ref, opt)

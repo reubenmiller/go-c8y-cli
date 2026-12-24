@@ -49,7 +49,7 @@ Get a list of the child devices of an existing device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Device. (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Device. (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

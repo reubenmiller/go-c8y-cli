@@ -367,6 +367,10 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 
 `set-session` exports `C8Y_PASSWORD` for a session with BASIC authentication, as `v2.60.0`. c8y can read the password from the session file, so the variable is not needed for c8y itself. Leaving it out keeps the password away from child processes and logs. It can break scripts and other tools which read the variable. Source: openspec/changes/renew-session-tokens.
 
+### 33. Values which start with `id:`, `name:`, `ext:` or `query:` (decided)
+
+`v2.60.0` reads such a value of an object flag as a name (exit 4 when there is none) and sends it as it is for the parent of `inventory children|assets|additions`. v3 reads it as a reference: an id, a name, an external id or an inventory query. An object whose name starts with one of the prefixes needs `name:` in front of it. A value with a comma is one value and not a list. Decided on 2026-12-24. Source: openspec/changes/add-reference-forms.
+
 ### Exit codes and errors
 
 | Change | v2.59.0 | v3 | Source |

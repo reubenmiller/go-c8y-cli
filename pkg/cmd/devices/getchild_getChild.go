@@ -47,8 +47,8 @@ Get an existing child device reference
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "ManagedObject id (required) (accepts pipeline)")
-	cmd.Flags().StringSlice("reference", []string{""}, "Device reference id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "ManagedObject id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "reference", []string{""}, "Device reference id (required)")
 
 	completion.WithOptions(
 		cmd,

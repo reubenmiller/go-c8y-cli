@@ -25,7 +25,7 @@ A value with another prefix stays a name. So `ext:x` is still a name of an appli
 
 **D5: `query:` is always strict**, also in the first match mode of the SDK. The mode is for names, where scripts of v2.60.0 rely on it.
 
-**D6: Commas.** The flags are lists, so `--device a,b` are two values. A value which starts with a prefix and holds a comma (from piped input, or quoted for the list) is one reference.
+**D6: Commas.** The flags are lists, so `--device a,b` are two values. A value which starts with a prefix and holds a comma is one reference, on the command line and from piped input (`c8ystream.ReferenceFlag`). As a list, `inventory delete --id "query:name eq 'a,1'"` would also send a delete for the text after the comma. To give several references, repeat the flag.
 
 **D7: Where a name is data.** `software versions install --software`, `firmware versions install --firmware` and the like write the name into the operation. These flags keep taking a plain name, and a prefix is part of it.
 

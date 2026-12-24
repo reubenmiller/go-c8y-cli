@@ -48,8 +48,8 @@ Get a firmware patch
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Firmware patch id or name (required) (accepts pipeline)")
-	cmd.Flags().StringSlice("firmware", []string{""}, "Firmware package id or name (used to help completion be more accurate)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Firmware patch id or name (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "firmware", []string{""}, "Firmware package id or name (used to help completion be more accurate)")
 	cmd.Flags().Bool("skipChildrenNames", false, "Don't include the child devices names in the response. This can improve the API response because the names don't need to be retrieved")
 	cmd.Flags().Bool("withChildren", false, "Determines if children with ID and name should be returned when fetching the managed object. Set it to false to improve query performance.")
 	cmd.Flags().Bool("withChildrenCount", false, "When set to true, the returned result will contain the total number of children in the respective objects (childAdditions, childAssets and childDevices)")
@@ -103,7 +103,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		} else if !c8ydata.IsID(parent) {
 			// the firmware is looked up first, before the version of it
 			var err error
-			if parent, err = client.Repository.Firmware.Items.ResolveID(in.ResolveContextFor("firmware"), c8ystream.NameOrID(parent), nil); err != nil {
+			if parent, err = client.Repository.Firmware.Items.ResolveID(in.ResolveContextFor("firmware"), c8ystream.ObjectRef(parent), nil); err != nil {
 				return nil, err
 			}
 		}

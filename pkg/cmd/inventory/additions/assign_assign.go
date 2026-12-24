@@ -47,7 +47,7 @@ Add a related managed object as a child to an existing managed object
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id where the child addition will be added to (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id where the child addition will be added to (required)")
 	cmd.Flags().String("child", "", "New managed object that will be added as a child addition (required) (accepts pipeline)")
 
 	flags.WithOptions(
@@ -84,7 +84,10 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		// as v2.60.0, a list is sent as given and not reduced to one id
-		parentID := strings.Join(in.StringSlice("id"), ",")
+		parentID, err := c8ystream.ObjectID(in.Context(), client, strings.Join(in.StringSlice("id"), ","))
+		if err != nil {
+			return nil, err
+		}
 		childID := in.String("child")
 		return func(ctx context.Context) any {
 			return client.ManagedObjects.ChildAdditions.Assign(ctx, parentID, childadditions.AssignOptions{ChildID: childID})

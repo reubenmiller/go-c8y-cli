@@ -66,7 +66,7 @@ func NewGetCmd(f *cmdutil.Factory) *GetCmd {
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "ManagedObject id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "ManagedObject id (required) (accepts pipeline)")
 	cmd.Flags().BoolVar(&ccmd.All, "all", false, "Return all parents in the chain")
 	cmd.Flags().BoolVar(&ccmd.Reverse, "reverse", false, "Return all parents in order from root to parent")
 	cmd.Flags().StringVar(&ccmd.Type, "type", "", "Type of relationship, e.g. addition, asset, device")
@@ -116,7 +116,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.ObjectRef(in.String("id"))
 		return func(ctx context.Context) any {
 			res := client.ManagedObjects.Get(ctx, ref, managedobjects.GetOptions{WithParents: true})
 			return parents(res, path)

@@ -50,7 +50,7 @@ Create a new event, resolving the device name to its id
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{}, "The ManagedObject which is the source of this event (accepts pipeline). Multiple devices fan out one event per device.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{}, "The ManagedObject which is the source of this event (accepts pipeline). Multiple devices fan out one event per device.")
 	cmd.Flags().String("time", "", "Time of the event. Defaults to current timestamp")
 	cmd.Flags().String("type", "", "Identifies the type of this event")
 	cmd.Flags().String("text", "", "Text description of the event")

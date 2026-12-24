@@ -45,7 +45,7 @@ func LookupSoftware(ctx context.Context, client *apiv2.Client, in Software) (Sof
 	out := in
 
 	if out.Type == "" && out.Name != "" {
-		res := client.Repository.Software.Items.Get(ctx, c8ystream.NameOrID(out.Name), softwareitems.GetOptions{})
+		res := client.Repository.Software.Items.Get(ctx, c8ystream.PlainNameOrID(out.Name), softwareitems.GetOptions{})
 		if res.Err != nil {
 			if !apiv2.IsNotFound(res.Err) {
 				return out, res.Err
@@ -174,9 +174,9 @@ func LookupConfiguration(ctx context.Context, client *apiv2.Client, in Configura
 		return in, fmt.Errorf("configuration: %w", ErrNoMatch)
 	}
 
-	// An explicit managed object id
-	if isID(in.Name) {
-		res := client.Repository.Configuration.Get(ctx, in.Name, configuration.GetOptions{})
+	// An explicit managed object id, or another form which names one object
+	if isID(in.Name) || c8ystream.IsObjectForm(in.Name) {
+		res := client.Repository.Configuration.Get(ctx, c8ystream.ObjectRef(in.Name), configuration.GetOptions{})
 		if res.Err != nil {
 			return in, res.Err
 		}

@@ -49,7 +49,7 @@ List events for each piped device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Source device id (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Source device id (accepts pipeline)")
 	cmd.Flags().String("type", "", "Event type")
 	cmd.Flags().String("fragmentType", "", "Fragment name from event")
 	cmd.Flags().String("fragmentValue", "", "Allows filtering events by the fragment's value, but only when provided together with fragmentType")

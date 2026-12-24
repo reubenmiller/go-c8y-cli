@@ -64,7 +64,7 @@ Get total number of devices
 	cmd.Flags().String("text", "", "Search for managed objects where a property value is equal to the given one. The following properties are examined: id, type, name, owner, externalIds.")
 	cmd.Flags().String("childAdditionId", "", "Search for a specific child addition and list all the groups to which it belongs.")
 	cmd.Flags().String("childAssetId", "", "Search for a specific child asset and list all the groups to which it belongs.")
-	cmd.Flags().StringSlice("childDeviceId", []string{""}, "Search for a specific child device and list all the groups to which it belongs.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "childDeviceId", []string{""}, "Search for a specific child device and list all the groups to which it belongs.")
 
 	completion.WithOptions(
 		cmd,

@@ -47,8 +47,8 @@ Unassign a child group from its parent group
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Device group (required)")
-	cmd.Flags().StringSlice("child", []string{""}, "Child device group (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Device group (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "child", []string{""}, "Child device group (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,
@@ -90,11 +90,11 @@ func (n *UnassignGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		groupID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(unassigngroupFirstValue(in.StringSlice("id"))), nil)
+		groupID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(unassigngroupFirstValue(in.StringSlice("id"))), nil)
 		if err != nil {
 			return nil, err
 		}
-		childID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("child")), nil)
+		childID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(in.String("child")), nil)
 		if err != nil {
 			return nil, err
 		}

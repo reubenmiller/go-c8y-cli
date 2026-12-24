@@ -50,8 +50,8 @@ Update service status
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device id (required for name lookup)")
-	cmd.Flags().StringSlice("id", []string{""}, "Service id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device id (required for name lookup)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Service id (required) (accepts pipeline)")
 	cmd.Flags().String("name", "", "Service name")
 	cmd.Flags().String("serviceType", "", "Service type, e.g. systemd")
 	cmd.Flags().String("status", "", "Service status")

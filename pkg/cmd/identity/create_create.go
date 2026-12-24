@@ -50,7 +50,7 @@ Create an external identity by using the .name property of the device (via the i
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "The ManagedObject linked to the external ID. (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "The ManagedObject linked to the external ID. (required) (accepts pipeline)")
 	cmd.Flags().String("type", "", "The type of the external identifier as string, e.g. 'com_cumulocity_model_idtype_SerialNumber'.")
 	cmd.Flags().String("name", "", "The identifier used in the external system that Cumulocity interfaces with.")
 

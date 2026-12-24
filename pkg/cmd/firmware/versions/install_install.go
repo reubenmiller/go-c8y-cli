@@ -60,7 +60,7 @@ Install a firmware version with an explicit url
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{}, "Device or agent where the firmware should be installed (accepts pipeline). Multiple devices fan out one operation per device.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{}, "Device or agent where the firmware should be installed (accepts pipeline). Multiple devices fan out one operation per device.")
 	cmd.Flags().String("firmware", "", "Firmware name (required)")
 	cmd.Flags().String("version", "", "Firmware version")
 	cmd.Flags().String("url", "", "Firmware url. Leave blank to automatically set it if a matching firmware/version is found in the c8y firmware repository")

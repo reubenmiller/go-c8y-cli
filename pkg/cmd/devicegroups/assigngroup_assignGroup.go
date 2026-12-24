@@ -50,8 +50,8 @@ Add multiple groups to a group
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("group", []string{""}, "Group (required)")
-	cmd.Flags().StringSlice("newChildGroup", []string{""}, "New child group to be added to the group as an child asset (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "newChildGroup", []string{""}, "New child group to be added to the group as an child asset (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,
@@ -94,11 +94,11 @@ func (n *AssignGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		groupID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(assigngroupFirstValue(in.StringSlice("group"))), nil)
+		groupID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(assigngroupFirstValue(in.StringSlice("group"))), nil)
 		if err != nil {
 			return nil, err
 		}
-		childID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("newChildGroup")), nil)
+		childID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(in.String("newChildGroup")), nil)
 		if err != nil {
 			return nil, err
 		}

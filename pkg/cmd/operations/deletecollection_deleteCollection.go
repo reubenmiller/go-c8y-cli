@@ -48,8 +48,8 @@ Remove all pending operations for a given device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("agent", []string{""}, "Agent ID")
-	cmd.Flags().StringSlice("device", []string{""}, "Device ID (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "agent", []string{""}, "Agent ID")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device ID (accepts pipeline)")
 	cmd.Flags().String("dateFrom", "", "Start date or date and time of operation.")
 	cmd.Flags().String("dateTo", "", "End date or date and time of operation.")
 	cmd.Flags().String("status", "", "Operation status, can be one of SUCCESSFUL, FAILED, EXECUTING or PENDING.")

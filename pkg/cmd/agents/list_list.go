@@ -19,7 +19,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/agents"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
@@ -73,7 +72,7 @@ Get agents which where registered longer than 7 days ago
 	cmd.Flags().String("lastMessageDateFrom", "", "Filter c8y_Availability.lastMessage from a specific date")
 	cmd.Flags().String("creationTimeDateTo", "", "Filter creationTime.date to a specific date")
 	cmd.Flags().String("creationTimeDateFrom", "", "Filter creationTime.date from a specific date")
-	cmd.Flags().StringSlice("group", []string{""}, "Filter by group inclusion")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Filter by group inclusion")
 	cmd.Flags().Bool("skipChildrenNames", false, "Don't include the child devices names in the response. This can improve the API response because the names don't need to be retrieved")
 	cmd.Flags().Bool("withChildren", false, "Determines if children with ID and name should be returned when fetching the managed object. Set it to false to improve query performance.")
 	cmd.Flags().Bool("withChildrenCount", false, "When set to true, the returned result will contain the total number of children in the respective objects (childAdditions, childAssets and childDevices)")
@@ -162,7 +161,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 
 		for _, group := range in.StringSlice("group") {
 			if group != "" {
-				id, err := client.DeviceGroups.ResolveID(in.ResolveContext(), groupRef(group), nil)
+				id, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(group), nil)
 				if err != nil {
 					return nil, err
 				}
@@ -203,15 +202,4 @@ func applyQueryTemplate(template, value string) string {
 		return value
 	}
 	return fmt.Sprintf(template, value)
-}
-
-// groupRef builds a device-group resolver reference: an all-digit value is an
-// id (used as-is), anything else is treated as a name to look up.
-func groupRef(value string) string {
-	for _, r := range value {
-		if r < '0' || r > '9' {
-			return devicegroups.ByName(value)
-		}
-	}
-	return value
 }
