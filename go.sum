@@ -178,8 +178,8 @@ github.com/pkg/errors v0.9.1/go.mod h1:bwawxfHBFNV+L2hUp1rHADufV3IMtnDRdf1r5NINE
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/pquerna/otp v1.5.0 h1:NMMR+WrmaqXU4EzdGJEE1aUUI0AMRzsp96fFFWNPwxs=
 github.com/pquerna/otp v1.5.0/go.mod h1:dkJfzwRKNiegxyNb54X/3fLwhCynbMspSyWKnvi1AEg=
-github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223235322-568ba39875fd h1:pqMzseT6IOZrBri8ujzM9DkkCaBxz9nfEhSyZpF3iBk=
-github.com/reubenmiller/go-c8y/v2 v2.0.0-20261223235322-568ba39875fd/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
+github.com/reubenmiller/go-c8y/v2 v2.0.0-20261224010108-053294106bc4 h1:SzltAvgE1+niHwHzSWkxB2Q6EC88FiRC7gizTdB5Erw=
+github.com/reubenmiller/go-c8y/v2 v2.0.0-20261224010108-053294106bc4/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
 github.com/rivo/uniseg v0.1.0/go.mod h1:J6wj4VEh+S6ZtnVlnTBMWIodfgj8LQOQFoIToxlJtxc=
 github.com/rivo/uniseg v0.2.0/go.mod h1:J6wj4VEh+S6ZtnVlnTBMWIodfgj8LQOQFoIToxlJtxc=
 github.com/rivo/uniseg v0.4.7 h1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=

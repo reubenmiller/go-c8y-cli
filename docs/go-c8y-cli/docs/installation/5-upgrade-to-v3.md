@@ -37,6 +37,7 @@ In version 3, `%2B` is searched as the three characters `%2B`. In the URL of `c8
 | `operations wait` with several failing ids | Only the last error, exit code 100 | One error per id, exit code 104 |
 | `ui applications plugins list` with an unknown application | No output, exit code 0 | Exit code 4 |
 | `ui applications plugins install`, `replace`, `update` or `delete` with an unknown application id | Exit code 99 | Exit code 4 |
+| `userreferences addUserToGroup` with an unknown user, `userroles addRoleToGroup` with an unknown role | Exit code 101 | Exit code 4 |
 | A list response which is cut off before the end | Prints the broken body, exit code 0 | Error, exit code 99 |
 | A successful response which claims to be JSON and is not | Prints it (lists) | Error, exit code 101 |
 | An unsupported `--filter` operator | A warning, the request is sent | Error, nothing is sent |

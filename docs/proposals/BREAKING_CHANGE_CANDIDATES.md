@@ -428,6 +428,7 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 
 Found by the recheck of v3 (December 2026), kept as they are:
 
+- **`userreferences addUserToGroup` with an unknown user and `userroles addRoleToGroup` with an unknown role** (measured): `v2.60.0` looked the name up first and exited 101 ("Could not fetch by id"). v3 sends the request and reports the error of the server (exit code 4).
 - **A list response which is cut off** (the connection closes before the end, and the response has no length): `v2.60.0` printed the broken body and exited 0. v3 fails with exit code 99.
 - **A successful response which claims to be JSON and is not**, for example an HTML page of a proxy with status 200: `v2.60.0` printed it and exited 0 for a list. v3 fails with exit code 101. A response of another content type (for example `--header "Accept: text/csv"`) is printed as in `v2.60.0`.
 - **An unsupported `--filter` operator**: `v2.60.0` warned, sent the request and exited 0. v3 reports the operator and sends nothing.
