@@ -74,6 +74,7 @@ Version 3 stops with an error and sends nothing in these cases. Version 2 sent a
 - Piped input without a usable id, such as `{}`, for `deviceregistration register` and `getCredentials`. Version 2 sent it. The same applies to an id which is `null`, such as `{"id":null}`, for `notification2 tokens unsubscribe` and `userroles addRoleToGroup`. Version 2 sent the text `null`.
 - `devices statistics list --type` with a value other than `daily` or `monthly`. Version 2 sent it as a part of the path.
 - A date which refers to an empty property of the input, such as `--dateFrom -.start` with `{"start":""}`. Version 2 used the current time.
+- A filter of an inventory list which refers to an empty property of the input, such as `devices list --name -.name` with `{"name":""}`. Version 2 sent a query for the empty name, which matches nothing.
 - `c8y api` with a url such as `/x/%s` and without input. Version 2 sent the text `%s`.
 
 Version 3 also reads these values in another way:
