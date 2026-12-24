@@ -282,10 +282,13 @@ var clientSideBoolFlags = []string{
 }
 
 // withBoolQueryFlags makes sure that a boolean filter or option which was given
-// is in the query of the requests of the command, also when it is false (e.g.
+// as false is in the query of the requests of the command (e.g.
 // "alarms deleteCollection --resolved=false"). Most options of the SDK are a
 // plain bool, which is not sent when false, so that the request would be wider
 // than asked for. The lookups of names are left as they are.
+//
+// True is not added: the SDK sends it, and leaves it out on purpose for the
+// pages of --includeAll which need the order of the platform.
 func withBoolQueryFlags(ctx context.Context, cmd *cobra.Command) context.Context {
 	params := url.Values{}
 	command := strings.TrimPrefix(cmd.CommandPath(), "c8y ")
@@ -294,10 +297,10 @@ func withBoolQueryFlags(ctx context.Context, cmd *cobra.Command) context.Context
 			continue
 		}
 		f := cmd.Flags().Lookup(name)
-		if f == nil || !f.Changed || f.Value.Type() != "bool" {
+		if f == nil || !f.Changed || f.Value.Type() != "bool" || f.Value.String() != "false" {
 			continue
 		}
-		params.Set(param, f.Value.String())
+		params.Set(param, "false")
 	}
 	if len(params) == 0 {
 		return ctx

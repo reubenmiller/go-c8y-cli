@@ -2,7 +2,7 @@
 // (device/date/type/fragmentType) in one call via Events.DeleteMany. The device
 // flag drives iteration (pipe or --device). Success yields no output.
 //
-// The typed DeleteManyOptions has no field for --revert: the runner adds it to
+// The typed DeleteManyOptions has no field for --revert: it is added to
 // the query, as for every boolean filter (see c8ystream).
 
 package events
@@ -106,7 +106,12 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 		if device := in.String("device"); device != "" {
 			opt.Source = c8ystream.DeviceRef(device)
 		}
+		// the SDK options of a delete have no revert
+		revert := in.Bool("revert")
 		return func(ctx context.Context) any {
+			if revert {
+				ctx = c8ystream.WithQueryParam(ctx, "revert", "true")
+			}
 			return client.Events.DeleteMany(ctx, opt)
 		}, nil
 	})
