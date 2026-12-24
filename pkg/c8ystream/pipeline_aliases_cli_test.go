@@ -316,6 +316,7 @@ var pipelineAliases = map[string][]string{
 
 // A flag which loses its aliases does not find the value in the piped object.
 func TestPipelineAliases(t *testing.T) {
+	newCLI(t) // without the sessions and extensions of the user
 	got := map[string]string{}
 	for _, command := range commands(t) {
 		path := strings.TrimPrefix(command.CommandPath(), "c8y ")

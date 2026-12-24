@@ -409,7 +409,7 @@ func WithStringValue(opts ...string) GetOption {
 		}
 		// `-`/`-.path` resolves from the shared input item per iteration so
 		// multiple flags can read the same piped object.
-		if iter, ok := inputIterators.inputRef(cmd, src, value, format); ok {
+		if iter, ok := inputIterators.InputRef(cmd, src, value, format); ok {
 			return dst, iter, nil
 		}
 		if value == "" {
@@ -442,7 +442,7 @@ func WithAnyStringValue(opts ...string) GetOption {
 			return dst, value, err
 		}
 
-		if iter, ok := inputIterators.inputRef(cmd, src, value, format); ok {
+		if iter, ok := inputIterators.InputRef(cmd, src, value, format); ok {
 			return dst, iter, nil
 		}
 
@@ -470,7 +470,7 @@ func WithVersion(fallbackSrc string, opts ...string) GetOption {
 		if err != nil {
 			return dst, value, err
 		}
-		if iter, ok := inputIterators.inputRef(cmd, src, value, format); ok {
+		if iter, ok := inputIterators.InputRef(cmd, src, value, format); ok {
 			return dst, iter, nil
 		}
 		if value == "" {
@@ -617,7 +617,7 @@ func WithOverrideValue(opts ...string) GetOption {
 		// write the literal "-.custom.id" and shadow the resolved value (and
 		// binding it here too would duplicate the input value).
 		if inputIterators != nil {
-			if _, ok := inputIterators.inputRef(cmd, src, value, format); ok {
+			if _, ok := inputIterators.InputRef(cmd, src, value, format); ok {
 				return "", "", nil
 			}
 		}
@@ -686,7 +686,7 @@ func WithStringDefaultValue(defaultValue string, opts ...string) GetOption {
 			}
 		}
 
-		if iter, ok := inputIterators.inputRef(cmd, src, value, format); ok {
+		if iter, ok := inputIterators.InputRef(cmd, src, value, format); ok {
 			return dst, iter, nil
 		}
 
@@ -714,7 +714,7 @@ func WithSliceRefValue(opts ...string) GetOption {
 			return dst, nil, err
 		}
 		for _, value := range values {
-			if iter, ok := inputIterators.inputRef(cmd, src, value, format); ok {
+			if iter, ok := inputIterators.InputRef(cmd, src, value, format); ok {
 				return dst, iter, nil
 			}
 		}
@@ -1417,10 +1417,10 @@ type RequestInputIterators struct {
 	InputCursor *iterator.InputCursor
 }
 
-// inputRef returns an input-reference iterator for the flag value when an
+// InputRef returns an input-reference iterator for the flag value when an
 // input cursor is active and value is a `-`/`-.path` reference. The second
 // result reports whether the value was an input reference.
-func (r *RequestInputIterators) inputRef(cmd *cobra.Command, name, value, format string) (iterator.Iterator, bool) {
+func (r *RequestInputIterators) InputRef(cmd *cobra.Command, name, value, format string) (iterator.Iterator, bool) {
 	if r == nil || r.InputCursor == nil {
 		return nil, false
 	}
@@ -1431,7 +1431,7 @@ func (r *RequestInputIterators) inputRef(cmd *cobra.Command, name, value, format
 	return iterator.NewInputRefIterator(r.InputCursor, value, ReferenceProperties(cmd, name, path), format), true
 }
 
-// inputRefFunc is inputRef with a function which is applied to the value.
+// inputRefFunc is InputRef with a function which is applied to the value.
 func (r *RequestInputIterators) inputRefFunc(cmd *cobra.Command, name, value string, fn func(string) (string, error)) (iterator.Iterator, bool) {
 	if r == nil || r.InputCursor == nil {
 		return nil, false

@@ -391,8 +391,9 @@ func (in *Resolver) refForFlag(flag, reference string) string {
 }
 
 // setPrimary sets the value of the flag which drives the command when the driver
-// does not have it: the flag is a reference itself, or the items are read for
-// another flag (then the value of the flag is used, and never the item).
+// does not have it: the flag is a reference itself (or one of its values is), or
+// the items are read for another flag (then the value of the flag is used, and
+// never the item).
 //
 // For a list flag, an item without the property is the value itself, so the
 // lookup fails with an error, as in v2.60.0.
@@ -407,7 +408,7 @@ func (in *Resolver) setPrimary() {
 		value = values[in.index%int64(len(values))]
 	}
 	if _, ok := iterator.InputReference(value); !ok {
-		if in.r.otherFlagPiped {
+		if in.r.otherFlagPiped || anyInputReference(values) {
 			in.primary = value
 		}
 		return
