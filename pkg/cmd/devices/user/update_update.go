@@ -48,7 +48,7 @@ Disable a device user
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Device ID (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Device ID (required) (accepts pipeline)")
 	cmd.Flags().Bool("enabled", false, "Specifies if the device's owner is enabled or not.")
 
 	completion.WithOptions(

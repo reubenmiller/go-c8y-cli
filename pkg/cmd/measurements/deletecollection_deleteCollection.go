@@ -53,7 +53,7 @@ Delete measurements with a given fragment and older than 10 days for a device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device ID (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device ID (accepts pipeline)")
 	cmd.Flags().String("type", "", "Measurement type.")
 	cmd.Flags().String("fragmentType", "", "Fragment name from measurement")
 	cmd.Flags().String("dateFrom", "", "Start date or date and time of measurement occurrence.")

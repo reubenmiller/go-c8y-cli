@@ -50,7 +50,7 @@ Create bulk operation for a group (using pipeline)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("group", []string{}, "Identifies the target group on which this operation should be performed. (accepts pipeline) Multiple groups fan out one bulk operation per group.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{}, "Identifies the target group on which this operation should be performed. (accepts pipeline) Multiple groups fan out one bulk operation per group.")
 	cmd.Flags().String("startDate", "", "Time when operations should be created. Defaults to 300s")
 	cmd.Flags().Float32("creationRampSec", 0, "Delay between every operation creation.")
 	cmd.Flags().String("operation", "", "Operation prototype to send to each device in the group")

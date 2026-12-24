@@ -51,7 +51,7 @@ Get all subscriptions related to a specific source
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "The managed object ID to which the subscription is associated. (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "The managed object ID to which the subscription is associated. (accepts pipeline)")
 	cmd.Flags().String("context", "", "The context to which the subscription is associated.")
 	cmd.Flags().String("subscription", "", "The subscription name by which filtering will be done. >= 1016.x")
 	cmd.Flags().String("typeFilter", "", "The type used to filter subscriptions. This will check the subscription's subscriptionFilter.typeFilter field. >= 1016.x")

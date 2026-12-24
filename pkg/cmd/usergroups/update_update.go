@@ -50,7 +50,7 @@ Update a user group with custom properties
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant")
-	cmd.Flags().StringSlice("id", []string{""}, "Group id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Group id (required) (accepts pipeline)")
 	cmd.Flags().String("name", "", "name")
 	cmd.Flags().String("description", "", "A description of the group")
 

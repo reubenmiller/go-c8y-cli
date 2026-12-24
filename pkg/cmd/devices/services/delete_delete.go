@@ -52,8 +52,8 @@ Get service status (using pipeline)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device id (required for name lookup)")
-	cmd.Flags().StringSlice("id", []string{""}, "Service id or name (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device id (required for name lookup)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Service id or name (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

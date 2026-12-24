@@ -47,8 +47,8 @@ Get existing remote access configuration
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device")
-	cmd.Flags().StringSlice("id", []string{""}, "Connection (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Connection (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

@@ -54,6 +54,10 @@ Version 2 sent the request in these cases, without the value or with the wrong o
 
 A few messages also differ, for example the list of missing properties of `software versions uninstall`.
 
+### Values which start with `id:`, `name:`, `ext:` or `query:`
+
+A flag which takes a device or another object now reads these prefixes, see [reference by name](../concepts/reference-by-name.md). Version 2 used the whole text as a name. If the name of an object starts with one of them, write `name:` in front of it, for example `--device "name:ext:my device"`.
+
 ## Requests
 
 - With `--includeAll`, a list can send one more request than version 2 after a page which is not full. The output is the same. For example, `c8y inventory list --includeAll` sends 3 requests instead of 2 for 3,000 objects. The lists which page by id or by time, such as devices, alarms and events, don't send more requests.
@@ -103,6 +107,7 @@ Commands which only read, such as `applications get --id` or `tenants get --id`,
 
 - An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.
 - If a script sets `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` itself, an expired token causes a login. Version 2 failed with status 401.
+- A flag which takes a device, a group or another object also accepts an external id (`ext:c8y_Serial:ABC123`) or an inventory query (`query:...`), see [reference by name](../concepts/reference-by-name.md).
 - An alias or an extension with the name `mqtt` or `smartrest` is hidden by the new built-in command. Use another name for it.
 - `c8y mqtt` sends and receives MQTT messages as a device.
 - `c8y smartrest` sends, converts and looks up SmartREST messages.

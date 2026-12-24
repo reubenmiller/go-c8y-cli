@@ -47,9 +47,9 @@ Get an existing child addition reference
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id (required) (accepts pipeline)")
 	cmd.Flags().String("childType", "", "Child relationship type (required)")
-	cmd.Flags().StringSlice("child", []string{""}, "Child managed object id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "child", []string{""}, "Child managed object id (required)")
 
 	completion.WithOptions(
 		cmd,
@@ -97,7 +97,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		parentID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("id")), nil)
+		parentID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(in.String("id")), nil)
 		if err != nil {
 			return nil, err
 		}

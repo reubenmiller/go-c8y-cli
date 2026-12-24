@@ -47,7 +47,7 @@ Create a new service for a device (as a child addition)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device id (required) (accepts pipeline)")
 	cmd.Flags().String("name", "", "Service name")
 	cmd.Flags().String("serviceType", "", "Service type, e.g. systemd")
 	cmd.Flags().String("status", "", "Service status")

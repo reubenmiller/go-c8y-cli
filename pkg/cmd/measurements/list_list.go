@@ -52,7 +52,7 @@ List the last day of measurements for each piped device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Source device id (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Source device id (accepts pipeline)")
 	cmd.Flags().String("type", "", "Measurement type")
 	cmd.Flags().String("valueFragmentType", "", "Value fragment type, e.g. c8y_Temperature")
 	cmd.Flags().String("valueFragmentSeries", "", "Value fragment series, e.g. T")

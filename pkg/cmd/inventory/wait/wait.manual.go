@@ -49,7 +49,7 @@ func NewCmdWait(f *cmdutil.Factory) *CmdWait {
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Inventory id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Inventory id (required) (accepts pipeline)")
 	cmd.Flags().StringSliceVar(&ccmd.ExpectedFragments, "fragments", nil, "Fragments to wait for. If multiple values are given, then it will be applied as an OR operation")
 	cmd.Flags().String("duration", "30s", "Timeout duration. i.e. 30s or 1m (1 minute)")
 	cmd.Flags().String("interval", "5s", "Interval to check on the status, i.e. 10s or 1min")
@@ -69,6 +69,6 @@ func NewCmdWait(f *cmdutil.Factory) *CmdWait {
 
 func (n *CmdWait) RunE(cmd *cobra.Command, args []string) error {
 	return assertFactory.RunWait(cmd, n.factory, "id", func(client *apiv2.Client, in *c8ystream.Resolver, ref string) c8ywait.Check {
-		return c8ywait.Fragments(client, c8ystream.NameOrID(ref), n.ExpectedFragments)
+		return c8ywait.Fragments(client, c8ystream.ObjectRef(ref), n.ExpectedFragments)
 	})
 }

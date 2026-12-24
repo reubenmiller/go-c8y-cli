@@ -52,7 +52,7 @@ Set the required availability for a list of devices using pipeline
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Device ID (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Device ID (required) (accepts pipeline)")
 	cmd.Flags().Int("interval", 0, "Interval in minutes (required)")
 
 	completion.WithOptions(

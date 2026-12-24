@@ -57,7 +57,7 @@ Create a new patch with an empty version number and url
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("firmware", []string{""}, "Firmware package id where the version will be added to (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "firmware", []string{""}, "Firmware package id where the version will be added to (accepts pipeline)")
 	cmd.Flags().String("version", "", "Patch version, i.e. 1.0.0")
 	cmd.Flags().String("url", "", "URL to the firmware patch")
 	cmd.Flags().String("dependencyVersion", "", "Existing firmware version that the patch is dependent on")
@@ -114,7 +114,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		fwID, err := client.Repository.Firmware.Items.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("firmware")), nil)
+		fwID, err := client.Repository.Firmware.Items.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(in.String("firmware")), nil)
 		if err != nil {
 			return nil, err
 		}

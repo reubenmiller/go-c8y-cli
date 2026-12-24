@@ -48,7 +48,7 @@ Create a measurement, resolving the device name to its id
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{}, "The ManagedObject which is the source of this measurement (accepts pipeline). Multiple devices fan out one measurement per device.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{}, "The ManagedObject which is the source of this measurement (accepts pipeline). Multiple devices fan out one measurement per device.")
 	cmd.Flags().String("time", "", "Time of the measurement. Defaults to current timestamp")
 	cmd.Flags().String("type", "", "The most specific type of this entire measurement")
 

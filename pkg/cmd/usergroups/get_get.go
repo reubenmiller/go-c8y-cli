@@ -49,7 +49,7 @@ Get a user group by name
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant")
-	cmd.Flags().StringSlice("id", []string{""}, "Group id (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Group id (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

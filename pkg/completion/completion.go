@@ -3,6 +3,7 @@ package completion
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
@@ -55,7 +56,20 @@ func queryManagedObjects(client *apiv2.Client, query string, size int) ([]jsonmo
 }
 
 // findDevicesByName returns the devices whose name matches the given name (wildcards are supported).
+// A device can also be given in one of the forms id:, name:, ext: and query: (see c8ystream.ObjectRef).
 func findDevicesByName(client *apiv2.Client, name string, size int) ([]jsonmodels.ManagedObject, error) {
+	switch scheme, _, _ := strings.Cut(name, ":"); scheme {
+	case "id", "name", "ext", "query":
+		id, err := client.Devices.ResolveID(context.Background(), name, nil)
+		if err != nil {
+			return nil, err
+		}
+		res := client.ManagedObjects.Get(context.Background(), id, managedobjects.GetOptions{})
+		if res.Err != nil {
+			return nil, res.Err
+		}
+		return []jsonmodels.ManagedObject{res.Data}, nil
+	}
 	return queryManagedObjects(client, fmt.Sprintf("(name eq '%s') and has(%s)", name, "c8y_IsDevice"), size)
 }
 

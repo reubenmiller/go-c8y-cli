@@ -47,7 +47,7 @@ Add a related managed object as a child to an existing managed object
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id where the child will be assigned to (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id where the child will be assigned to (required)")
 	cmd.Flags().String("childType", "", "Child relationship type (required)")
 	cmd.Flags().String("child", "", "Managed object that will be assigned as a child (required) (accepts pipeline)")
 

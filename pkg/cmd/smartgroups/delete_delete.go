@@ -46,7 +46,7 @@ Delete a smart group by id
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Smart group ID (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Smart group ID (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,
@@ -83,7 +83,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.ObjectRef(in.String("id"))
 		return func(ctx context.Context) any {
 			return client.SmartGroups.Delete(ctx, ref, smartgroups.DeleteOptions{})
 		}, nil

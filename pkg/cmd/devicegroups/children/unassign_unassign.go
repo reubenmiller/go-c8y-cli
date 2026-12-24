@@ -50,7 +50,7 @@ Unassign a child device from a managed object
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id (required)")
 	cmd.Flags().String("childType", "", "Child relationship type (required)")
 	cmd.Flags().String("child", "", "Child managed object id (required) (accepts pipeline)")
 
@@ -100,7 +100,7 @@ func (n *UnassignCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		parentID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(childref.First(in.StringSlice("id"))), nil)
+		parentID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(childref.First(in.StringSlice("id"))), nil)
 		if err != nil {
 			return nil, err
 		}

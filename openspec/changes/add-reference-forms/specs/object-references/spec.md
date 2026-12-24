@@ -26,6 +26,11 @@ A flag which takes an object SHALL accept an id, a name, and the forms `id:<id>`
 ### Requirement: No request for a reference which can not be used
 A command SHALL fail before it sends the request of the call when a form has no value, `ext:` has no type, the external id belongs to an object of another kind, nothing matches, or `query:` matches more than one object.
 
+#### Scenario: A reference which holds a comma
+
+- **WHEN** `c8y inventory delete --id "query:name eq 'a,1'"` runs
+- **THEN** the value is one reference, and one object at most is deleted
+
 #### Scenario: Empty form on a delete
 - **WHEN** `c8y alarms deleteCollection --device id:` runs
 - **THEN** no request is sent and the exit code is not 0

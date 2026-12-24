@@ -49,7 +49,7 @@ Delete a configuration package but keep any related binaries
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Configuration file (managedObject) id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Configuration file (managedObject) id (required) (accepts pipeline)")
 	cmd.Flags().Bool("forceCascade", true, "Remove version and any related binaries")
 
 	completion.WithOptions(
@@ -86,7 +86,7 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.ObjectRef(in.String("id"))
 		opt := configuration.DeleteOptions{ForceCascade: in.BoolPtr("forceCascade")}
 		return func(ctx context.Context) any {
 			return client.Repository.Configuration.Delete(ctx, ref, opt)

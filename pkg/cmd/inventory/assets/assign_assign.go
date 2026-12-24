@@ -51,9 +51,9 @@ Create group hierarchy (parent group -> child group)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id (required)")
-	cmd.Flags().StringSlice("childDevice", []string{""}, "New child device to be added to the group as an asset (accepts pipeline)")
-	cmd.Flags().StringSlice("childGroup", []string{""}, "New child device group to be added to the group as an asset")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "childDevice", []string{""}, "New child device to be added to the group as an asset (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "childGroup", []string{""}, "New child device group to be added to the group as an asset")
 
 	completion.WithOptions(
 		cmd,
@@ -98,7 +98,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		// a name only matches an object of the kind of the flag, as v2.60.0
 		// --childGroup replaces a child device, as v2.60.0
-		childRef, asRef := childref.First(in.StringSlice("childGroup")), c8ystream.NameOrID
+		childRef, asRef := childref.First(in.StringSlice("childGroup")), c8ystream.ObjectRef
 		resolve := client.DeviceGroups.ResolveID
 		if childRef == "" {
 			childRef, asRef = in.String("childDevice"), c8ystream.DeviceRef
@@ -112,7 +112,10 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		// as v2.60.0, a list is sent as given and not reduced to one id
-		parentID := strings.Join(in.StringSlice("id"), ",")
+		parentID, err := c8ystream.ObjectID(in.Context(), client, strings.Join(in.StringSlice("id"), ","))
+		if err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context) any {
 			return client.ManagedObjects.ChildAssets.Assign(ctx, parentID, childassets.AssignOptions{ChildID: childID})
 		}, nil

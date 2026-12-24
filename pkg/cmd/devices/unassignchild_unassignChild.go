@@ -47,8 +47,8 @@ Unassign a child device from its parent device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "ManagedObject id (required)")
-	cmd.Flags().StringSlice("childDevice", []string{""}, "Child device reference (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "ManagedObject id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "childDevice", []string{""}, "Child device reference (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

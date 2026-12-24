@@ -56,7 +56,7 @@ Get a list of binaries with the type package_debian
 	cmd.Flags().String("text", "", "Search for managed objects where any property value is equal to the given one. Only string values are supported.")
 	cmd.Flags().String("childAdditionId", "", "Search for a specific child addition and list all the groups to which it belongs.")
 	cmd.Flags().String("childAssetId", "", "Search for a specific child asset and list all the groups to which it belongs.")
-	cmd.Flags().StringSlice("childDeviceId", []string{""}, "Search for a specific child device and list all the groups to which it belongs.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "childDeviceId", []string{""}, "Search for a specific child device and list all the groups to which it belongs.")
 
 	completion.WithOptions(
 		cmd,

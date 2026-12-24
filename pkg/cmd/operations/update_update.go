@@ -52,7 +52,7 @@ Fail all pending operations of a device
 	cmd.Flags().StringSlice("id", []string{""}, "Operation id (required) (accepts pipeline)")
 	cmd.Flags().String("status", "", "Operation status, one of SUCCESSFUL, FAILED, EXECUTING or PENDING")
 	cmd.Flags().String("failureReason", "", "Reason for the failure. Use when setting status to FAILED")
-	cmd.Flags().StringSlice("agent", []string{""}, "Agent id or name")
+	c8ystream.ReferenceFlag(cmd.Flags(), "agent", []string{""}, "Agent id or name")
 
 	completion.WithOptions(
 		cmd,

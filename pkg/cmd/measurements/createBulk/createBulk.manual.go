@@ -57,7 +57,7 @@ func NewCreateBulkCmd(f *cmdutil.Factory) *CreateBulkCmd {
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "The ManagedObject which is the source of this measurement. (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "The ManagedObject which is the source of this measurement. (accepts pipeline)")
 	cmd.Flags().String("time", "", "Time of the measurement. Defaults to current timestamp.")
 	cmd.Flags().String("type", "", "The most specific type of this entire measurement.")
 	cmd.Flags().IntVar(&ccmd.batchSize, "batchSize", 10, "Batch size. Number of measurements per request to send")

@@ -56,7 +56,7 @@ Open a multiple web browser tabs for a list of device groups in the cockpit appl
 	cmd.SilenceUsage = true
 
 	cmd.Flags().StringVar(&ccmd.application, "application", "devicemanagement", "Application name")
-	cmd.Flags().StringSlice("device", []string{""}, "Device to be opened up to. Only valid if the template references {device}. (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device to be opened up to. Only valid if the template references {device}. (accepts pipeline)")
 	cmd.Flags().StringVar(&ccmd.page, "page", "", "Device management page to open. Only valid for a specific device")
 	cmd.Flags().StringVar(&ccmd.path, "path", "", "Custom path template which can reference values such as: {application}, {device}, {page}")
 	cmd.Flags().BoolVar(&ccmd.noBrowser, "noBrowser", false, "Print destination URL instead of opening the browser")

@@ -57,7 +57,7 @@ Add a role to the admin group
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant")
-	cmd.Flags().StringSlice("group", []string{""}, "Group ID (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group ID (required)")
 	cmd.Flags().StringSlice("role", []string{""}, "User role id (required) (accepts pipeline)")
 
 	completion.WithOptions(

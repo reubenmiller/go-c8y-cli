@@ -45,7 +45,7 @@ Delete a subscription associated with a device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "The managed object to which the subscription is associated. (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "The managed object to which the subscription is associated. (accepts pipeline)")
 	cmd.Flags().String("context", "", "The context to which the subscription is associated.")
 
 	completion.WithOptions(

@@ -48,7 +48,7 @@ Get device user by name
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Device ID (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Device ID (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

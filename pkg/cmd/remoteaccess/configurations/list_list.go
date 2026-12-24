@@ -48,7 +48,7 @@ List remote access configurations for a given device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

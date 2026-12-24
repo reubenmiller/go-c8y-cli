@@ -54,7 +54,7 @@ Create a subscription which groups all devices in a single subscription name
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "The managed object to which the subscription is associated. (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "The managed object to which the subscription is associated. (accepts pipeline)")
 	cmd.Flags().String("name", "", "The subscription name. Each subscription is identified by a unique name within a specific context.")
 	cmd.Flags().String("context", "", "The context to which the subscription is associated.")
 	cmd.Flags().StringSlice("fragmentsToCopy", []string{""}, "Transforms the data to only include specified custom fragments. Each custom fragment is identified by a unique name. If nothing is specified here, the data is forwarded as-is.")

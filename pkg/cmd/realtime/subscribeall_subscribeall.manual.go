@@ -39,7 +39,7 @@ Subscribe to all notifications (alarms/events/operations etc.) for device 12345 
 	}
 
 	// Flags
-	cmd.Flags().StringSlice("device", []string{""}, "Device ID or name (accepts pipeline). Without a device, all devices are used")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device ID or name (accepts pipeline). Without a device, all devices are used")
 	cmd.Flags().String("duration", "30s", "Duration to subscribe for. i.e. 30s, 1m")
 	cmd.Flags().Int64("count", 0, "Max number of realtime notifications to wait for")
 	cmd.Flags().StringSlice("actionTypes", nil, "Filter by realtime action types, i.e. CREATE,UPDATE,DELETE")

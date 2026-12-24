@@ -47,8 +47,8 @@ Assign a device as a child device to an existing device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device. (required)")
-	cmd.Flags().StringSlice("newChild", []string{""}, "New child device (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device. (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "newChild", []string{""}, "New child device (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

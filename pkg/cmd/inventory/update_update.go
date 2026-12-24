@@ -47,7 +47,7 @@ Remove a property (by setting it to null)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "ManagedObject id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "ManagedObject id (required) (accepts pipeline)")
 	cmd.Flags().String("newName", "", "name")
 
 	flags.WithOptions(

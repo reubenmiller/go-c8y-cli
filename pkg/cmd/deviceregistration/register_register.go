@@ -60,7 +60,7 @@ Register a new device and assign to a group
 
 	cmd.Flags().StringSlice("id", []string{""}, "Device identifier. Max: 1000 characters. E.g. IMEI (required) (accepts pipeline)")
 	cmd.Flags().String("type", "", "Type of the device")
-	cmd.Flags().StringSlice("group", []string{""}, "Group to which the device will be assigned")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group to which the device will be assigned")
 
 	completion.WithOptions(
 		cmd,

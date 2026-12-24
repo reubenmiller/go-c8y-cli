@@ -47,7 +47,7 @@ Unassign a child addition from its parent managed object
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id (required)")
 	cmd.Flags().String("child", "", "Child managed object id (required) (accepts pipeline)")
 
 	flags.WithOptions(
@@ -82,7 +82,10 @@ func (n *UnassignCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		// as v2.60.0, a list is sent as given and not reduced to one id
-		parentID := strings.Join(in.StringSlice("id"), ",")
+		parentID, err := c8ystream.ObjectID(in.Context(), client, strings.Join(in.StringSlice("id"), ","))
+		if err != nil {
+			return nil, err
+		}
 		childID := in.String("child")
 		return func(ctx context.Context) any {
 			return client.ManagedObjects.ChildAdditions.Unassign(ctx, parentID, childID, childadditions.UnassignOptions{})

@@ -48,7 +48,7 @@ Add a related managed object as a child to an existing managed object
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id where the child will be assigned to (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id where the child will be assigned to (required)")
 	cmd.Flags().String("childType", "", "Child relationship type (required)")
 	cmd.Flags().String("child", "", "Managed object that will be assigned as a child (required) (accepts pipeline)")
 
@@ -96,7 +96,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		parentID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.NameOrID(childref.First(in.StringSlice("id"))), nil)
+		parentID, err := client.DeviceGroups.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(childref.First(in.StringSlice("id"))), nil)
 		if err != nil {
 			return nil, err
 		}

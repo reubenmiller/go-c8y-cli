@@ -47,7 +47,7 @@ Get the supported measurements of a device by name
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device ID (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device ID (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

@@ -51,7 +51,7 @@ List users in user groups (using pipeline)
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Group ID (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Group ID (required) (accepts pipeline)")
 	cmd.Flags().String("tenant", "", "Tenant")
 
 	completion.WithOptions(

@@ -109,7 +109,7 @@ func New(cmd *cobra.Command, f *cmdutil.Factory, a Assert) *cobra.Command {
 				if flag == "device" {
 					ref = c8ystream.DeviceRef(ref)
 				} else {
-					ref = c8ystream.NameOrID(ref)
+					ref = c8ystream.ObjectRef(ref)
 				}
 			}
 			check := a.Check(client, in, ref)

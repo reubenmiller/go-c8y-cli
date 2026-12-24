@@ -46,7 +46,7 @@ Delete a user group
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant")
-	cmd.Flags().StringSlice("id", []string{""}, "Group id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Group id (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

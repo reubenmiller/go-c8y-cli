@@ -51,7 +51,7 @@ Get a list of the child devices using pipeline
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object. (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object. (required) (accepts pipeline)")
 	cmd.Flags().String("query", "", "Additional query filter")
 	cmd.Flags().String("queryTemplate", "", "String template to be used when applying the given query. Use %s to reference the query/pipeline input")
 	cmd.Flags().String("orderBy", "", "Order by. e.g. _id asc or name asc or creationTime.date desc")
@@ -96,7 +96,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	orderBy := cmd.Flag("orderBy").Value.String()
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("id")), nil)
+		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(in.String("id")), nil)
 		if err != nil {
 			return nil, err
 		}

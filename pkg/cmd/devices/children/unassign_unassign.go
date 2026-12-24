@@ -50,7 +50,7 @@ Unassign a child device from a managed object
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("id", []string{""}, "Managed object id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Managed object id (required)")
 	cmd.Flags().String("childType", "", "Child relationship type (required)")
 	cmd.Flags().String("child", "", "Child managed object id (required) (accepts pipeline)")
 

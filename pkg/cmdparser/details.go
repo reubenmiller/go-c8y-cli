@@ -137,11 +137,11 @@ func resolveDeviceService(deviceFlag string) resolveFunc {
 
 		device := dependentValue(cmd, deviceFlag)
 		if device != "" && !isID(device) {
-			id, err := r.client.Devices.ResolveID(ctx, c8ystream.NameOrID(device), nil)
+			id, err := r.client.Devices.ResolveID(ctx, c8ystream.ObjectRef(device), nil)
 			switch {
 			case err == nil:
 				device = id
-			case apiv2.IsNotFound(err):
+			case apiv2.IsNotFound(err) && !c8ystream.IsObjectForm(device):
 				// look for the service of any device
 				device = ""
 			default:

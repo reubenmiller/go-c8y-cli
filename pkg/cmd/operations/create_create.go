@@ -49,8 +49,8 @@ Create an operation, resolving the device name to its id
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{}, "Identifies the target device on which this operation should be performed (accepts pipeline). Multiple devices fan out one operation per device.")
-	cmd.Flags().StringSlice("agent", []string{}, "Agent id or name")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{}, "Identifies the target device on which this operation should be performed (accepts pipeline). Multiple devices fan out one operation per device.")
+	c8ystream.ReferenceFlag(cmd.Flags(), "agent", []string{}, "Agent id or name")
 	cmd.Flags().String("description", "", "Text description of the operation")
 
 	completion.WithOptions(

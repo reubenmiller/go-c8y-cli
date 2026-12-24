@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -72,11 +73,11 @@ Send a custom configuration by manually providing the type and url
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Identifies the target device on which this operation should be performed. (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Identifies the target device on which this operation should be performed. (accepts pipeline)")
 	cmd.Flags().String("description", "", "Text description of the operation.")
 	cmd.Flags().String("configurationType", "", "Configuration type. Leave blank to automatically set it if a matching configuration is found in the c8y configuration repository")
 	cmd.Flags().String("url", "", "Url to the configuration. Leave blank to automatically set it if a matching configuration is found in the c8y configuration repository")
-	cmd.Flags().StringSlice("configuration", []string{""}, "Configuration name or id")
+	c8ystream.ReferenceFlag(cmd.Flags(), "configuration", []string{""}, "Configuration name or id")
 
 	completion.WithOptions(
 		cmd,
@@ -151,13 +152,14 @@ func (n *SendCmd) RunE(cmd *cobra.Command, args []string) error {
 		hasFile := gjson.GetBytes(body, "c8y_DownloadConfigFile.url").String() != "" &&
 			gjson.GetBytes(body, "c8y_DownloadConfigFile.type").String() != ""
 		if ref := in.FirstString("configuration"); ref != "" {
-			res := client.Repository.Configuration.Get(in.ResolveContext(), c8ystream.NameOrID(ref), configuration.GetOptions{})
+			res := client.Repository.Configuration.Get(in.ResolveContext(), c8ystream.ObjectRef(ref), configuration.GetOptions{})
 			if errors.Is(res.Err, core.ErrNameNotFound) {
 				return nil, cmderrors.NewUserError("reference by name: no matches found")
 			}
 			// as v2.60.0: --configurationType selects between files with the same name
-			if configType := in.String("configurationType"); res.Err == nil && configType != "" && ref != res.Data.ID() {
-				res = client.Repository.Configuration.Get(in.ResolveContext(), configuration.ByName(ref, configType), configuration.GetOptions{})
+			name, isName := strings.CutPrefix(c8ystream.ObjectRef(ref), "name:")
+			if configType := in.String("configurationType"); res.Err == nil && configType != "" && isName {
+				res = client.Repository.Configuration.Get(in.ResolveContext(), configuration.ByName(name, configType), configuration.GetOptions{})
 				if errors.Is(res.Err, core.ErrNameNotFound) {
 					return nil, cmderrors.NewUserError(cmderrors.NewNoMatchesFoundError("configuration").Error())
 				}

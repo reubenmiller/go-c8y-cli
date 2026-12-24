@@ -3,6 +3,7 @@ package c8ystream
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -18,12 +19,56 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/matcher"
 )
 
+// The forms of a value which say what it is (see ObjectRef).
+const (
+	schemeID         = "id"
+	schemeName       = "name"
+	schemeExternalID = "ext"
+	schemeQuery      = "query"
+)
+
+// explicitRef reads a value which starts with one of the schemes and a ":". The
+// form is one reference, also when it holds a comma. Only the first scheme
+// counts: "name:ext:x" is the name "ext:x".
+func explicitRef(value string, schemes ...string) (scheme, rest string, ok bool) {
+	scheme, rest, ok = strings.Cut(strings.TrimSpace(value), ":")
+	return scheme, rest, ok && slices.Contains(schemes, scheme)
+}
+
+// IsObjectForm reports whether the value is one of the forms "id:<id>",
+// "name:<name>", "ext:<type>:<external id>" or "query:<inventory query>".
+func IsObjectForm(value string) bool {
+	_, _, ok := explicitRef(value, schemeID, schemeName, schemeExternalID, schemeQuery)
+	return ok
+}
+
 // NameOrID turns the value of a flag into a go-c8y resolver reference: all
-// digits is an id and anything else is a name, as in v2.60.0. A name is never
-// read as a reference of the SDK: "id:1", "query:x" or "ext:a:b" are names.
-// A comma list picks its first id, else its first part as a name. Empty in,
-// empty out.
+// digits is an id and anything else is a name, as in v2.60.0. "id:<id>" and
+// "name:<name>" say what the value is, e.g. "name:123" is a name. Any other
+// text with a ":" is a name and never a reference of the SDK. A comma list picks
+// its first id, else its first part as a name. Empty in, empty out.
+//
+// It is for objects without an external id (applications, user groups, ...).
+// Use ObjectRef or DeviceRef for a managed object.
 func NameOrID(value string) string {
+	if scheme, rest, ok := explicitRef(value, schemeID, schemeName); ok {
+		// "id:" stays as it is and fails: as an empty value it would be left out
+		// of the request, and a delete would lose its filter
+		if scheme == schemeID {
+			rest = strings.TrimSpace(rest)
+			if rest != "" && c8ydata.IsID(rest) {
+				return rest
+			}
+		}
+		return scheme + ":" + rest
+	}
+	return PlainNameOrID(value)
+}
+
+// PlainNameOrID is NameOrID without the forms, for a flag whose value is also
+// written into the request as a name (e.g. the --software of an install): a
+// prefix is part of the name.
+func PlainNameOrID(value string) string {
 	value = firstOfList(value, c8ydata.IsID)
 	if value == "" || c8ydata.IsID(value) {
 		return value
@@ -31,16 +76,28 @@ func NameOrID(value string) string {
 	return "name:" + value
 }
 
-// AsID is the value of a flag which takes an id and no name: the text is sent
-// as it is, as in v2.60.0 (a comma list picks its first id, else its first
-// part).
+// ObjectRef is NameOrID for a flag which takes a managed object. It also accepts
+// "ext:<type>:<external id>" and "query:<inventory query>".
+func ObjectRef(value string) string {
+	if scheme, rest, ok := explicitRef(value, schemeExternalID, schemeQuery); ok {
+		return scheme + ":" + rest
+	}
+	return NameOrID(value)
+}
+
+// AsID is the value of a flag which takes an id and no plain name: the text is
+// sent as it is, as in v2.60.0 (a comma list picks its first id, else its first
+// part). The forms of ObjectRef are not read, see ObjectID.
 func AsID(value string) string {
 	return firstOfList(value, c8ydata.IsID)
 }
 
-// IDRef is AsID for an argument of the SDK which also accepts references: a
-// text with a ":" is marked as an id.
+// IDRef is AsID for an argument of the SDK which also accepts references: the
+// forms of ObjectRef are kept, and any other text with a ":" is marked as an id.
 func IDRef(value string) string {
+	if IsObjectForm(value) {
+		return ObjectRef(value)
+	}
 	value = AsID(value)
 	if strings.Contains(value, ":") {
 		return "id:" + value
@@ -48,19 +105,34 @@ func IDRef(value string) string {
 	return value
 }
 
-// DeviceRef is NameOrID for a flag which takes a device: a name only matches a
-// managed object which is a device (has(c8y_IsDevice)), as in v2.60.0.
+// ObjectID returns the id of a value given in one of the forms of ObjectRef.
+// Any other value is returned as it is, for a flag which takes an id and no
+// plain name when the SDK does not resolve references.
+func ObjectID(ctx context.Context, client *apiv2.Client, value string) (string, error) {
+	if !IsObjectForm(value) {
+		return value, nil
+	}
+	return client.ManagedObjects.ResolveID(apiv2.ResolutionContext(ctx), ObjectRef(value), nil)
+}
+
+// DeviceRef is ObjectRef for a flag which takes a device: a name, an external id
+// and a query only match a managed object which is a device
+// (has(c8y_IsDevice)), as a name in v2.60.0.
 func DeviceRef(value string) string {
-	ref := NameOrID(value)
-	if name, ok := strings.CutPrefix(ref, "name:"); ok {
-		return managedobjects.ByDeviceName(name)
+	ref := ObjectRef(value)
+	switch scheme, rest, _ := strings.Cut(ref, ":"); scheme {
+	case schemeName:
+		return managedobjects.ByDeviceName(rest)
+	case schemeExternalID:
+		return managedobjects.SchemeDeviceExternalID + ":" + rest
+	case schemeQuery:
+		return managedobjects.ByDeviceQuery(rest)
 	}
 	return ref
 }
 
 // BodyRefs turns the references at the given paths of a request body into names
-// or ids, see NameOrID. The SDK resolves them when it sends the body, and would
-// read a device named "id:1" or "query:x" as a reference to another object.
+// or ids, see ObjectRef. The SDK resolves them when it sends the body.
 func BodyRefs(body []byte, paths ...string) (json.RawMessage, error) {
 	for _, path := range paths {
 		value := gjson.GetBytes(body, path)
@@ -68,7 +140,7 @@ func BodyRefs(body []byte, paths ...string) (json.RawMessage, error) {
 			continue
 		}
 		var err error
-		ref := NameOrID
+		ref := ObjectRef
 		if path == "source.id" || path == "deviceId" {
 			ref = DeviceRef
 		}
@@ -86,7 +158,7 @@ func AgentBodyRef(ctx context.Context, client *apiv2.Client, body []byte) (json.
 	if value.Type != gjson.String || value.Str == "" || c8ydata.IsID(value.Str) {
 		return json.RawMessage(body), nil
 	}
-	id, err := client.Agents.ResolveID(apiv2.ResolutionContext(ctx), NameOrID(value.Str), nil)
+	id, err := client.Agents.ResolveID(apiv2.ResolutionContext(ctx), ObjectRef(value.Str), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -129,14 +201,17 @@ func firstOfList(value string, isID func(string) bool) string {
 	return first
 }
 
-// UserGroupID returns the id of a user group of the tenant. An id is used as
-// is. A name is matched as in v2.60.0: against one page of 2000 groups,
+// UserGroupID returns the id of a user group of the tenant. An id (also as
+// "id:<id>") is used as is. A name is matched as in v2.60.0: against one page of 2000 groups,
 // ignoring the case, with "*" as wildcard, and the first match is used.
 func UserGroupID(ctx context.Context, client *apiv2.Client, tenant, value string) (string, error) {
 	name, isName := strings.CutPrefix(NameOrID(value), "name:")
 	if !isName {
 		// an id, or an empty value (which is an error of the SDK)
 		return client.UserGroups.ResolveID(apiv2.WithTenant(ctx, tenant), name, nil)
+	}
+	if strings.TrimSpace(name) == "" && IsObjectForm(value) {
+		return "", core.EmptyReference("user group reference")
 	}
 	res := client.UserGroups.List(apiv2.ResolutionContext(ctx), usergroups.ListOptions{
 		Tenant:            tenant,

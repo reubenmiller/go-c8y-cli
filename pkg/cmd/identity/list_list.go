@@ -49,7 +49,7 @@ Get the external ids for each device using pipeline
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device id (required) (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device id (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,

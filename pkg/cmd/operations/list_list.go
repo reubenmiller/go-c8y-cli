@@ -49,8 +49,8 @@ List executing operations for each piped device
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("device", []string{""}, "Device id (accepts pipeline)")
-	cmd.Flags().StringSlice("agent", []string{""}, "Agent id")
+	c8ystream.ReferenceFlag(cmd.Flags(), "device", []string{""}, "Device id (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "agent", []string{""}, "Agent id")
 	cmd.Flags().String("fragmentType", "", "The type of fragment that must be part of the operation, e.g. c8y_Restart")
 	cmd.Flags().String("status", "", "Operation status, one of SUCCESSFUL, FAILED, EXECUTING or PENDING")
 	cmd.Flags().String("bulkOperationId", "", "Only retrieve operations related to the given bulk operation id")

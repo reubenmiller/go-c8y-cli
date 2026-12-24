@@ -55,7 +55,7 @@ Create a new version with an empty version number and url
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("software", []string{""}, "Software package id where the version will be added to (accepts pipeline)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "software", []string{""}, "Software package id where the version will be added to (accepts pipeline)")
 	cmd.Flags().String("version", "", "Software package version name, i.e. 1.0.0")
 	cmd.Flags().String("url", "", "URL to the software package")
 	cmd.Flags().String("file", "", "File to be uploaded")
@@ -110,7 +110,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		swID, err := client.Repository.Software.Items.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("software")), nil)
+		swID, err := client.Repository.Software.Items.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(in.String("software")), nil)
 		if err != nil {
 			return nil, err
 		}
