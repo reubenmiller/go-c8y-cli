@@ -60,6 +60,7 @@ Get device group by id
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Get-DeviceGroup"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.customDeviceGroup+json", ""),
 	)

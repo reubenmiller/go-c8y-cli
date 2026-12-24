@@ -59,6 +59,7 @@ Get the external ids for each device using pipeline
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("device", "device", true, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithCollectionProperty("externalIds"),
 		flags.WithPowershellName("Get-ExternalIdCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.externalIdCollection+json", "application/vnd.com.nsn.cumulocity.externalid+json"),

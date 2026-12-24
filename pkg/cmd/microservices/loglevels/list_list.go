@@ -57,6 +57,7 @@ List log levels of microservice
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPipelineAliases("name", "name"),
 		flags.WithCollectionProperty("loggers"),
 		flags.WithPowershellName("Get-MicroserviceLogLevelCollection"),
 		flags.WithOutputType("application/json", ""),

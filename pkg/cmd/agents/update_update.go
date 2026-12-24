@@ -62,6 +62,7 @@ Update agent custom properties
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Update-Agent"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.customAgent+json", ""),
 	)

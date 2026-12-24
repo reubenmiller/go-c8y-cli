@@ -61,6 +61,8 @@ Get an existing child addition reference
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("id", "id", true, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("child", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("id", "source.id", "managedObject.id", "id"),
 		flags.WithCollectionProperty("managedObject"),
 		flags.WithPowershellName("Get-DeviceGroupChild"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.managedObject+json", ""),

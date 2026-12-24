@@ -73,6 +73,7 @@ Get a collection of device groups with names that start with 'parent'
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("query", "query", false, "c8y_DeviceQueryString"),
+		flags.WithPipelineAliases("group", "source.id", "managedObject.id", "id"),
 		flags.WithCollectionProperty("managedObjects"),
 		flags.WithPowershellName("Get-DeviceGroupCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.managedobjectcollection+json", "application/vnd.com.nsn.cumulocity.customDeviceGroup+json"),

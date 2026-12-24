@@ -57,6 +57,7 @@ Delete a smart group by id
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "managedObject.id"),
 		flags.WithPowershellName("Remove-SmartGroup"),
 	)
 

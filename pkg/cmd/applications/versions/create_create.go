@@ -66,6 +66,7 @@ Create a new application version
 		f.WithTemplateFlag(cmd),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("application", "application", false, "id", "name"),
+		flags.WithPipelineAliases("application", "id"),
 		flags.WithCollectionProperty("-"),
 		flags.WithPowershellName("New-ApplicationVersion"),
 		flags.WithOutputType("application/json", ""),

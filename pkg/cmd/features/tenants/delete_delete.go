@@ -58,6 +58,7 @@ Remove the feature override for a specific tenant
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("tenant", "tenant", false, "tenantId", "owner.tenant.id", "tenant", "id"),
+		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithPowershellName("Remove-FeatureByTenant"),
 	)
 

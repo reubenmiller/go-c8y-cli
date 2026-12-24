@@ -67,6 +67,8 @@ Check all bulk operations if they have any related operations still in executing
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("id", "bulkOperationId", true, "id", "bulkOperationId"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
 		flags.WithCollectionProperty("operations"),
 		flags.WithPowershellName("Get-BulkOperationOperationCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.operationCollection+json", "application/vnd.com.nsn.cumulocity.operation+json"),

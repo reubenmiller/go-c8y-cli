@@ -55,6 +55,8 @@ Get tenant statistics collection for the day before yesterday
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
 		flags.WithCollectionProperty("usageStatistics"),
 		flags.WithPowershellName("Get-TenantStatisticsCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.tenantUsageStatisticsCollection+json", "application/vnd.com.nsn.cumulocity.tenantUsageStatisticsSummary+json"),

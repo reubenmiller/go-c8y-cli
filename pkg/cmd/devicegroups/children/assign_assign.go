@@ -62,6 +62,7 @@ Add a related managed object as a child to an existing managed object
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("child", "managedObject.id", true, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("id", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Add-DeviceGroupChild"),
 		flags.WithCollectionProperty("managedObject"),
 	)

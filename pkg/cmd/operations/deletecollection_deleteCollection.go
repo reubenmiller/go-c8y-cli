@@ -65,6 +65,10 @@ Remove all pending operations for a given device
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("device", "deviceId", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("agent", "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Remove-OperationCollection"),
 	)
 
@@ -99,8 +103,8 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			opt.DeviceID = c8ystream.DeviceRef(device)
 		}
 		// as v2.60.0, a name of --agent matches a device
-		if agents := in.StringSlice("agent"); len(agents) > 0 && agents[0] != "" {
-			opt.AgentID = c8ystream.DeviceRef(agents[0])
+		if agent := in.FirstString("agent"); agent != "" {
+			opt.AgentID = c8ystream.DeviceRef(agent)
 		}
 		return func(ctx context.Context) any {
 			return client.Operations.DeleteMany(ctx, opt)

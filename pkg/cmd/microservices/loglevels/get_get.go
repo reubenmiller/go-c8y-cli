@@ -63,6 +63,7 @@ Get log level of microservice for a specific class
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPipelineAliases("name", "name"),
 		flags.WithPowershellName("Get-MicroserviceLogLevel"),
 		flags.WithOutputType("application/json", ""),
 	)

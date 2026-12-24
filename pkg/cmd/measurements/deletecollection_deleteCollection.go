@@ -68,6 +68,9 @@ Delete measurements with a given fragment and older than 10 days for a device
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("device", "source.id", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Remove-MeasurementCollection"),
 	)
 

@@ -68,6 +68,7 @@ Create an alarm, resolving the device name to its id
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("device", "source.id", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("time", "time", "creationTime", "lastUpdated"),
 		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("New-Alarm"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.alarm+json", ""),

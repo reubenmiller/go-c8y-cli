@@ -73,6 +73,12 @@ List critical alarms for each piped device
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("device", "source", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("createdFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("createdTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("lastUpdatedFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("lastUpdatedTo", "time", "creationTime", "lastUpdated"),
 		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithCollectionProperty("alarms"),
 		flags.WithPowershellName("Get-AlarmCollection"),

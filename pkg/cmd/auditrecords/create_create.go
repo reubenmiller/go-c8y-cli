@@ -67,6 +67,7 @@ Create an audit record for a source object
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("source", "source.id", false, "id", "source.id", "managedObject.id"),
+		flags.WithPipelineAliases("time", "time", "creationTime", "lastUpdated"),
 		flags.WithPowershellName("New-AuditRecord"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.auditRecord+json", ""),
 	)

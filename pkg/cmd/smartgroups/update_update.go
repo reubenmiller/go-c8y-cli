@@ -64,6 +64,7 @@ Update the device query of a smart group
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "managedObject.id"),
 		flags.WithPowershellName("Update-SmartGroup"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.inventory+json", ""),
 	)

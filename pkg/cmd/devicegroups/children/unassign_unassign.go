@@ -64,6 +64,7 @@ Unassign a child device from a managed object
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("child", "child", true, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("id", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Remove-DeviceGroupChild"),
 	)
 

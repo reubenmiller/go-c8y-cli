@@ -66,6 +66,7 @@ Get a list of binaries with the type package_debian
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("type", "type", false, "type"),
+		flags.WithPipelineAliases("childDeviceId", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithCollectionProperty("managedObjects"),
 		flags.WithPowershellName("Get-BinaryCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.managedObjectCollection+json", "application/vnd.com.nsn.cumulocity.managedObject+json"),

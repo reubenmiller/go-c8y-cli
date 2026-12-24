@@ -62,6 +62,7 @@ Replace application version's tags
 		f.WithTemplateFlag(cmd),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("application", "application", false, "id", "name"),
+		flags.WithPipelineAliases("application", "id"),
 		flags.WithCollectionProperty("-"),
 		flags.WithPowershellName("Update-ApplicationVersionTag"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.applicationVersion+json", ""),

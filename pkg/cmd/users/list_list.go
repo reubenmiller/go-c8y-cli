@@ -61,6 +61,7 @@ Get a list of users
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("tenant", "tenant", false, "tenant", "owner.tenant.id"),
+		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithCollectionProperty("users"),
 		flags.WithPowershellName("Get-UserCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.userCollection+json", "application/vnd.com.nsn.cumulocity.user+json"),

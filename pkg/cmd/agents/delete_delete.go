@@ -63,6 +63,7 @@ Delete agent and related device user/credentials
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Remove-Agent"),
 	)
 

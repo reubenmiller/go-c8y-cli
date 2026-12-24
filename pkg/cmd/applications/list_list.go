@@ -77,6 +77,11 @@ Get hosted applications
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("type", "type", false, "id"),
+		flags.WithPipelineAliases("name", "id"),
+		flags.WithPipelineAliases("owner", "tenant", "owner.tenant.id"),
+		flags.WithPipelineAliases("providedFor", "tenant", "owner.tenant.id"),
+		flags.WithPipelineAliases("subscriber", "tenant", "owner.tenant.id"),
+		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithCollectionProperty("applications"),
 		flags.WithPowershellName("Get-ApplicationCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.applicationCollection+json", "application/vnd.com.nsn.cumulocity.application+json"),

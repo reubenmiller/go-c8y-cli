@@ -65,6 +65,7 @@ Delete application version by version name
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("application", "application", false, "id", "name"),
+		flags.WithPipelineAliases("application", "id"),
 		flags.WithPowershellName("Remove-ApplicationVersion"),
 	)
 

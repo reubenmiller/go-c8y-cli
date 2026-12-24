@@ -57,6 +57,7 @@ Get a list of tenants
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPipelineAliases("parent", "tenant", "owner.tenant.id"),
 		flags.WithCollectionProperty("tenants"),
 		flags.WithPowershellName("Get-TenantCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.tenantCollection+json", "application/vnd.com.nsn.cumulocity.tenant+json"),

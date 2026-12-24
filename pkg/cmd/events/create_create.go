@@ -66,6 +66,7 @@ Create a new event, resolving the device name to its id
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("device", "source.id", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("time", "time", "creationTime", "lastUpdated"),
 		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("New-Event"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.event+json", ""),

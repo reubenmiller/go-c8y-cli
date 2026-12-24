@@ -52,6 +52,8 @@ Get tenant summary statistics for all tenants for the last 30 days
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
 		flags.WithPowershellName("Get-AllTenantUsageSummaryStatistics"),
 		flags.WithCollectionProperty("-"),
 		flags.WithOutputType("application/json", ""),

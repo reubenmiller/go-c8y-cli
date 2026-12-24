@@ -57,6 +57,7 @@ Delete a tenant by name (from the management tenant)
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("id", "id", false),
+		flags.WithPipelineAliases("id", "tenant", "owner.tenant.id"),
 		flags.WithPowershellName("Remove-Tenant"),
 	)
 

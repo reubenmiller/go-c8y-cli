@@ -55,6 +55,7 @@ Get list of trusted device certificates
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithCollectionProperty("certificates"),
 		flags.WithPowershellName("Get-DeviceCertificateCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.customTrustedCertificateCollection+json", "application/json"),
