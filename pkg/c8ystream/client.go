@@ -37,11 +37,11 @@ func WithProcessingMode(ctx context.Context, cmd *cobra.Command, cfg *config.Con
 	return apiv2.WithProcessingMode(ctx, types.ProcessingMode(mode))
 }
 
-// WithExtraRequestOptions applies the CLI's global custom headers (--header) and
-// custom query parameters (--customQueryParam) to the context. The v2 core reads
-// them from the context and adds them to every request it governs, so they show
-// up in dry-run output and are sent on real requests — matching the v1 request
-// handler, which applied these globals to all outgoing requests.
+// WithExtraRequestOptions applies the CLI's global custom headers (--header) to
+// the context. The v2 core reads them from the context and adds them to every
+// request it governs, so they show up in dry-run output and are sent on real
+// requests, matching the v1 request handler, which applied these globals to all
+// outgoing requests. See withCustomQueryParams for --customQueryParam.
 func WithExtraRequestOptions(ctx context.Context, cfg *config.Config) context.Context {
 	if cfg == nil {
 		return ctx
@@ -49,9 +49,6 @@ func WithExtraRequestOptions(ctx context.Context, cfg *config.Config) context.Co
 	headers := parseKeyValues(cfg.GetHeader())
 	if len(headers) > 0 {
 		ctx = apiv2.WithExtraHeaders(ctx, headers)
-	}
-	if params := parseQueryParams(cfg.GetQueryParameters()); len(params) > 0 {
-		ctx = apiv2.WithExtraQueryParams(ctx, params)
 	}
 	if cfg.IgnoreAcceptHeader() {
 		ctx = apiv2.WithNoAccept(ctx, true)
@@ -68,6 +65,47 @@ func WithExtraRequestOptions(ctx context.Context, cfg *config.Config) context.Co
 		}
 	}
 	return ctx
+}
+
+// withCustomQueryParams adds the custom query parameters (--customQueryParam, or
+// the setting) to the requests of a call. As in v2.60.0 the parameters of the
+// command win ("--customQueryParam source=11 --device 12" is for device 12), and
+// the lookups of names are left as they are. It must be the last hook, so that
+// it sees the page size.
+func withCustomQueryParams(ctx context.Context, cfg *config.Config, cmd *cobra.Command) context.Context {
+	if cfg == nil {
+		return ctx
+	}
+	params := parseQueryParams(cfg.GetQueryParameters())
+	if len(params) == 0 {
+		return ctx
+	}
+	// the parameters of "c8y api" are part of the path, and v2.60.0 replaced them
+	replace := cmd.CommandPath() == "c8y api"
+	return apiv2.WithRequestHook(ctx, func(req *http.Request) error {
+		if req.URL == nil || apiv2.IsResolutionContext(req.Context()) {
+			return nil
+		}
+		if params.Has("revert") && !cmd.Flags().Changed("revert") {
+			// the SDK sends revert=false when --revert is not given
+			if err := DropRevertFalse(req); err != nil {
+				return err
+			}
+		}
+		query := req.URL.Query()
+		for _, key := range slices.Sorted(maps.Keys(params)) {
+			if query.Has(key) {
+				if !replace || key == "pageSize" {
+					continue
+				}
+				removeQueryParam(req.URL, key)
+			}
+			for _, value := range params[key] {
+				insertQueryParam(req.URL, key, value)
+			}
+		}
+		return nil
+	})
 }
 
 // requestDefaults returns the request hook which gives every request the
@@ -159,8 +197,7 @@ func dropNoPageSizeHook() func(*http.Request) error {
 }
 
 // WithQueryParam returns ctx with an additional query parameter for the
-// requests made under it, merging with (not replacing) any globally configured
-// --customQueryParam values. Use it for legacy CLI parameters that a typed SDK
+// requests made under it. Use it for legacy CLI parameters that a typed SDK
 // options struct deliberately does not expose (e.g. measurements list
 // --fragmentType/--unit). An empty value is a no-op.
 func WithQueryParam(ctx context.Context, key, value string) context.Context {
@@ -317,6 +354,16 @@ func withBoolQueryFlags(ctx context.Context, cmd *cobra.Command) context.Context
 		}
 		return nil
 	})
+}
+
+// removeQueryParam removes a parameter, the others keep their order and encoding.
+func removeQueryParam(u *url.URL, key string) {
+	parts := slices.DeleteFunc(strings.Split(u.RawQuery, "&"), func(part string) bool {
+		name, _, _ := strings.Cut(part, "=")
+		name, err := url.QueryUnescape(name)
+		return err == nil && name == key
+	})
+	u.RawQuery = strings.Join(parts, "&")
 }
 
 // insertQueryParam adds a parameter in sorted position, so that the other

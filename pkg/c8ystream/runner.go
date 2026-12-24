@@ -963,6 +963,7 @@ func (r *Runner) producer(build Build) Producer {
 			if r.dropPageSize.Load() {
 				callCtx = apiv2.WithRequestHook(callCtx, dropNoPageSizeHook())
 			}
+			callCtx = withCustomQueryParams(callCtx, r.Config, r.Cmd)
 			result := call(callCtx)
 			if isBinaryResult(result) {
 				// a download writes --outputFileRaw itself (see binary)

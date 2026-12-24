@@ -89,3 +89,30 @@ func TestUnusableValuesSendNothing(t *testing.T) {
 		}
 	})
 }
+
+// A custom query parameter never replaces the parameter of a flag, and does not
+// change the lookup of a name, as in v2.60.0.
+func TestCustomQueryParamsDoNotReplaceFlags(t *testing.T) {
+	c := newCLI(t)
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"alarms", "deleteCollection", "--device", "12", "--customQueryParam", "source=11"}, "DELETE /alarm/alarms?source=12"},
+		{[]string{"events", "deleteCollection", "--device", "12", "--customQueryParam", "type=a"}, "DELETE /event/events?source=12&type=a"},
+		{[]string{"inventory", "delete", "--id", "11", "--cascade", "--customQueryParam", "cascade=false"}, "DELETE /inventory/managedObjects/11?cascade=true"},
+		{[]string{"api", "DELETE", "/event/events?source=12&type=a", "--customQueryParam", "source=11"}, "DELETE /event/events?source=11&type=a"},
+	} {
+		_, _, message, _ := c.run(t, noPipe, append(tc.args, "--force")...)
+		if len(c.uris) != 1 || c.uris[0] != tc.want {
+			t.Errorf("%s: got %q (%s), want %q", strings.Join(tc.args, " "), c.uris, message, tc.want)
+		}
+	}
+
+	_, _, _, _ = c.run(t, noPipe, "events", "deleteCollection", "--device", "name", "--force", "--customQueryParam", "query=x")
+	for _, uri := range c.uris {
+		if strings.HasPrefix(uri, "GET ") && strings.Contains(uri, "query=x") {
+			t.Errorf("the lookup of the device has the custom parameter: %s", uri)
+		}
+	}
+}
