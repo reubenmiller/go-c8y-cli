@@ -25,6 +25,9 @@ const (
 	roleAdmin   = "admin" // of the commands connections and disconnect
 	roleAgent   = "agent" // of a command which answers operations
 	stateOnline = "connected"
+	// why an owner says bye
+	byeClosed     = "closed"
+	byeDisconnect = "disconnect"
 )
 
 var (
@@ -61,9 +64,11 @@ type owner struct {
 	doneErr  error
 	listener net.Listener
 	closing  bool
-	state    string
-	lost     bool
-	clients  map[*serverClient]struct{}
+	// disconnected is set by a disconnect request
+	disconnected bool
+	state        string
+	lost         bool
+	clients      map[*serverClient]struct{}
 	// agent is the joined command which answers the operations
 	agent  *serverClient
 	topics map[string]int
@@ -266,8 +271,14 @@ func (o *owner) Close() error {
 			clients = append(clients, c)
 		}
 		o.mu.Unlock()
+		reason := byeClosed
+		o.mu.Lock()
+		if o.disconnected {
+			reason = byeDisconnect
+		}
+		o.mu.Unlock()
 		for _, c := range clients {
-			c.send(frame{Type: typeBye, Reason: "closed", Handled: c.handled.Load()})
+			c.send(frame{Type: typeBye, Reason: reason, Handled: c.handled.Load()})
 			c.finish()
 		}
 		for _, c := range clients {
@@ -506,6 +517,9 @@ func (o *owner) serve(conn net.Conn) {
 		}
 		if f.Type == typeDisconnect {
 			o.cfg.notice("closed by c8y mqtt disconnect")
+			o.mu.Lock()
+			o.disconnected = true
+			o.mu.Unlock()
 			o.end(nil)
 		}
 	}

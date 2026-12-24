@@ -28,8 +28,10 @@ kind. Create one after the other when it matters which is which, and set left
 over EXECUTING operations to FAILED before the next test. With "c8y mcp serve"
 give --count or --duration.
 
-With --count the exit code is 106 when --duration ends before this many
-operations were handled. The command asks for confirmation when the session
+With --count the exit code is 106 when --duration or "c8y mqtt disconnect" ends
+the agent before this many operations were handled. A signal then prints
+how many were handled on standard error, and the exit code is 0 after Ctrl-C and
+143 after SIGTERM. The command asks for confirmation when the session
 asks: without a terminal give --force.
 
 ```
@@ -56,7 +58,8 @@ Run your own program for one command operation
       --brokerUrl string                 Another broker address: mqtts://host:port, mqtt://host:port or wss://host/mqtt (settings.mqtt.coreUrl and settings.mqtt.serviceUrl)
       --cert string                      Device certificate (PEM file). Default: <clientId>.crt in the current folder
       --clientId string                  MQTT client ID, the device which the command connects as (required)
-      --count int                        Stop after this number of operations. With --duration the exit code is 106 when fewer were handled
+      --count int                        Stop after this number of operations. The exit code is 106 when --duration or a disconnect ends first
+      --delay string                     Time a simulated operation stays in EXECUTING, e.g. 20s (default "0ms")
       --deviceName string                Name of the device, when it is created
       --deviceType string                Type of the device, when it is created
       --duration string                  Stop after this duration, e.g. 30s or 5m (default: no limit)
@@ -85,7 +88,6 @@ Run your own program for one command operation
       --currentPage int                  Current page which should be returned
       --customQueryParam strings         add custom URL query parameters. i.e. --customQueryParam 'withCustomOption=true,myOtherOption=myvalue'
       --debug[=true|false]               Set very verbose log messages
-      --delay string                     delay after each request, i.e. 5ms, 1.2s (default "0ms")
       --delayBefore string               delay before each request, i.e. 5ms, 1.2s (default "0ms")
       --dry[=true|false]                 Dry run. Don't send any data to the server
       --dryFormat string                 Dry run output format. i.e. json, dump, markdown or curl (default "markdown")

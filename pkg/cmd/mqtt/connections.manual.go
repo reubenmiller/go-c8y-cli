@@ -54,6 +54,8 @@ func newCmdConnections(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			// tenant and user early: two tenants can use the same client ID
+			r.FixedTable(c8ystream.FixedTable{Columns: []string{"clientId", "tenant", "user", "endpoint", "command", "pid", "state", "clients", "host", "startedAt", "topics"}})
 			return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 				infos, err := mqttshare.List(in.Context())
 				if err != nil {
@@ -123,6 +125,11 @@ the current session (or of --host) are closed.`,
 					return nil, commandError(err)
 				}
 				if len(closed) == 0 {
+					identity := t.identity
+					identity.ClientID = conn.clientID
+					for _, e := range mqttshare.TakeEnded(identity) {
+						t.notice(e.Text(conn.clientID))
+					}
 					return nil, cmderrors.NewUserErrorWithExitCode(cmderrors.ExitNotFound404, "there is no open connection with the client ID "+conn.clientID+" for this tenant")
 				}
 				docs := make([]jsondoc.JSONDoc, 0, len(closed))

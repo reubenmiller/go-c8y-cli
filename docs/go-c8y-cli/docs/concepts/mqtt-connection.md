@@ -32,9 +32,13 @@ c8y mqtt disconnect --clientId dev01
 
 `--background` does not take over the connection of a command which runs in a terminal: it starts nothing and ends with exit code 100, because that connection ends with its owner.
 
+A background connection has no terminal to report to. When it ends on its own, for example because the platform closed it, the next command for this client ID and `c8y mqtt disconnect` print `the background connection of dev01 ended at <time>: <reason>`. Its standard error is in the file `<id>.log` of the folder of the sockets (see [Limits](#limits)), where `<id>` is a hash of the platform, the endpoint and the device. The newest `.log` file belongs to the connection which was started last.
+
 `c8y mqtt connections` lists the open connections. When the owner ends, joined subscriptions end with an error. They do not reconnect by themselves.
 
 Operations are sent once on `s/ds`. A command which subscribes later does not get the delivered ones. Ask again with `c8y smartrest send 500 --clientId dev01`.
+
+`c8y mqtt publish` refuses a topic on which only the platform sends, like `s/ds`. It does not check the payload and does not show errors of the platform on `s/e`. Use `c8y smartrest send` for that, or `--replyTopic s/e`.
 
 ## SmartREST
 

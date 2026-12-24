@@ -56,7 +56,7 @@ func TestCountNotReached(t *testing.T) {
 
 	res = s.run("mqtt", "agent", "--clientId", "dev01", "--supports", "c8y_Restart", "--count", "1", "--duration", "3s")
 	assert.Equal(t, 106, res.code, res.errOut)
-	assert.Contains(t, res.errOut, "received 0 of 1 messages within 3s")
+	assert.Contains(t, res.errOut, "handled 0 of 1 operations within 3s (0 ignored)")
 	res = s.run("mqtt", "agent", "--clientId", "dev01", "--supports", "c8y_Restart", "--duration", "2s")
 	assert.Equal(t, 0, res.code, res.errOut)
 }

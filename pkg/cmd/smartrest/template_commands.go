@@ -237,6 +237,10 @@ func templateHelp(t smartrest.Template) string {
 			}
 		}
 	}
+	// executing, failed and successful name the operation only by its kind
+	if slices.Contains([]string{"501", "502", "503"}, t.ID) {
+		out.WriteString("\n\nThe platform gives no error when no operation matches. Send executing first,\nand check with \"c8y operations list --device <id>\".")
+	}
 	if t.Example != "" {
 		fmt.Fprintf(&out, "\n\nExample row:\n\n```\n%s\n```", t.Example)
 	}

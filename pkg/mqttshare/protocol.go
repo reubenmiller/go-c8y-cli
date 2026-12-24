@@ -163,6 +163,8 @@ func errorCode(err error) string {
 type RemoteError struct {
 	Code    string
 	Message string
+	// Disconnected: the owner ended because it was asked to disconnect
+	Disconnected bool
 }
 
 func (e *RemoteError) Error() string { return e.Message }

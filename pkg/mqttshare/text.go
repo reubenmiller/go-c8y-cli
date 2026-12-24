@@ -2,6 +2,7 @@ package mqttshare
 
 import (
 	"errors"
+	"net"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/mqtt"
@@ -9,9 +10,15 @@ import (
 
 const restartHint = "Probably another client connected with the client ID (or the platform restarted). Start the command again after a pause of at least 30 s."
 
+const unknownHostHint = "The host name is not known. Check the host of the session, settings.mqtt.coreUrl (serviceUrl for the MQTT Service) or --brokerUrl."
+
 // UserHint is the hint of an error of the SDK in the words of the commands: the
 // SDK writes its hints for Go developers.
 func UserHint(e *mqtt.Error) string {
+	var dns *net.DNSError
+	if errors.As(e.Err, &dns) && dns.IsNotFound {
+		return unknownHostHint
+	}
 	// all hints of a connection which ended tell to call Connect again, and
 	// repeat the reason of an orderly close. A later request has the same hint.
 	if e.Hint != "" && ended(e) && errors.Is(e, mqtt.ErrConnectionLost) {

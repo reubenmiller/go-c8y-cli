@@ -13,6 +13,10 @@ Lines from the pipeline are sent one after the other, one message for each line.
 On the MQTT Service a device user may only use SmartREST topics, other topics
 need a certificate, and no client receives its own messages there.
 
+A topic on which only the platform sends is refused. publish does not check the
+payload and does not show errors of the platform (s/e): "c8y smartrest send"
+does both, and "--replyTopic s/e" prints the errors.
+
 An empty pipe sends nothing (exit code 0, with a warning). Publishing asks for
 confirmation when the session asks: without a terminal give --force.
 

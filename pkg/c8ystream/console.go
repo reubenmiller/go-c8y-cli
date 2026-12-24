@@ -39,6 +39,9 @@ type consoleRenderer struct {
 	// documents which lack it. Nil, or without a selector, the columns are the
 	// properties of the documents
 	cols *columnSelector
+
+	// table replaces the columns of a command with a FixedTable
+	table *FixedTable
 }
 
 // newConsoleRenderer builds a console renderer for the json/table/server
@@ -68,7 +71,12 @@ func newConsoleRenderer(out io.Writer, cfg *config.Config, cols *columnSelector)
 
 func (r *consoleRenderer) Write(doc jsondoc.JSONDoc) error {
 	raw := doc.Raw()
-	if selection := r.cols.selection(); r.isTable && selection != nil {
+	if r.isTable && r.table != nil {
+		if r.table.Row != nil {
+			raw = r.table.Row(jsondoc.New(raw)).Raw()
+		}
+		r.console.SetHeaderFromInput("", []jsonfilter.KeyGroup{{Pattern: "*", Keys: r.table.Columns}})
+	} else if selection := r.cols.selection(); r.isTable && selection != nil {
 		if shaped, groups, ok := shapeToColumns(selection, raw); ok {
 			raw = shaped
 			r.console.SetHeaderFromInput("", groups)

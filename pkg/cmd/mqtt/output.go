@@ -1,10 +1,13 @@
 package mqtt
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,6 +18,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/mqtt"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/smartrest"
+	"github.com/tidwall/gjson"
 )
 
 // document is one output document. A value which can not be encoded is a bug.
@@ -98,6 +102,105 @@ func (p printer) print(msg mqtt.Message) ([]jsondoc.JSONDoc, error) {
 		}
 	}
 	return []jsondoc.JSONDoc{document(msg)}, nil
+}
+
+// The columns of a table of the streams. A message of another kind can arrive
+// at any time, so they are not taken from the first rows.
+var (
+	messageTable = c8ystream.FixedTable{
+		Columns: []string{"time", "topic", "qos", "payload"},
+		Widths:  []int{8, 8, 3, 0},
+		Row: func(doc jsondoc.JSONDoc) jsondoc.JSONDoc {
+			row := newTableRow(doc)
+			payload := row.doc.Get("payload")
+			if !payload.Exists() {
+				payload = row.doc.Get("payloadBase64")
+			}
+			return row.add("time", row.time()).add("topic", row.value("topic")).add("qos", row.doc.Get("qos").Int()).add("payload", payload.String()).done()
+		},
+	}
+	decodedTable = c8ystream.FixedTable{
+		Columns: []string{"time", "topic", "id", "name", "fields"},
+		Widths:  []int{8, 6, 3, 14, 0},
+		Row: func(doc jsondoc.JSONDoc) jsondoc.JSONDoc {
+			row := newTableRow(doc)
+			// a message which is not SmartREST keeps its payload
+			fields := row.value("payload")
+			if row.doc.Get("id").Exists() {
+				fields = fieldText(row.doc.Get("@this"), "topic", "qos", "time", "id", "name")
+			}
+			return row.add("time", row.time()).add("topic", row.value("topic")).add("id", row.value("id")).add("name", row.value("name")).add("fields", fields).done()
+		},
+	}
+	agentTable = c8ystream.FixedTable{
+		Columns: []string{"time", "device", "fragment", "status", "details", "duration"},
+		Widths:  []int{8, 8, 13, 10, 0, 8},
+		Row: func(doc jsondoc.JSONDoc) jsondoc.JSONDoc {
+			row := newTableRow(doc)
+			details := cmp.Or(row.value("reason"), row.value("result"))
+			if status := row.value("status"); details == "" && (status == statusPending || status == statusIgnored) {
+				details = fieldText(row.doc.Get("operation"), "id", "name", "device")
+				if row.value("fragment") == "" {
+					details = strings.TrimSpace(row.doc.Get("operation.id").String() + " " + row.doc.Get("operation.name").String() + " " + details)
+				}
+			}
+			return row.add("time", row.time()).add("device", row.value("device")).add("fragment", row.value("fragment")).add("status", row.value("status")).add("details", details).add("duration", row.value("duration")).done()
+		},
+	}
+)
+
+// fieldText writes the properties of an object as one text, without the ones
+// which have their own column
+func fieldText(object gjson.Result, without ...string) string {
+	var fields []string
+	object.ForEach(func(name, value gjson.Result) bool {
+		if !slices.Contains(without, name.String()) {
+			text := value.Raw
+			if value.Type == gjson.String {
+				text = value.String()
+			}
+			fields = append(fields, name.String()+"="+strings.NewReplacer("\r", " ", "\n", " ", "\t", " ").Replace(text))
+		}
+		return true
+	})
+	return strings.Join(fields, ", ")
+}
+
+// tableRow builds the row of a table from a document
+type tableRow struct {
+	doc    jsondoc.JSONDoc
+	values map[string]any
+}
+
+func newTableRow(doc jsondoc.JSONDoc) tableRow {
+	return tableRow{doc: doc, values: map[string]any{}}
+}
+
+func (r tableRow) value(name string) string { return r.doc.Get(name).String() }
+
+// time is the time of day, the date is the same for the rows of a stream
+func (r tableRow) time() string {
+	t, err := time.Parse(time.RFC3339Nano, r.value("time"))
+	if err != nil {
+		return r.value("time")
+	}
+	return t.Local().Format(time.TimeOnly)
+}
+
+func (r tableRow) add(name string, value any) tableRow {
+	r.values[name] = value
+	return r
+}
+
+func (r tableRow) done() jsondoc.JSONDoc {
+	var b bytes.Buffer
+	encoder := json.NewEncoder(&b)
+	// "<", ">" and "&" are shown as they are
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(r.values); err != nil {
+		return r.doc
+	}
+	return jsondoc.New(bytes.TrimSpace(b.Bytes()))
 }
 
 // receive yields the messages of a subscription until count messages arrived

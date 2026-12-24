@@ -164,6 +164,9 @@ in the prod mode: add --sessionMode dev to allow it for one command.`,
 	}
 	cmd.SilenceUsage = true
 	addConnectionFlags(cmd, &n.conn, "")
+	// check also works without it
+	clientID := cmd.Flags().Lookup("clientId")
+	clientID.Usage = strings.TrimSuffix(clientID.Usage, " (required)")
 	flags.WithOptions(cmd, flags.WithSemanticMethod("POST"))
 	cmdutil.DisableAuthCheck(cmd)
 	return cmd
