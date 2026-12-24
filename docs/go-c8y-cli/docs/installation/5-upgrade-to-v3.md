@@ -2,11 +2,15 @@
 title: Upgrade from version 2 to version 3
 ---
 
-This page lists what you notice when you switch from %%c8y%% v2.60.0 to version 3. It describes the version after `v3.0.0-beta.1`. The first beta has a few more differences, which are fixed since then. Version 3 works with the same sessions, settings, views, templates and extensions. To try it next to version 2, see [Version 3 (beta)](./4-v3-beta.md).
+This page lists what you notice when you switch from %%c8y%% v2.60.0 to version 3. It describes `v3.0.0-beta.2` and later. The first beta has a few more differences, which are fixed since then. Version 3 works with the same sessions, settings, views, templates and extensions. To try it next to version 2, see [Version 3 (beta)](./4-v3-beta.md).
 
 Version 3 keeps the commands and flags of v2.60.0. Commands, output, exit codes and requests are meant to be the same. The differences below are intended. If you find another one, please [report it](https://github.com/reubenmiller/go-c8y-cli/issues).
 
 ## Check your scripts first
+
+### Expired tokens are renewed
+
+Version 3 renews the token of a session when it has expired, and saves the new token in the session file. A script which relied on the command failing then, or which reads `C8Y_PASSWORD` after `set-session` of a session with a token, needs a change. To turn the renewal off, set `session.autoRenewToken` to `false`. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens).
 
 ### Query values are percent-encoded once
 
@@ -33,7 +37,9 @@ In version 3, `%2B` is searched as the three characters `%2B`. In the URL of `c8
 | `operations wait` with several failing ids | Only the last error, exit code 100 | One error per id, exit code 104 |
 | `ui applications plugins list` with an unknown application | No output, exit code 0 | Exit code 4 |
 | `ui applications plugins install`, `replace`, `update` or `delete` with an unknown application id | Exit code 99 | Exit code 4 |
-| `firmware versions install` or `software versions install` with an unknown version | Exit code 101 | Exit code 4 |
+| A list response which is cut off before the end | Prints the broken body, exit code 0 | Error, exit code 99 |
+| A successful response which claims to be JSON and is not | Prints it (lists) | Error, exit code 101 |
+| An unsupported `--filter` operator | A warning, the request is sent | Error, nothing is sent |
 
 ### Commands which now stop before they send a request
 
@@ -45,7 +51,7 @@ Version 2 sent an incomplete request in these cases. Version 3 reports the missi
 - `devices statistics list` with a `--date` which is not a date
 - `firmware versions install` and `software versions install` with neither a name nor a version
 
-A few messages also differ, for example the list of missing properties of `configuration create` and `software versions uninstall`.
+A few messages also differ, for example the list of missing properties of `software versions uninstall`.
 
 ## Requests
 
@@ -53,22 +59,30 @@ A few messages also differ, for example the list of missing properties of `confi
 - `--totalPages` on the inventory lists (devices, device groups, software, firmware and similar) keeps the order by name. Version 2 ordered by id.
 - `--includeAll` with an explicit `--orderBy` keeps your order. Version 2 replaced it with the order by id.
 - Some name lookups request another page size or another order.
+- Some requests differ in details which don't change the result: content types, the `Accept` header, the order of the keys of a body, and a fixed name which is looked up once for each item of the input.
+- `sessions login` requests the token without a `tenant_id` parameter.
+- `alarms assert count` sends fewer requests.
 
 ## Output
 
 - `--withTotalPages` and `--withTotalElements` with `--output csv` or `--output table` and without `--select` show each value of the response in its own column. Version 2 printed the response as JSON (csv) or one column per top-level property (table). With `--select`, for example `--select statistics.totalElements`, the output is the same.
 - `--progress` shows one line.
+- With `--includeAll` and an explicit `--orderBy`, the list is paged by offset. Deleting the listed items at the same time can skip items.
+- `--confirm` on a command which only reads, such as `devices list`, does not ask.
+- With `--dryFormat json`, `&` is written as it is, not as `\u0026`.
+- The body of an error response which is not JSON, such as an HTML page, is not shown.
 - `--dry` sends nothing in cases where version 2 uploaded a file, for example `configuration create --file`.
 - With `--outputFile`, piped input and `--totalPages` write every document. Version 2 kept only the last item of the input, or only the first page.
 
 ## Flags which accept several values
 
-Commands which only read, such as `applications get --id` or `tenants get --id`, use every value of a repeated flag. Version 2 used the last one.
+Commands which only read, such as `applications get --id` or `tenants get --id`, use every value of a repeated flag. Version 2 used the last one. A value with a comma, such as `--id "a,b"`, is two values.
 
 ## New in version 3
 
 - An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.
 - If a script sets `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` itself, an expired token causes a login. Version 2 failed with status 401.
+- An alias or an extension with the name `mqtt` or `smartrest` is hidden by the new built-in command. Use another name for it.
 - `c8y mqtt` sends and receives MQTT messages as a device.
 - `c8y smartrest` sends, converts and looks up SmartREST messages.
 - `c8y datahub configuration list`, `c8y datahub scheduler list`, `c8y datahub tenant get`, `c8y datahub users list` and `c8y identity find`.

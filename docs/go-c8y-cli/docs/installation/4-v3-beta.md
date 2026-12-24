@@ -87,6 +87,10 @@ export C8Y_SESSION_HOME="$HOME/.cumulocity-v3"
 
 Version 3 renews the token of a session when it has expired or was revoked, and saves the new token in the session file. In version 2 the command fails until you run `set-session` again. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens), also for how to turn it off.
 
+## Known problem on Windows
+
+The betas are built with Go 1.27, which has an open problem on 64-bit Windows: the recovery from an exception can write below a goroutine stack and corrupt the memory of the program ([golang/go#81238](https://github.com/golang/go/issues/81238)). If `c8y.exe` crashes with a memory fault, report it with the output.
+
 ## Report a problem
 
 Create an [issue](https://github.com/reubenmiller/go-c8y-cli/issues) and include the output of `c8y version`. Mention if the same command works with version 2, and don't include credentials or tenant names.
