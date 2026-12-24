@@ -19,6 +19,9 @@ var namedReferences = map[string]struct{ flag, text string }{
 // namedReferenceError returns the error of v2.60.0 for err, when it is the
 // unknown name of one of the namedReferences.
 func (r *Runner) namedReferenceError(err error) (cmderrors.CommandError, bool) {
+	if r.Cmd == nil {
+		return cmderrors.CommandError{}, false
+	}
 	ref, found := namedReferences[r.commandKey()]
 	if !found {
 		return cmderrors.CommandError{}, false

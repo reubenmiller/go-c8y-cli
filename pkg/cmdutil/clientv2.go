@@ -12,7 +12,6 @@ import (
 	"os"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ysession"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
@@ -130,7 +129,7 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 		Auth:               auth,
 		InsecureSkipVerify: cfg.SkipSSLVerify(),
 		Transport:          newBaseTransport(cfg),
-		Timeout:            clientTimeout(cfg.RequestTimeout()),
+		Timeout:            cfg.ClientTimeout(),
 		// v2.59.0 sent "go-client" as the X-Application and the User-Agent
 		UserAgent: "go-client",
 		Retry:     RetryOptionsFromConfig(cfg),
@@ -472,13 +471,3 @@ func (h *cliLogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 }
 
 func (h *cliLogHandler) WithGroup(string) slog.Handler { return h }
-
-// clientTimeout is the timeout of the client for a --timeout. A zero (or
-// invalid) value times out every request, as in v2.60.0; for the client zero
-// means no timeout.
-func clientTimeout(value time.Duration) time.Duration {
-	if value <= 0 {
-		return time.Nanosecond
-	}
-	return value
-}
