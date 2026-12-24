@@ -216,7 +216,34 @@ func jobPages(all []templatePage) []templatePage {
 			pages = append(pages, p)
 		}
 	}
+	// the empty page which tells that a list has ended is not output, so that a
+	// template and --outputFileRaw see the pages of v2.60.0
+	for len(pages) > 1 && emptyPage(pages[len(pages)-1].body) {
+		pages = pages[:len(pages)-1]
+	}
 	return pages
+}
+
+// emptyPage reports whether body is a page of a list without items: an empty
+// array, or a collection whose arrays are all empty. A document with an id is an
+// item (e.g. an object which is polled), also when its arrays are empty.
+func emptyPage(body []byte) bool {
+	res := gjson.ParseBytes(body)
+	if res.IsArray() {
+		return len(res.Array()) == 0
+	}
+	if res.Get("id").Exists() {
+		return false
+	}
+	arrays, items := 0, 0
+	res.ForEach(func(_, value gjson.Result) bool {
+		if value.IsArray() {
+			arrays++
+			items += len(value.Array())
+		}
+		return true
+	})
+	return arrays > 0 && items == 0
 }
 
 // templateBodies returns the inputs (`output`) which the template is

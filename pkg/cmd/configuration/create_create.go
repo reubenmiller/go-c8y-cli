@@ -9,7 +9,11 @@
 package configuration
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -87,6 +91,11 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	// without a file there is nothing to take the url from, so it must be given
+	required := []string{"type", "name"}
+	if !cmd.Flags().Changed("file") {
+		required = append(required, "url")
+	}
 	err = r.Body(
 		flags.WithOverrideValue("deviceType", "deviceType"),
 		flags.WithDataFlagValue(),
@@ -99,7 +108,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 {type: 'c8y_ConfigurationDump', c8y_Global:{}}`),
 		cmdutil.WithTemplateValue(n.factory),
 		flags.WithTemplateVariablesValue(),
-		flags.WithRequiredProperties("type", "name"),
+		flags.WithRequiredProperties(required...),
 	)
 	if err != nil {
 		return err
@@ -115,6 +124,10 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		// the body of the jsonnet template is indented: send it on one line
+		if compact := new(bytes.Buffer); json.Compact(compact, body) == nil {
+			body = compact.Bytes()
+		}
 		file, err := in.File("file")
 		if err != nil {
 			return nil, err
@@ -123,7 +136,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			ctx, link := cmdutil.WithLinkRecorder(ctx)
 			res := client.Repository.Configuration.Create(ctx, configuration.CreateOptions{
 				Body: body,
-				File: configuration.UploadFileOptions{FilePath: file},
+				File: c8ybinary.RepositoryFile(file),
 			})
 			return linkResult(res, link)
 		}, nil

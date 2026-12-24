@@ -44,7 +44,8 @@ func WithExtraRequestOptions(ctx context.Context, cfg *config.Config) context.Co
 	if cfg == nil {
 		return ctx
 	}
-	if headers := parseKeyValues(cfg.GetHeader()); len(headers) > 0 {
+	headers := parseKeyValues(cfg.GetHeader())
+	if len(headers) > 0 {
 		ctx = apiv2.WithExtraHeaders(ctx, headers)
 	}
 	if params := parseQueryParams(cfg.GetQueryParameters()); len(params) > 0 {
@@ -53,7 +54,18 @@ func WithExtraRequestOptions(ctx context.Context, cfg *config.Config) context.Co
 	if cfg.IgnoreAcceptHeader() {
 		ctx = apiv2.WithNoAccept(ctx, true)
 	}
-	return apiv2.WithRequestHook(ctx, requestDefaults(cfg))
+	ctx = apiv2.WithRequestHook(ctx, requestDefaults(cfg))
+	// an Authorization given with --header wins over the one of the session, as
+	// in v2.60.0
+	for name, value := range headers {
+		if strings.EqualFold(name, "Authorization") {
+			ctx = apiv2.WithRequestHook(ctx, func(req *http.Request) error {
+				req.Header.Set("Authorization", value)
+				return nil
+			})
+		}
+	}
+	return ctx
 }
 
 // requestDefaults returns the request hook which gives every request the

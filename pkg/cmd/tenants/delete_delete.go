@@ -7,6 +7,8 @@ package tenants
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -45,6 +47,11 @@ Delete a tenant by name (from the management tenant)
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("id", "", "Tenant id (accepts pipeline)")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithTenantID("id", ccmd.factory.ClientV2),
+	)
 
 	flags.WithOptions(
 		cmd,

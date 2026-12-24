@@ -88,7 +88,7 @@ func (n *DeleteBySourceCmd) RunE(cmd *cobra.Command, args []string) error {
 			Context: in.String("context"),
 		}
 		if device := in.String("device"); device != "" {
-			opt.Source = c8ystream.NameOrID(device)
+			opt.Source = c8ystream.DeviceRef(device)
 		}
 		return func(ctx context.Context) any {
 			return client.Notification2.DeleteBySource(ctx, opt)

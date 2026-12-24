@@ -7,6 +7,9 @@ package plugins
 import (
 	"context"
 	"encoding/json"
+	"strings"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -75,7 +78,11 @@ func (c *PluginCmd) Run(cmd *cobra.Command) error {
 			opt.Body = body
 		}
 		return func(ctx context.Context) any {
-			return client.UIApplicationPlugins.Update(ctx, app, opt)
+			res := client.UIApplicationPlugins.Update(ctx, app, opt)
+			if res.Err != nil && strings.HasPrefix(res.Err.Error(), "plugin does not exist.") {
+				res.Err = cmderrors.NewUserError("Invalid user input. " + res.Err.Error())
+			}
+			return res
 		}, nil
 	})
 }

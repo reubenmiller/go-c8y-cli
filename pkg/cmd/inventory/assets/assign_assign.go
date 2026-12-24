@@ -94,21 +94,18 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		childRef := in.String("childDevice")
+		childRef, asRef := in.String("childDevice"), c8ystream.DeviceRef
 		if childRef == "" {
-			childRef = childref.First(in.StringSlice("childGroup"))
+			childRef, asRef = childref.First(in.StringSlice("childGroup")), c8ystream.NameOrID
 		}
 		if childRef == "" {
 			return nil, fmt.Errorf("either childDevice or childGroup is required")
 		}
-		childID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(childRef), nil)
+		childID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), asRef(childRef), nil)
 		if err != nil {
 			return nil, err
 		}
-		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(childref.First(in.StringSlice("id"))), nil)
-		if err != nil {
-			return nil, err
-		}
+		parentID := c8ystream.AsID(childref.First(in.StringSlice("id")))
 		return func(ctx context.Context) any {
 			return client.ManagedObjects.ChildAssets.Assign(ctx, parentID, childassets.AssignOptions{ChildID: childID})
 		}, nil

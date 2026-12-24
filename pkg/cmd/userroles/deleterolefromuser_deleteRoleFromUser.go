@@ -7,6 +7,7 @@ package userroles
 
 import (
 	"context"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -97,7 +98,7 @@ func (n *DeleteRoleFromUserCmd) RunE(cmd *cobra.Command, args []string) error {
 			tenant = n.factory.GetTenant()
 		}
 		opt := roleusers.UnassignRoleOptions{Tenant: tenant}
-		user := in.FirstString("user")
+		user := strings.TrimSpace(in.FirstString("user"))
 		roleID := cmdparser.RoleID(in.String("role"))
 		return func(ctx context.Context) any {
 			return client.UserRoles.Users.UnassignRole(ctx, user, roleID, opt)

@@ -93,10 +93,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(childref.First(in.StringSlice("id"))), nil)
-		if err != nil {
-			return nil, err
-		}
+		parentID := c8ystream.AsID(childref.First(in.StringSlice("id")))
 		childID := in.String("child")
 		return func(ctx context.Context) any {
 			return svc.Assign(ctx, parentID, child.AssignOptions{ChildID: childID})

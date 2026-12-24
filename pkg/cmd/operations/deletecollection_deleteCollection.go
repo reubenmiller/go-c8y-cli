@@ -95,7 +95,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			Status:   types.OperationStatus(in.String("status")),
 		}
 		if device := in.String("device"); device != "" {
-			opt.DeviceID = c8ystream.NameOrID(device)
+			opt.DeviceID = c8ystream.DeviceRef(device)
 		}
 		if agents := in.StringSlice("agent"); len(agents) > 0 && agents[0] != "" {
 			opt.AgentID = c8ystream.NameOrID(agents[0])

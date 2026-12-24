@@ -94,6 +94,9 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	// --includeAll pages by the id, as v2.60.0: paging by number in name order
+	// skips items when the output is piped to delete
+	r.KeysetOnIncludeAll(&paging, "")
 
 	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 

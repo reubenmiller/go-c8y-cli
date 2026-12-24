@@ -88,3 +88,11 @@ func TestVersionWithoutParent(t *testing.T) {
 		t.Errorf("want a lookup error, got %v", err)
 	}
 }
+
+// Without a name any configuration of the tenant would match.
+func TestLookupConfigurationWithoutName(t *testing.T) {
+	_, err := LookupConfiguration(context.Background(), nil, Configuration{Type: "a"})
+	if !errors.Is(err, ErrNoMatch) {
+		t.Errorf("got %v", err)
+	}
+}

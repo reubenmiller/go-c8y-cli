@@ -7,6 +7,8 @@ package tenants
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -55,6 +57,11 @@ Update a tenant by name (from the management tenant)
 	cmd.Flags().String("contactName", "", "A contact name, for example an administrator, of the tenant")
 	cmd.Flags().String("contactPhone", "", "An international contact phone number")
 	cmd.Flags().Bool("allowCreateTenants", false, "Allow the tenant to create sub-tenants")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithTenantID("id", ccmd.factory.ClientV2),
+	)
 
 	flags.WithOptions(
 		cmd,

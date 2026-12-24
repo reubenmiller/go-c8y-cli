@@ -92,7 +92,8 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 			ForceCascade:   in.BoolPtrIfChanged("forceCascade"),
 			WithDeviceUser: in.Bool("withDeviceUser"),
 		}
-		ref := c8ystream.NameOrID(in.String("id"))
+		// as v2.60.0: the value is the id, a name is not looked up
+		ref := c8ystream.IDRef(in.String("id"))
 		return func(ctx context.Context) any {
 			return client.ManagedObjects.Delete(ctx, ref, opt)
 		}, nil

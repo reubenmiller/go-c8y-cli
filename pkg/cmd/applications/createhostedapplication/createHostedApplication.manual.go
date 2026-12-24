@@ -2,6 +2,7 @@ package createhostedapplication
 
 import (
 	"context"
+	"os"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -111,6 +112,16 @@ func (n *CmdCreateHostedApplication) RunE(cmd *cobra.Command, args []string) err
 		path, err := in.File("file")
 		if err != nil {
 			return nil, err
+		}
+		// a file which can not be read is reported before anything is sent
+		if path != "" && !n.skipUpload {
+			if _, err := os.Stat(path); err != nil {
+				return nil, cmderrors.CommandError{
+					Message:   "failed to package app. " + err.Error(),
+					ErrorType: cmderrors.ErrTypeCommand,
+					ExitCode:  cmderrors.ExitError,
+				}
+			}
 		}
 		opt := applications.DeployHostedOptions{
 			// Only the tenant's own applications are updated, never a

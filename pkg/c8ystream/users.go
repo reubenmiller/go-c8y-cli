@@ -37,8 +37,10 @@ func FirstUserMatch(ctx context.Context, client *apiv2.Client, pattern string) (
 // UserWithWildcards returns the user name to use for a user given as a flag
 // value. As in v2.59.0 a name with a wildcard ("peter*") is looked up and
 // resolves to the first user which matches (no match is an unresolved name,
-// see UnresolvedNameError); any other value is returned as is.
+// see UnresolvedNameError); any other value is returned as is, without
+// surrounding space.
 func UserWithWildcards(ctx context.Context, client *apiv2.Client, value string) (string, error) {
+	value = strings.TrimSpace(value)
 	if !strings.Contains(value, "*") {
 		return value, nil
 	}

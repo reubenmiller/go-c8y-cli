@@ -92,11 +92,11 @@ func (n *AssignChildCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		deviceID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(assignchildFirstValue(in.StringSlice("device"))), nil)
+		deviceID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(assignchildFirstValue(in.StringSlice("device"))), nil)
 		if err != nil {
 			return nil, err
 		}
-		childID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("newChild")), nil)
+		childID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(in.String("newChild")), nil)
 		if err != nil {
 			return nil, err
 		}

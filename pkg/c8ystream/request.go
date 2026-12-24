@@ -61,6 +61,7 @@ func (r *Runner) sendRequest(ctx context.Context, client *apiv2.Client, opts api
 		}
 		if r.Config.IsResponseOutput() || !isJSONDocument(body) {
 			markRawFileHandled(ctx)
+			markDownload(ctx)
 			if err := r.writeResponseBody(res, body); err != nil {
 				yield(jsondoc.Empty(), err)
 			}
@@ -180,9 +181,17 @@ func collectionProperty(body []byte) string {
 // request path, or the response's id), {name}, {type}, {owner}, {filename}
 // (from the Content-Disposition header) and {basename} (of the request path).
 func (r *Runner) writeResponseBody(res op.Result[jsondoc.JSONDoc], body []byte) error {
+	// the files hold the response as received, and it is also printed
 	if path := r.Config.GetOutputFileRaw(); path != "" {
-		_, err := fileutilities.WriteToFile(bytes.NewReader(body), path, false, isJSONDocument(body), responseFields(res, body))
-		return err
+		if _, err := fileutilities.WriteToFile(bytes.NewReader(body), path, false, isJSONDocument(body), responseFields(res, body)); err != nil {
+			return err
+		}
+	}
+	if path := r.Config.GetOutputFile(); path != "" && !r.Config.IsResponseOutput() {
+		if _, err := fileutilities.WriteToFile(bytes.NewReader(body), path, false, false, responseFields(res, body)); err != nil {
+			return err
+		}
+		r.bodyWritten.Store(true)
 	}
 	out := r.Cmd.OutOrStdout()
 	raw := r.Config.IsResponseOutput() || res.Header.Get("Content-Type") == "application/octet-stream"

@@ -92,7 +92,8 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		// as v2.60.0: the value is the id, a name is not looked up
+		ref := c8ystream.IDRef(in.String("id"))
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

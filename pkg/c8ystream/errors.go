@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	neturl "net/url"
 	"strings"
@@ -53,6 +54,9 @@ func (r *Runner) toServerError(err error) error {
 	// transport error of the request the command asked for stays below.
 	if lookupErr, ok := r.lookupTransportError(err, false); ok {
 		return lookupErr
+	}
+	if refErr, ok := r.namedReferenceError(err); ok {
+		return refErr
 	}
 	if emptyErr, ok := EmptyReferenceError(err); ok {
 		return emptyErr
@@ -543,6 +547,11 @@ func SDKErrorText(err error) string {
 	var apiErr *core.Error
 	if !errors.As(err, &apiErr) {
 		return err.Error()
+	}
+	// a file which could not be opened: only the error of the file, as v2.60.0
+	var pathErr *fs.PathError
+	if apiErr.StatusCode() == 0 && errors.As(apiErr.Err, &pathErr) {
+		return pathErr.Error()
 	}
 	legacy := legacySDKError(apiErr)
 	text := fmt.Sprintf("[%03d] %v : %v", legacy.Code, legacy.Type, legacy.Message)

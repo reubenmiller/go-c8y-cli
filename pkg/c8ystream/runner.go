@@ -102,6 +102,7 @@ type Runner struct {
 	jobLimitReached atomic.Bool // --maxJobs stopped the command with input left
 	noJobLimit      bool        // --maxJobs does not apply, see unlimitedJobs
 	fileReceived    atomic.Bool // a response with a body was received (--outputFile)
+	bodyWritten     atomic.Bool // the response was written as it is (see writeBody)
 
 	// tmplInput is the current item's raw input, kept pointed at the item being
 	// produced so the --outputTemplate evaluation can bind it as input.value.
@@ -549,6 +550,7 @@ func (r *Runner) Client() (*apiv2.Client, error) {
 	}
 	r.installOutputTemplateCapture(client)
 	r.installOutputFileCapture(client)
+	r.installTextResponseCapture(client)
 	r.installViewCapture(client)
 	r.installSilentSuccessMessage(client)
 	r.client = client
@@ -629,13 +631,25 @@ func (r *Runner) run(newProducer func() Producer) error {
 	}
 
 	collector := &ErrorCollector{Max: cfg.AbortOnErrorCount()}
-	if cfg.WithError() && (cfg.GetOutputTemplate() != "" || len(cfg.GetJSONSelect()) > 0) {
-		// --withError with shaping: route each item's error body to stdout as a
-		// document so --outputTemplate/--select can process it, matching v1.
-		// Plain --withError skips the pipeline (whose renderer sorts JSON keys)
-		// and lets the post-command handler write the error document verbatim
-		// (CommandError.JSONString field order), byte-identical to v1.
+	// --withError with --outputTemplate: route each item's error body to stdout
+	// as a document so the template can process it, matching v1. Otherwise the
+	// post-command handler writes the error document verbatim
+	// (CommandError.JSONString field order), byte-identical to v1.
+	errorIsTemplated := cfg.WithError() && cfg.GetOutputTemplate() != ""
+	// --withError with --select: v2.60.0 printed the selected properties of the
+	// error of a failed request, and then the whole error document as well
+	errorIsSelected := cfg.WithError() && !errorIsTemplated && len(cfg.GetJSONSelect()) > 0
+	if errorIsTemplated {
 		collector.Emit = r.errorDocument
+	} else if errorIsSelected {
+		collector.LogAfterEmit = true
+		collector.Emit = func(err error) (jsondoc.JSONDoc, bool) {
+			// a name which was not found is not the error of a request
+			if _, _, notFound := core.NameNotFound(err); notFound || !isResponseError(err) {
+				return jsondoc.Empty(), false
+			}
+			return r.errorDocument(err)
+		}
 	}
 	// Each item error is reported as it occurs through the standard post-command
 	// handling (silent-status-code/silent-exit aware, Processed-marked so the
@@ -646,11 +660,11 @@ func (r *Runner) run(newProducer func() Producer) error {
 	collector.Log = func(err error) {
 		r.logRequestFailure(err)
 		converted := r.toServerError(err)
-		if ce, ok := converted.(cmderrors.CommandError); ok && collector.Emit != nil {
+		if ce, ok := converted.(cmderrors.CommandError); ok && errorIsTemplated {
 			// The pipeline already emitted the error document (--withError).
 			ce.OutputEmitted = true
 			converted = ce
-		} else if ok && fileTee != nil && cfg.WithError() && isResponseError(err) {
+		} else if ok && fileTee != nil && cfg.WithError() && !errorIsSelected && isResponseError(err) {
 			// --withError: v2.59.0 wrote the error of a failed request to
 			// --outputFile in place of the response
 			if werr := fileTee.writeError(jsondoc.New([]byte(ce.JSONString()))); werr != nil {
@@ -716,7 +730,9 @@ func (r *Runner) run(newProducer func() Producer) error {
 	}
 	// A response with a body and no document (an empty list) writes an empty
 	// --outputFile, unless the command failed (e.g. its --outputTemplate)
-	received := func() bool { return r.fileReceived.Load() && len(collector.Errors) == 0 }
+	received := func() bool {
+		return r.fileReceived.Load() && !r.bodyWritten.Load() && len(collector.Errors) == 0
+	}
 	renderer, err := newRenderer(r.Cmd.OutOrStdout(), cfg, cols, received)
 	if err != nil {
 		return err
@@ -763,7 +779,7 @@ func (r *Runner) run(newProducer func() Producer) error {
 	if finalErr == nil {
 		return nil
 	}
-	if collector.Emit != nil && len(collector.Errors) > 0 {
+	if errorIsTemplated && len(collector.Errors) > 0 {
 		// The error body was already emitted to stdout as a document by the
 		// pipeline (--withError); tell the post-command handler not to write it
 		// again so it only sets the exit code and logs to stderr.
@@ -831,8 +847,17 @@ func (r *Runner) finish(err error) error {
 // caps iteration: a driver (pipe or primary flag) ends via io.EOF, bounded by
 // --maxJobs; with no driver the command runs exactly once.
 func (r *Runner) producer(build Build) Producer {
+	items := 0
 	produce := Producer(func() (Job, error) {
 		in, err := r.nextItem()
+		if err == nil {
+			items++
+		} else if errors.Is(err, io.EOF) && items == 0 {
+			if pathErr := r.missingWithoutItems(); pathErr != nil {
+				items++
+				return nil, pathErr
+			}
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -847,6 +872,9 @@ func (r *Runner) producer(build Build) Producer {
 			}
 			if err == nil {
 				call, err = build(in)
+				if in.err != nil {
+					call, err = nil, in.err
+				}
 			}
 		}
 		if err != nil {
@@ -883,6 +911,7 @@ func (r *Runner) producer(build Build) Producer {
 			if isBinaryResult(result) {
 				// a download writes --outputFileRaw itself (see binary)
 				markRawFileHandled(ctx)
+				markDownload(ctx)
 			}
 			seq := r.adaptItem(result, item)
 			if r.assert != nil {
@@ -900,6 +929,8 @@ func (r *Runner) producer(build Build) Producer {
 		}
 		if r.tmpl != nil {
 			job = r.wrapTemplateJob(r.tmpl, r.tmplFlags, job)
+		} else {
+			job = r.wrapTextResponseJob(job)
 		}
 		return job, nil
 	})
@@ -916,6 +947,9 @@ func (r *Runner) producer(build Build) Producer {
 // flag which holds the name: the flag which drives the command (InputFlag) or
 // another one (see LookupTransportError and NoMatchesFlagError).
 func (r *Runner) buildError(in *Resolver, err error) error {
+	if refErr, ok := r.namedReferenceError(err); ok {
+		return refErr
+	}
 	secondary := in.lookupFlagIsSecondary(err)
 	if lookupErr, ok := r.lookupTransportError(err, secondary); ok {
 		return lookupErr

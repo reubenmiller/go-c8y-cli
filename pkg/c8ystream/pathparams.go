@@ -309,6 +309,31 @@ func (in *Resolver) missingPathParams() (abort bool, err error) {
 	return false, nil
 }
 
+// missingWithoutItems returns the error of the path parameters which have no
+// value and do not take one from the input, for an input which gave no item (e.g.
+// an object without the property of the input). v2.60.0 checked them before it
+// read the input.
+func (r *Runner) missingWithoutItems() error {
+	var missing []string
+	for _, p := range pathParams[r.commandKey()] {
+		if p.flag == inputParams[r.commandKey()] || r.Cmd.Flags().Lookup(p.flag) == nil {
+			continue
+		}
+		values, err := flags.GetFlagStringValues(r.Cmd, p.flag)
+		if err != nil || anyInputReference(values) || strings.Join(values, "") != "" {
+			continue
+		}
+		if p.flag == "childType" {
+			return errChildType
+		}
+		missing = append(missing, p.placeholder)
+	}
+	if len(missing) > 0 {
+		return missingPathError(missing...)
+	}
+	return nil
+}
+
 // isPrimary reports whether the flag takes the item of the input.
 func (in *Resolver) isPrimary(name string) bool {
 	return name == in.r.primaryName && (!in.r.pipeOverride || in.r.Cmd.Flags().Changed(name))

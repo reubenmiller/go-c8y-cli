@@ -84,7 +84,7 @@ func (n *CmdSubscribeAll) RunE(cmd *cobra.Command, args []string) error {
 		return func(ctx context.Context) any {
 			id := "*"
 			if device != "" {
-				resolved, err := client.ManagedObjects.ResolveID(apiv2.ResolutionContext(ctx), c8ystream.NameOrID(device), nil)
+				resolved, err := client.ManagedObjects.ResolveID(apiv2.ResolutionContext(ctx), c8ystream.DeviceRef(device), nil)
 				if err != nil {
 					return err
 				}

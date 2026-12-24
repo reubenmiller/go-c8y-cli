@@ -7,6 +7,8 @@ package tenants
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -47,6 +49,11 @@ Get a list of tenants
 	cmd.Flags().String("name", "", "Company name associated with the Cumulocity tenant")
 	cmd.Flags().String("domain", "", "Domain name of the Cumulocity tenant")
 	cmd.Flags().String("parent", "", "Identifier of the Cumulocity tenant's parent")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithTenantID("parent", ccmd.factory.ClientV2),
+	)
 
 	flags.WithOptions(
 		cmd,

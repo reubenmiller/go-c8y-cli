@@ -2,6 +2,7 @@ package create
 
 import (
 	"context"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -95,7 +96,13 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		path, err := in.File("file")
+		// as v2.60.0: a missing manifest exits 100, a missing zip file 101 (from
+		// the SDK)
+		readFile := in.ReadableFile
+		if strings.HasSuffix(in.String("file"), ".zip") {
+			readFile = in.File
+		}
+		path, err := readFile("file")
 		if err != nil {
 			return nil, err
 		}

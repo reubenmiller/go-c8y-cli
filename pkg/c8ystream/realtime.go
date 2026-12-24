@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"os/signal"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -71,8 +72,31 @@ func Subscribe[T, A any](r *Runner, ctx context.Context, opts StreamOptions, sub
 // SubscribePatterns is Subscribe for a subscription to channel patterns.
 func SubscribePatterns[T any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context, []string, stream.Options) op.Result[*stream.Stream[T]], patterns ...string) any {
 	return subscribeStream(r, ctx, opts, func(ctx context.Context) op.Result[*stream.Stream[T]] {
-		return subscribe(ctx, patterns, opts.Options)
+		return subscribeAccepted(patterns, func(patterns []string) op.Result[*stream.Stream[T]] {
+			return subscribe(ctx, patterns, opts.Options)
+		})
 	})
+}
+
+// subscribeAccepted subscribes to the patterns. When the platform rejects only
+// some of them (for example operations, for a user who may only read alarms),
+// it subscribes again to the others: the SDK fails the whole subscription, but
+// v2.60.0 printed the messages of the accepted channels.
+func subscribeAccepted[T any](patterns []string, subscribe func([]string) op.Result[*stream.Stream[T]]) op.Result[*stream.Stream[T]] {
+	for {
+		res := subscribe(patterns)
+		var rejected *realtime.SubscribeError
+		if len(patterns) < 2 || !errors.As(res.Err, &rejected) {
+			return res
+		}
+		accepted := slices.DeleteFunc(slices.Clone(patterns), func(pattern string) bool {
+			return pattern == rejected.Channel
+		})
+		if len(accepted) == 0 || len(accepted) == len(patterns) {
+			return res
+		}
+		patterns = accepted
+	}
 }
 
 // realtimeConnectError gives the error of a realtime websocket which could not

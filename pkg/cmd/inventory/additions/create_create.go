@@ -90,10 +90,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("id")), nil)
-		if err != nil {
-			return nil, err
-		}
+		parentID := c8ystream.AsID(in.String("id"))
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

@@ -1,15 +1,18 @@
 // v2-based bulk tenant option update: the category flag drives iteration (pipe
 // or --category) and the --data/--template body supplies the option map, which
 // is updated for the category via Tenants.Options.UpdateByCategory. The endpoint
-// returns a flat key/value map. The endpoint stores option values as strings, so
-// non-string --data values are coerced to their string form.
+// returns a flat key/value map.
 
 package tenantoptions
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
+	"io"
+	"net/http"
+
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -95,38 +98,30 @@ func (n *UpdateBulkCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		options, err := bodyToStringMap(body)
-		if err != nil {
-			return nil, err
-		}
 		category := in.String("category")
-		opt := tenantoptions.UpdateByCategoryOptions{
-			Body: options,
-		}
 		return func(ctx context.Context) any {
-			return client.Tenants.Options.UpdateByCategory(ctx, category, opt)
+			return client.Tenants.Options.UpdateByCategory(withBody(ctx, body), category, tenantoptions.UpdateByCategoryOptions{
+				Body: map[string]string{},
+			})
 		}, nil
 	})
 }
 
-// bodyToStringMap converts the built body document into the string/string map
-// the category endpoint expects, coercing non-string values to their string
-// form (the server stores all option values as strings).
-func bodyToStringMap(body []byte) (map[string]string, error) {
+// withBody sends the body as it is built: the values keep their types, as in
+// v2.60.0, which the string map of the SDK does not.
+func withBody(ctx context.Context, body []byte) context.Context {
+	if compact := new(bytes.Buffer); json.Compact(compact, body) == nil {
+		body = compact.Bytes()
+	}
 	if len(body) == 0 {
-		return map[string]string{}, nil
+		body = []byte("{}")
 	}
-	raw := map[string]any{}
-	if err := json.Unmarshal(body, &raw); err != nil {
-		return nil, err
-	}
-	out := make(map[string]string, len(raw))
-	for k, v := range raw {
-		if s, ok := v.(string); ok {
-			out[k] = s
-			continue
+	return apiv2.WithRequestHook(ctx, func(req *http.Request) error {
+		req.Body = io.NopCloser(bytes.NewReader(body))
+		req.ContentLength = int64(len(body))
+		req.GetBody = func() (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(body)), nil
 		}
-		out[k] = fmt.Sprintf("%v", v)
-	}
-	return out, nil
+		return nil
+	})
 }

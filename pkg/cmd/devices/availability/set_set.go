@@ -106,7 +106,7 @@ func (n *SetCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := c8ystream.NameOrID(in.String("id"))
+		ref := c8ystream.DeviceRef(in.String("id"))
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

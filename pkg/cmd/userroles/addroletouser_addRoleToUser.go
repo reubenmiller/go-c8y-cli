@@ -8,6 +8,7 @@ package userroles
 
 import (
 	"context"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -113,7 +114,7 @@ func (n *AddRoleToUserCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		user := in.FirstString("user")
+		user := strings.TrimSpace(in.FirstString("user"))
 		if user == "" {
 			return nil, cmderrors.NewUserError("Body is missing required properties: user")
 		}

@@ -8,6 +8,7 @@ package userroles
 
 import (
 	"context"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -97,7 +98,7 @@ func (n *GetRoleReferenceCollectionFromUserCmd) RunE(cmd *cobra.Command, args []
 			tenant = n.factory.GetTenant()
 		}
 		opt := roleusers.ListOptions{Tenant: tenant}
-		user := in.String("user")
+		user := strings.TrimSpace(in.String("user"))
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
 			return client.UserRoles.Users.ListAll(ctx, user, opt)

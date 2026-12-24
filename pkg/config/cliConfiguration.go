@@ -1576,6 +1576,17 @@ func (c *Config) RequestTimeout() time.Duration {
 	return duration
 }
 
+// ClientTimeout is the timeout of the client. A --timeout which is zero or
+// invalid times out every request, as in v2.60.0; for the client zero means no
+// timeout.
+func (c *Config) ClientTimeout() time.Duration {
+	timeout := c.RequestTimeout()
+	if timeout <= 0 && c.viper.GetString(SettingsTimeout) != "" {
+		return time.Nanosecond
+	}
+	return timeout
+}
+
 // FlattenJSON flatten nested json using dot notation
 func (c *Config) FlattenJSON() bool {
 	return c.viper.GetBool(SettingsJSONFlatten)

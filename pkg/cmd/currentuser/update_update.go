@@ -7,6 +7,8 @@ package currentuser
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -50,6 +52,11 @@ Update the current user's last name
 	cmd.Flags().String("email", "", "User email address")
 	cmd.Flags().String("enabled", "", "User activation status (true/false)")
 	cmd.Flags().String("password", "", "User password. Min: 6, max: 32 characters. Only Latin1 chars allowed")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithValidateSet("enabled", "true", "false"),
+	)
 
 	flags.WithOptions(
 		cmd,

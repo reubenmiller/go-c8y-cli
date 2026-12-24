@@ -130,13 +130,14 @@ func noMatches(err error, flagName string) error {
 // (of the device if it is found) is used.
 func resolveDeviceService(deviceFlag string) resolveFunc {
 	return func(ctx context.Context, r *references, cmd *cobra.Command, value string) (string, error) {
+		value = strings.TrimSpace(value)
 		if isID(value) {
 			return value, nil
 		}
 
 		device := dependentValue(cmd, deviceFlag)
 		if device != "" && !isID(device) {
-			id, err := r.client.ManagedObjects.ResolveID(ctx, c8ystream.NameOrID(device), nil)
+			id, err := r.client.Devices.ResolveID(ctx, c8ystream.NameOrID(device), nil)
 			switch {
 			case err == nil:
 				device = id

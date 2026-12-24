@@ -121,7 +121,7 @@ func (n *UpdateCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			opt.Status = []types.AlarmStatus{types.AlarmStatus(st)}
 		}
 		if device := in.String("device"); device != "" {
-			opt.Source = c8ystream.NameOrID(device)
+			opt.Source = c8ystream.DeviceRef(device)
 		}
 		body, err := in.Body()
 		if err != nil {

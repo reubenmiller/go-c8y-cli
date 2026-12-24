@@ -4,11 +4,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"iter"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/fileutilities"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -42,7 +40,11 @@ func (r *Runner) adapt(v any) output.Seq {
 // adaptItem is adapt for the result of one input item; item is the item's
 // driver value (e.g. the --id), available as {id} in --outputFileRaw.
 func (r *Runner) adaptItem(v any, item string) output.Seq {
-	if r.Config.IsResponseOutput() && r.tmpl == nil && r.Config.GetOutputFileRaw() == "" {
+	if res, ok := v.(op.Result[core.BinaryResponse]); ok {
+		// a download is printed as received, also with --output serverresponse
+		return skipDeclined(r.binary(res, item))
+	}
+	if r.Config.IsResponseOutput() && r.tmpl == nil {
 		if src, ok := v.(op.DocumentSource); ok {
 			return skipDeclined(r.serverResponse(src))
 		}
@@ -51,8 +53,6 @@ func (r *Runner) adaptItem(v any, item string) output.Seq {
 	switch x := v.(type) {
 	case nil:
 		return emptySeq
-	case op.Result[core.BinaryResponse]:
-		seq = r.binary(x, item)
 	case output.Seq:
 		seq = x
 	case func(yield func(jsondoc.JSONDoc, error) bool):
@@ -293,20 +293,11 @@ func (r *Runner) binary(res op.Result[core.BinaryResponse], item string) output.
 		}
 		resp := res.Data
 		defer resp.Close()
-		if path := r.Config.GetOutputFileRaw(); path != "" {
-			fields := map[string]string{"id": item, "filename": resp.FileName()}
-			if _, err := fileutilities.WriteToFile(resp.Reader(), path, false, false, fields); err != nil {
-				yield(jsondoc.Empty(), err)
-				return
-			}
-			// finish the download progress bar before anything else is printed
-			r.Factory.IOStreams.WaitForProgressIndicator()
-			return
-		}
-		if _, err := io.Copy(r.Cmd.OutOrStdout(), resp.Reader()); err != nil {
+		if err := r.writeBody(r.Cmd.OutOrStdout(), resp.Reader(), map[string]string{"id": item, "filename": resp.FileName()}); err != nil {
 			yield(jsondoc.Empty(), err)
 			return
 		}
+		// finish the download progress bar before anything else is printed
 		r.Factory.IOStreams.WaitForProgressIndicator()
 	}
 }

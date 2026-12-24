@@ -89,6 +89,16 @@ tests:
         body.c8y_Configuration.type: "agentConfig"
         body.c8y_Configuration.url: "https://test.com/content/raw/app.json"
 
+  configurationDetails fails without a configuration:
+    command: |
+      c8y kitchensink body_complex configurationDetails
+    exit-code: 101
+    stdout:
+      match-pattern: ^$
+    stderr:
+      contains:
+        - no matching items found
+
   configurationDetails fails when the configuration does not exist:
     command: |
       c8y kitchensink body_complex configurationDetails --id does-not-exist

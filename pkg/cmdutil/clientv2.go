@@ -129,7 +129,7 @@ func (f *Factory) clientOptionsV2(disableEncryptionCheck bool) (apiv2.ClientOpti
 		Auth:               auth,
 		InsecureSkipVerify: cfg.SkipSSLVerify(),
 		Transport:          newBaseTransport(cfg),
-		Timeout:            cfg.RequestTimeout(),
+		Timeout:            cfg.ClientTimeout(),
 		// v2.59.0 sent "go-client" as the X-Application and the User-Agent
 		UserAgent: "go-client",
 		Retry:     RetryOptionsFromConfig(cfg),

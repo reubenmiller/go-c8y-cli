@@ -8,6 +8,8 @@ package create
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -114,7 +116,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		// Version defaults to the version extracted from the file name (matching v1).
-		file, err := in.File("file")
+		file, err := in.ReadableFile("file")
 		if err != nil {
 			return nil, err
 		}
@@ -141,7 +143,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 			Annotations: tpl.Annotations,
 		}
 		if file != "" {
-			opt.File = softwareversions.UploadFileOptions{FilePath: file}
+			opt.File = c8ybinary.RepositoryFile(file)
 		}
 		return func(ctx context.Context) any {
 			return client.Repository.Software.Versions.Create(ctx, swID, opt)

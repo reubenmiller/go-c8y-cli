@@ -36,4 +36,4 @@ tests:
     exit-code: 101
     stderr:
       contains:
-        - "empty id"
+        - "invalid date. flag=date"

@@ -132,7 +132,7 @@ func (n *OpenCmd) RunE(cmd *cobra.Command, args []string) error {
 		device := in.String("device")
 		return func(ctx context.Context) any {
 			if device != "" {
-				id, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(device), nil)
+				id, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(device), nil)
 				if err != nil {
 					return err
 				}

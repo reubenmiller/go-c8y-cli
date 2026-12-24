@@ -103,7 +103,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			ValueFragmentSeries: in.String("valueFragmentSeries"),
 		}
 		if device := in.String("device"); device != "" {
-			opt.Source = c8ystream.NameOrID(device)
+			opt.Source = c8ystream.DeviceRef(device)
 		}
 		return func(ctx context.Context) any {
 			return client.Measurements.DeleteMany(ctx, opt)

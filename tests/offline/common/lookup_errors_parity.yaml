@@ -338,7 +338,7 @@ tests:
       exactly: |
         {"creationTime":"2024-01-01T10:00:01.000Z","id":"1","name":"dup"}
         exit=0
-        GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dup%27%29+%24orderby%3Dname%2CcreationTime
+        GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dup%27%29+and+has%28c8y_IsDevice%29+%24orderby%3Dname%2CcreationTime
         GET /inventory/managedObjects/1
 
   It resolves the device of a list command to the first of two devices with the same name:

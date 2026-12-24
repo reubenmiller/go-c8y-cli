@@ -96,7 +96,7 @@ func (n *AssignDeviceCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		childID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(in.String("newChildDevice")), nil)
+		childID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(in.String("newChildDevice")), nil)
 		if err != nil {
 			return nil, err
 		}

@@ -155,6 +155,13 @@ func (n *SendCmd) RunE(cmd *cobra.Command, args []string) error {
 			if errors.Is(res.Err, core.ErrNameNotFound) {
 				return nil, cmderrors.NewUserError("reference by name: no matches found")
 			}
+			// as v2.60.0: --configurationType selects between files with the same name
+			if configType := in.String("configurationType"); res.Err == nil && configType != "" && ref != res.Data.ID() {
+				res = client.Repository.Configuration.Get(in.ResolveContext(), configuration.ByName(ref, configType), configuration.GetOptions{})
+				if errors.Is(res.Err, core.ErrNameNotFound) {
+					return nil, cmderrors.NewUserError(cmderrors.NewNoMatchesFoundError("configuration").Error())
+				}
+			}
 			if res.Err != nil {
 				return nil, res.Err
 			}
@@ -194,6 +201,15 @@ func (n *SendCmd) RunE(cmd *cobra.Command, args []string) error {
 			desc := fmt.Sprintf("Send configuration snapshot %s of configuration type %s to device", configName, configType)
 			if body, err = sjson.SetBytes(body, "description", desc); err != nil {
 				return nil, err
+			}
+		}
+
+		// v2.60.0 sent both keys, empty for a configuration without them
+		for _, k := range []string{"c8y_DownloadConfigFile.type", "c8y_DownloadConfigFile.url"} {
+			if !gjson.GetBytes(body, k).Exists() {
+				if body, err = sjson.SetBytes(body, k, ""); err != nil {
+					return nil, err
+				}
 			}
 		}
 

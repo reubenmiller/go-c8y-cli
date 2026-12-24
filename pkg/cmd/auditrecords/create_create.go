@@ -7,6 +7,8 @@ package auditrecords
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
+
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -52,6 +54,12 @@ Create an audit record for a source object
 	cmd.Flags().String("severity", "", "The severity: critical, major, minor, warning or information")
 	cmd.Flags().String("user", "", "The user responsible for the audited action")
 	cmd.Flags().String("application", "", "The application used to carry out the audited action")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithValidateSet("type", "Alarm", "Application", "BulkOperation", "CepModule", "Connector", "Event", "Group", "Inventory", "InventoryRole", "Operation", "Option", "Report", "SingleSignOn", "SmartRule", "SYSTEM", "Tenant", "TenantAuthConfig", "TrustedCertificates", "UserAuthentication"),
+		completion.WithValidateSet("severity", "critical", "major", "minor", "warning", "information"),
+	)
 
 	flags.WithOptions(
 		cmd,

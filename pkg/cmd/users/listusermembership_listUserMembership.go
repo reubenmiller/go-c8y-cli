@@ -6,6 +6,7 @@ package users
 
 import (
 	"context"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -95,7 +96,7 @@ func (n *ListUserMembershipCmd) RunE(cmd *cobra.Command, args []string) error {
 			tenant = n.factory.GetTenant()
 		}
 		opt := users.ListGroupsWithUserOptions{Tenant: tenant}
-		user := in.String("id")
+		user := strings.TrimSpace(in.String("id"))
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
 			return client.Users.ListAllGroupsWithUser(ctx, user, opt)

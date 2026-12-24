@@ -103,7 +103,7 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 			FragmentType: in.String("fragmentType"),
 		}
 		if device := in.String("device"); device != "" {
-			opt.Source = c8ystream.NameOrID(device)
+			opt.Source = c8ystream.DeviceRef(device)
 		}
 		return func(ctx context.Context) any {
 			return client.Events.DeleteMany(ctx, opt)
