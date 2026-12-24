@@ -15,8 +15,14 @@ Service a device user may only use SmartREST topics, and no client receives its
 own messages. With "c8y mcp serve" give --count or --duration.
 
 The end of --duration is a normal end (exit code 0), but with --count the exit
-code is 106 when fewer messages arrived. The command asks for confirmation like
-the commands which send: without a terminal give --force.
+code is 106 when fewer messages arrived, also after "c8y mqtt disconnect". A
+signal then prints how many messages arrived on standard error, and the exit code
+is the one of other subscribe commands: 0 after Ctrl-C and 143 after SIGTERM. The
+command asks for confirmation like the commands which send: without a terminal
+give --force.
+
+A table has the columns time, topic, qos and payload, or with --decode time,
+topic, id, name and the other fields. --select and --view choose other columns.
 
 ```
 c8y mqtt subscribe [flags]
@@ -39,7 +45,7 @@ Wait for one operation and print its fields
       --brokerUrl string                 Another broker address: mqtts://host:port, mqtt://host:port or wss://host/mqtt (settings.mqtt.coreUrl and settings.mqtt.serviceUrl)
       --cert string                      Device certificate (PEM file). Default: <clientId>.crt in the current folder
       --clientId string                  MQTT client ID, the device which the command connects as (required)
-      --count int                        Stop after this number of messages. With --duration the exit code is 106 when fewer arrived
+      --count int                        Stop after this number of messages. The exit code is 106 when --duration or a disconnect ends first
       --decode[=true|false]              Print the fields of SmartREST messages, one document for each row
       --duration string                  Stop after this duration, e.g. 30s or 5m (default: no limit)
       --endpoint string                  MQTT endpoint: core (Core MQTT) or service (MQTT Service) (default "core")

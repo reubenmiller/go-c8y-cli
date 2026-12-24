@@ -97,6 +97,7 @@ type Runner struct {
 	viewResp        *viewResponse        // the latest response, which --view auto matches
 	viewDefinition  *dataview.Definition // the view applied to the output; its column widths apply to tables
 	consoleRenderer *consoleRenderer     // the table/json renderer; nil for csv/tsv
+	fixedTable      *FixedTable          // see FixedTable
 	index           int64
 	jobLimitReached atomic.Bool // --maxJobs stopped the command with input left
 	noJobLimit      bool        // --maxJobs does not apply, see unlimitedJobs
@@ -686,6 +687,10 @@ func (r *Runner) run(newProducer func() Producer) error {
 	// default), matching the v1 output path.
 	cols := newColumnSelector(cfg)
 	vs := r.viewStage(cols)
+	table := r.activeTable()
+	if table != nil {
+		vs = nil
+	}
 	if len(cfg.GetJSONSelect()) == 0 && cfg.FlattenJSON() && len(stages) > 0 {
 		// --flatten (without --select) is the last common stage. As in v1, where
 		// the view was the selection which --flatten flattened, the view comes
@@ -719,6 +724,9 @@ func (r *Runner) run(newProducer func() Producer) error {
 	fileTee = findFileTee(renderer)
 	r.consoleRenderer = findConsoleRenderer(renderer)
 	r.applyViewDefinition()
+	if table != nil && r.consoleRenderer != nil {
+		r.consoleRenderer.useTable(table)
+	}
 
 	// --progress: count items as they flow to the renderer (stages run on the
 	// single consuming goroutine, so the bar needs no locking).

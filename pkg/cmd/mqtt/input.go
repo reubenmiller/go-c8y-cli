@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -111,9 +112,40 @@ func askable() error {
 	return cmderrors.NewUserError("confirmation is needed but there is no terminal: add --force or set C8Y_SETTINGS_CI=true")
 }
 
-// notReached is the error of --count when --duration ends first
+// countText is how far --count got
+func countText(received, count int64) string {
+	return fmt.Sprintf("received %d of %d messages", received, count)
+}
+
+// endedEarly is the error of --count when the command ends before it is reached
+func endedEarly(text string) error {
+	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitTimeout, text)
+}
+
+// notReached is endedEarly when --duration ends first
 func notReached(received, count int64, duration time.Duration) error {
-	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitTimeout, fmt.Sprintf("received %d of %d messages within %s", received, count, duration))
+	return endedEarly(countText(received, count) + " within " + duration.String())
+}
+
+// publishTopic refuses a topic on which a device can not publish
+func publishTopic(topic string, endpoint string) error {
+	if trimmed := strings.TrimSpace(topic); trimmed != topic {
+		return cmderrors.NewUserError(fmt.Sprintf("the topic %q has white space at its start or end. Did you mean %s?", topic, trimmed))
+	}
+	// free topics of the MQTT Service have any other name
+	free := endpoint == "service" && (topic == "error" || topic == "devicecontrol/notifications")
+	if free || !slices.ContainsFunc(coreDownstream, func(known string) bool {
+		parent, more := strings.CutSuffix(known, "/")
+		return topic == parent || (more && strings.HasPrefix(topic, known))
+	}) {
+		return nil
+	}
+	meant := "s/us"
+	if first, rest, ok := strings.Cut(topic, "/d"); ok {
+		// a device sends on s/us, s/ut, s/uc/<xid> and so on
+		meant = first + "/u" + rest
+	}
+	return cmderrors.NewUserError(fmt.Sprintf("only the platform sends on %s. Did you mean %s?", topic, meant))
 }
 
 // coreDownstream are the topics of Core MQTT on which a device receives, the

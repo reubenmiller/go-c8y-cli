@@ -60,7 +60,11 @@ In the background the process has no terminal. It gets the credentials of the
 session once, and keeps running until "c8y mqtt disconnect", --duration or the
 end of the connection. Messages of --topic which no command reads are dropped.
 --background succeeds when a background connection is open already. When another
-command holds the connection, nothing is started (exit code 100).
+command holds the connection, nothing is started (exit code 100). When the
+background connection ends on its own, the next command for the client ID and
+"c8y mqtt disconnect" say when and why. Its log is a .log file in the folder of the
+sockets: /tmp/c8y-mqtt-<uid>, on Windows
+%LOCALAPPDATA%\c8y\mqtt, or C8Y_MQTT_SOCKET_DIR.
 
 With --interactive and rows from a pipe or a file, the exit code is 100 when a
 row could not be sent or the platform reported an error on s/e. The command asks
@@ -141,6 +145,15 @@ func (n *cmdConnect) RunE(cmd *cobra.Command, args []string) error {
 			if !slices.Contains(n.topics, smartrest.TopicErrors) {
 				n.topics = append(n.topics, smartrest.TopicErrors)
 			}
+		}
+	}
+
+	// without topics the output describes the connection
+	if len(n.topics) > 0 {
+		if n.decode {
+			r.FixedTable(decodedTable)
+		} else {
+			r.FixedTable(messageTable)
 		}
 	}
 
@@ -396,6 +409,9 @@ func (n *cmdConnect) startBackground(ctx context.Context, r *c8ystream.Runner, t
 		return nil, err
 	}
 
+	for _, e := range mqttshare.TakeEnded(t.identity) {
+		t.notice(e.Text(n.conn.clientID))
+	}
 	t.warnTopics(n.topics)
 	logFile, err := mqttshare.LogPath(t.identity)
 	if err != nil {
@@ -494,7 +510,11 @@ func (n *cmdConnect) runChild(cmd *cobra.Command) error {
 	case <-ctx.Done():
 	case <-client.Done():
 		if err := client.Err(); err != nil {
-			fmt.Fprintln(cmd.ErrOrStderr(), mqttshare.UserText(err))
+			reason := mqttshare.UserText(err).Error()
+			fmt.Fprintln(cmd.ErrOrStderr(), reason)
+			if err := mqttshare.SetEnded(settings.Identity, reason); err != nil {
+				fmt.Fprintln(cmd.ErrOrStderr(), err)
+			}
 		}
 	}
 	return nil

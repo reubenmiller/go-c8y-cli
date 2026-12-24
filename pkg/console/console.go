@@ -44,6 +44,7 @@ type Console struct {
 	table         *encode.Table
 	tableOptions  TableOptions
 	columnWidth   func(name string) encode.ColumnWidthRule
+	transform     encode.CellTransform
 	Colorized     bool
 	Compact       bool
 	Disabled      bool
@@ -171,6 +172,10 @@ func (c *Console) tableEngine() *encode.Table {
 			// no column width limit
 			maxColumnWidth = 1 << 20
 		}
+		transform := c.transform
+		if transform == nil {
+			transform = tableviewer.CellTransform(c.tableOptions.RowMode)
+		}
 		c.table = encode.NewTableWithWriter(
 			tableviewer.NewStreamWriter(c.out, c.Colorized),
 			encode.TableOptions{
@@ -183,7 +188,7 @@ func (c *Console) tableEngine() *encode.Table {
 				MaxTableWidth:       tableviewer.TerminalWidth(DefaultTableMaxWidth),
 				ColumnWidth:         c.columnWidth,
 				Formatter:           tableviewer.CellFormatter(c.tableOptions.NumberFormatter),
-				Transform:           tableviewer.CellTransform(c.tableOptions.RowMode),
+				Transform:           transform,
 			})
 	}
 	return c.table
@@ -196,6 +201,14 @@ func (c *Console) SetColumnWidthRules(rules func(name string) encode.ColumnWidth
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.columnWidth = rules
+}
+
+// SetCellTransform replaces how a cell is fitted to its column, instead of the
+// row mode. Like SetColumnWidthRules it must be called before the first row.
+func (c *Console) SetCellTransform(transform encode.CellTransform) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.transform = transform
 }
 
 // resolveTableColumns resolves the table columns from the header samples

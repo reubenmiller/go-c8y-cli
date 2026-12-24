@@ -28,6 +28,7 @@ type joined struct {
 	mu      sync.Mutex
 	closed  bool // by Close
 	bye     bool
+	asked   bool // the bye follows a disconnect request
 	handled int64
 	next    int64
 	doneErr error
@@ -131,7 +132,7 @@ func (j *joined) read(r *bufio.Reader) {
 			j.cfg.stateNotice(f.State, &lost)
 		case typeBye:
 			j.mu.Lock()
-			j.bye, j.handled = true, f.Handled
+			j.bye, j.handled, j.asked = true, f.Handled, f.Reason == byeDisconnect
 			j.mu.Unlock()
 		}
 	}
@@ -142,7 +143,7 @@ func (j *joined) read(r *bufio.Reader) {
 		if !j.bye {
 			text = fmt.Sprintf("The connection to its owner (%s, pid %d) was lost", j.hello.Command, j.hello.PID)
 		}
-		j.doneErr = &RemoteError{Code: codeConnectionLost, Message: text}
+		j.doneErr = &RemoteError{Code: codeConnectionLost, Message: text, Disconnected: j.asked}
 	}
 	subs, err := j.subs, j.doneErr
 	j.subs = map[int64]*joinedSub{}

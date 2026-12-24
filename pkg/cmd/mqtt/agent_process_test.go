@@ -238,7 +238,7 @@ func TestAgentOutputEnds(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s := &session{t: t, host: s.host, env: s.env}
 			op := s.createOperation(id, `{c8y_Command:{text:'run'}}`)
-			cmd := exec.Command(filepath.Join(binDir, "c8y"), append([]string{"mqtt", "agent", "--clientId", "dev01", "--duration", "30s"}, args...)...)
+			cmd := exec.Command(filepath.Join(binDir, "c8y"), append([]string{"mqtt", "agent", "--clientId", "dev01", "--duration", "60s"}, args...)...)
 			cmd.Env, cmd.Dir = s.env, t.TempDir()
 			var errOut buffer
 			cmd.Stderr = &errOut
@@ -248,6 +248,12 @@ func TestAgentOutputEnds(t *testing.T) {
 			t.Cleanup(func() { _ = cmd.Process.Kill() })
 			_, err = out.Read(make([]byte, 1))
 			require.NoError(t, err)
+			// the agent now waits, for --delay or for the program, and writes
+			// nothing: it has to see the closed output without a write
+			require.Eventually(t, func() bool {
+				return s.operation(op).Get("status").String() == "EXECUTING"
+			}, 30*time.Second, 100*time.Millisecond)
+			time.Sleep(time.Second)
 			require.NoError(t, out.Close())
 			started := time.Now()
 			_ = cmd.Wait()

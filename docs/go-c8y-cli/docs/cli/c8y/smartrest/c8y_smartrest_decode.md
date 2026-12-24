@@ -8,7 +8,9 @@ Explain SmartREST rows
 
 Explain SmartREST rows: print the template and its fields as JSON, without a
 session and without network. Rows are given as arguments or through the
-standard input. The quoting follows the direction of the template.
+standard input. The quoting follows the direction of the template. A template
+which is not a static one and a missing required field are warnings on standard
+error.
 
 The standard input can also be the output of "c8y mqtt subscribe": the payload of
 each message is decoded, and the document gets its topic.

@@ -76,6 +76,8 @@ c8y mqtt publish --clientId dev01 --topic s/us --payload 123 --replyTopic s/ds -
 
 The reply is the row `124,<id>`.
 
+`mqtt publish` sends the payload as it is. It does not show errors of the platform: a wrong row ends with exit code 0. `smartrest send` (step 4) checks the rows first and prints the errors.
+
 `mqtt publish`, `mqtt subscribe`, `mqtt connect`, `mqtt agent` and `smartrest send` ask for a confirmation when your session is set up to ask. Answer the question, or add `--force`. A script has no terminal to answer in, so it needs `--force` (or `C8Y_SETTINGS_CI=true`). When the device exists and this computer did not connect it before, the commands print a warning. When the platform shows it as connected, they ask first.
 
 ## 4. Watch in one terminal, send in the other
@@ -86,7 +88,7 @@ Start to receive in terminal 1:
 c8y mqtt subscribe --clientId dev01 --topic s/ds --topic s/e --decode
 ```
 
-`s/ds` has the operations for the device. `s/e` has the errors of the platform.
+`s/ds` has the operations for the device. `s/e` has the errors of the platform. In a terminal the output is a table with the columns `time`, `topic`, `id`, `name` and `fields`. Pipe it, or add `-o json`, for the whole JSON documents.
 
 Send data in terminal 2:
 
@@ -196,11 +198,17 @@ The program runs without arguments and without a shell, and its environment has 
 
 | Exit code | Meaning |
 |---|---|
-| 0 | done. Also an empty pipe (nothing is sent, with a warning), and the end of `--duration` without `--count` |
+| 0 | done. Also an empty pipe (nothing is sent, with a warning), the end of `--duration` without `--count`, and Ctrl-C |
 | 1 | the login failed. Nothing was sent |
-| 100 | failed. For example a refused port, an error of the platform on `s/e`, or `connect --background` while another command holds the connection |
-| 101 | wrong use. For example no payload and no pipe, or a confirmation which is needed without a terminal |
-| 106 | `--count` was not reached within `--duration`, or no reply arrived with `--replyTopic` |
+| 3 | the broker refused a subscription or a message |
+| 4 | `mqtt disconnect` found no open connection |
+| 100 | failed. For example a refused port, an error of the platform on `s/e`, or `connect --background` while another command holds the connection. Also an unknown flag or a wrong duration |
+| 101 | wrong use. For example no payload and no pipe, a refused row or topic, or a confirmation which is needed without a terminal |
+| 102 | no session is loaded |
+| 106 | `--count` was not reached within `--duration` or before a disconnect, or no reply arrived with `--replyTopic` |
+| 143 | SIGTERM ended the command before `--count` was reached |
+
+With `--count`, Ctrl-C keeps exit code 0 and SIGTERM gives 143. Both print `received 0 of 1 messages` (the agent: `handled 0 of 1 operations`) on standard error. `publish` exits with 0 also when the platform reports the row on `s/e`.
 
 ## 8. Clean up
 

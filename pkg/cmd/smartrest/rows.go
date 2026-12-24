@@ -104,17 +104,25 @@ func checkRows(cmd *cobra.Command, texts []string, check bool, warn func(string)
 		}
 		if check && err == nil {
 			for _, record := range records {
-				if isName(record.ID) && len(record.Fields) == 0 {
-					return nil, unknownTemplate(cmd, record.ID)
+				if isName(record.ID) {
+					t, known := smartrest.LookupTemplate(record.ID)
+					switch {
+					case known:
+						problems = append(problems, fmt.Sprintf("row %d: a row needs the number %s, not the name %q", number, t.ID, record.ID))
+						continue
+					case len(record.Fields) == 0:
+						problems = append(problems, fmt.Sprintf("row %d: %s", number, unknownTemplateText(cmd, record.ID)))
+						continue
+					}
+				}
+				if t, ok := smartrest.LookupTemplate(record.ID); ok && t.Direction == smartrest.Downstream {
+					problems = append(problems, fmt.Sprintf("row %d: only the platform sends %s %s", number, t.ID, t.Name))
+					continue
 				}
 				err := record.Check()
 				switch {
 				case errors.Is(err, smartrest.ErrUnknownTemplate):
-					message := fmt.Sprintf("Warning: row %d: the template %q is not in the catalog, the row is sent as it is", number, record.ID)
-					if t, ok := smartrest.LookupTemplate(record.ID); ok {
-						message += fmt.Sprintf(". A row needs the number %s, not the name", t.ID)
-					}
-					warn(message)
+					warn(fmt.Sprintf("Warning: row %d: the template %q is not in the catalog, the row is sent as it is", number, record.ID))
 				case err != nil:
 					problems = append(problems, fmt.Sprintf("row %d: %s", number, strings.TrimPrefix(err.Error(), "smartrest: ")))
 				}
@@ -123,7 +131,7 @@ func checkRows(cmd *cobra.Command, texts []string, check bool, warn func(string)
 		rows = append(rows, row{text: text, records: records})
 	}
 	if len(problems) > 0 {
-		return nil, cmderrors.NewUserError(strings.Join(problems, "\n") + "\nNothing was sent")
+		return nil, cmderrors.NewUserError(strings.Join(problems, "\n") + "\nNothing was sent. --noCheck sends the rows anyway")
 	}
 	return rows, nil
 }
