@@ -6,13 +6,16 @@ package tokens
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
-	"github.com/spf13/cobra"
 )
 
 // UnsubscribeCmd command
@@ -81,6 +84,9 @@ func (n *UnsubscribeCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		token := in.String("token")
+		if in.NoIDValue(token) {
+			return nil, cmderrors.NewUserError("Missing required parameter. token")
+		}
 		return func(ctx context.Context) any {
 			return client.Notification2.UnsubscribeSubscriber(ctx, token, notification2.UnsubscribeSubscriberOptions{})
 		}, nil

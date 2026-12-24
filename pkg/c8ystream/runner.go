@@ -12,6 +12,14 @@ import (
 	"sync"
 	"sync/atomic"
 
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output/filter"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
@@ -22,13 +30,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mapbuilder"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/stream"
-	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output/filter"
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
 )
 
 // roundTripperFunc adapts a function to http.RoundTripper.
@@ -91,7 +92,8 @@ type Runner struct {
 	noDefaultPageSize bool               // see NoDefaultPageSize
 	noConfirm         bool               // see NoConfirm
 	noDelay           bool
-	getPageSize       int // page size of the GET requests of a call (0: none), see defaultPageSizeHook
+	ignoreEmptyList   bool // see IgnoreEmptyList
+	getPageSize       int  // page size of the GET requests of a call (0: none), see defaultPageSizeHook
 
 	viewMu          sync.Mutex           // guards viewResp against the response middleware
 	viewResp        *viewResponse        // the latest response, which --view auto matches
@@ -597,6 +599,7 @@ func (r *Runner) run(newProducer func() Producer) error {
 	}
 	ctx = WithProcessingMode(ctx, r.Cmd, cfg)
 	ctx = WithExtraRequestOptions(ctx, cfg)
+	ctx = withBoolQueryFlags(ctx, r.Cmd)
 	if progress := r.Factory.IOStreams.ProgressIndicator(); progress.IsEnabled() {
 		// show a progress bar for the download of a binary
 		ctx = apiv2.WithResponseBodyWrapper(ctx, c8ybinary.DownloadProgress(progress))
@@ -967,6 +970,9 @@ func (r *Runner) nextItem() (*Resolver, error) {
 	in := &Resolver{r: r, ctx: r.runCtx, index: r.index}
 	if r.driver != nil {
 		value, raw, err := r.driver.GetNext()
+		for err == nil && r.ignoreEmptyList && isEmptyList(value) {
+			value, raw, err = r.driver.GetNext()
+		}
 		if err != nil {
 			return nil, err
 		}

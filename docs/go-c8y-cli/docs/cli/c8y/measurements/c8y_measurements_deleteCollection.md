@@ -35,8 +35,6 @@ Delete measurements with a given fragment and older than 10 days for a device
       --fragmentType string          Fragment name from measurement
       --processingMode string        Cumulocity processing mode
       --type string                  Measurement type.
-      --valueFragmentSeries string   value fragment series
-      --valueFragmentType string     value fragment type
 ```
 
 ### Options inherited from parent commands

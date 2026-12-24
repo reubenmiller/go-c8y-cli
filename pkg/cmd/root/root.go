@@ -10,7 +10,13 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/spf13/pflag"
+
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/spf13/cobra"
+	"go.uber.org/zap/zapcore"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/activitylogger"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydefaults"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ysession"
@@ -132,9 +138,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/utilities"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
-	"github.com/spf13/cobra"
-	"go.uber.org/zap/zapcore"
 )
 
 type CmdRoot struct {
@@ -237,6 +240,9 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 				}
 			}
 			if err := ccmd.Configure(disableEncryptionCheck, forceVerbose, forceDebug); err != nil {
+				return err
+			}
+			if err := checkEmptyListFlags(cmd); err != nil {
 				return err
 			}
 			if notice := flags.GetDeprecationNoticeFromAnnotation(cmd); notice != "" {
@@ -751,6 +757,24 @@ func addExtensionScriptCommands(f *cmdutil.Factory, tree *cmdtree.Tree, ext exte
 		})
 	}
 	return nil
+}
+
+// checkEmptyListFlags stops a command when a list flag of its own got only
+// separators, e.g. --device ",". Its values would all be dropped, so the flag
+// would be ignored and, for a delete, the request would match everything.
+func checkEmptyListFlags(cmd *cobra.Command) error {
+	var err error
+	cmd.NonInheritedFlags().VisitAll(func(f *pflag.Flag) {
+		list, ok := f.Value.(pflag.SliceValue)
+		if !ok || !f.Changed || f.Value.Type() != "stringSlice" || err != nil {
+			return
+		}
+		values := list.GetSlice()
+		if len(values) > 1 && !slices.ContainsFunc(values, func(v string) bool { return v != "" }) {
+			err = cmderrors.NewUserError(fmt.Sprintf("no value given in --%s", f.Name))
+		}
+	})
+	return err
 }
 
 func (c *CmdRoot) Configure(disableEncryptionCheck, forceVerbose, forceDebug bool) error {

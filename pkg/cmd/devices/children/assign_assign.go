@@ -8,14 +8,15 @@ import (
 	"context"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/child"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/devicegroups/children/childref"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/child"
-	"github.com/spf13/cobra"
 )
 
 // AssignCmd command
@@ -80,7 +81,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("child"); err != nil {
+	if err := r.InputFlag("child", c8ystream.ValueOnly); err != nil {
 		return err
 	}
 

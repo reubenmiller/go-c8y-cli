@@ -10,7 +10,13 @@ import (
 	"context"
 	"strings"
 
+	"github.com/tidwall/gjson"
+
 	"github.com/MakeNowJust/heredoc/v2"
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
@@ -18,9 +24,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
-	"github.com/spf13/cobra"
 )
 
 // AddRoleToUserCmd command
@@ -122,11 +125,21 @@ func (n *AddRoleToUserCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		// without a role (e.g. a piped item without one) there is nothing to add,
+		// unless the body names it
+		roleValue := in.String("role")
+		if in.NoIDValue(roleValue) || roleValue == "null" {
+			// a value of white space is never replaced by the body
+			if !gjson.GetBytes(body, "role.self").Exists() || (roleValue != "" && strings.TrimSpace(roleValue) == "") {
+				return nil, cmderrors.NewUserError("Body is missing required properties: role.self")
+			}
+			roleValue = ""
+		}
 		// Carry the role's self link on the reference body. A piped role supplies
 		// its self/id; a role name is turned into its canonical self link (a name
 		// with wildcards is looked up). The SDK sends a self link unchanged and
 		// writes it over the body.
-		roleSelf, err := cmdparser.ResolveRoleSelf(apiv2.WithTenant(in.ResolveContext(), tenant), client, in.String("role"))
+		roleSelf, err := cmdparser.ResolveRoleSelf(apiv2.WithTenant(in.ResolveContext(), tenant), client, roleValue)
 		if err != nil {
 			return nil, err
 		}

@@ -442,6 +442,16 @@ Found by the recheck of v3 (December 2026), kept as they are:
 - **`applications createHostedApplication` with a `--file` which does not exist**: the same message and exit code, but `v2.60.0` created the application before it failed. v3 sends nothing.
 - **Error bodies which are not JSON** (for example an HTML page with status 502): the text of the error and of `--withError` names the status, not the body.
 
+### Given values which can not be used
+
+Applied on v3, checked against `v2.60.0` on a fake server. v3 exits with 101 and sends nothing.
+
+- **A list flag with only separators** (`--device ","`, `--status ","`): `v2.60.0` ignored the flag, so `alarms deleteCollection --device ","` sent a delete without a source.
+- **`applications versions delete` without `--version` and `--tag`**: `v2.60.0` sent the delete without a query.
+- **`userroles addRoleToUser` and `addRoleToGroup` without a role, `userreferences addUserToGroup --user " "`**: `v2.60.0` sent `{}` or `{"user":{"self":" "}}`.
+- **Piped input without a usable id**: `{}` for `deviceregistration register` and `getCredentials` was sent as the body, `{"id":null}` for `notification2 tokens unsubscribe` was sent as `token=null`, and `null` for `userroles addRoleToGroup` as the role.
+- **`devices statistics list --type weekly`**: `v2.60.0` put the value into the path.
+
 ## Part 3: still to verify
 
 - `sessions login --tfaCode` is now used (it was ignored on the old login path), and `sessions set --tfaCode` is a code, not a TOTP secret (CLI#804). Not run against `v2.59.0` here, because it needs a tenant with two-factor authentication.

@@ -9,13 +9,14 @@ import (
 	"context"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
-	"github.com/spf13/cobra"
 )
 
 // ListCmd command
@@ -119,10 +120,11 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 				break
 			}
 		}
-		// GAP: --text has no field in the generated binaries ListOptions.
+		// --text has no field in the generated binaries ListOptions
+		text := in.String("text")
 		opt.PaginationOptions = paging
 		return func(ctx context.Context) any {
-			return client.Binaries.ListAll(ctx, opt)
+			return client.Binaries.ListAll(c8ystream.WithQueryParam(ctx, "text", text), opt)
 		}, nil
 	})
 }

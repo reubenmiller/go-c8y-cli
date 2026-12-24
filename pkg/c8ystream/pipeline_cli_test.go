@@ -22,6 +22,7 @@ import (
 type cli struct {
 	mu       sync.Mutex
 	requests []string
+	options  []root.Option
 }
 
 func newCLI(t *testing.T) *cli {
@@ -74,7 +75,7 @@ func (c *cli) run(t *testing.T, stdin string, args ...string) (string, cmderrors
 	c.requests = nil
 	c.mu.Unlock()
 
-	rootCmd, err := root.NewCommand("", "")
+	rootCmd, err := root.NewCommand("", "", c.options...)
 	if err != nil {
 		t.Fatal(err)
 	}

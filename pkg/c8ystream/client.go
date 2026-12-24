@@ -5,16 +5,18 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
+
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/spf13/cobra"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydefaults"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/requestutil"
-	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
-	"github.com/spf13/cobra"
 )
 
 // WithProcessingMode applies the request processing mode to the context. The
@@ -246,4 +248,89 @@ func DropRevertFalse(req *http.Request) error {
 	}
 	req.URL.RawQuery = strings.Join(kept, "&")
 	return nil
+}
+
+// boolQueryFlags are the boolean flags which are query parameters of the
+// request, and the name of the parameter of each. See withBoolQueryFlags.
+var boolQueryFlags = map[string]string{
+	"cascade":           "cascade",
+	"hasVersions":       "hasVersions",
+	"onlyDevices":       "onlyDevices",
+	"onlyRoots":         "onlyRoots",
+	"resolved":          "resolved",
+	"revert":            "revert",
+	"skipChildrenNames": "skipChildrenNames",
+	"unsubscribeAll":    "force",
+	"withChildren":      "withChildren",
+	"withChildrenCount": "withChildrenCount",
+	"withDeleted":       "withDeleted",
+	"withDeviceUser":    "withDeviceUser",
+	"withGroups":        "withGroups",
+	"withLatestValues":  "withLatestValues",
+	"withParent":        "withParent",
+	"withParents":       "withParents",
+	"withSourceAssets":  "withSourceAssets",
+	"withSourceDevices": "withSourceDevices",
+	"withSubusersCount": "withSubusersCount",
+}
+
+// clientSideBoolFlags are the flags of boolQueryFlags which a command turns
+// into something else than the query parameter.
+var clientSideBoolFlags = []string{
+	"devices listChildren --withChildren", // the output of the command
+	"inventory find --onlyDevices",        // a part of the query language filter
+}
+
+// withBoolQueryFlags makes sure that a boolean filter or option which was given
+// is in the query of the requests of the command, also when it is false (e.g.
+// "alarms deleteCollection --resolved=false"). Most options of the SDK are a
+// plain bool, which is not sent when false, so that the request would be wider
+// than asked for. The lookups of names are left as they are.
+func withBoolQueryFlags(ctx context.Context, cmd *cobra.Command) context.Context {
+	params := url.Values{}
+	command := strings.TrimPrefix(cmd.CommandPath(), "c8y ")
+	for name, param := range boolQueryFlags {
+		if slices.Contains(clientSideBoolFlags, command+" --"+name) {
+			continue
+		}
+		f := cmd.Flags().Lookup(name)
+		if f == nil || !f.Changed || f.Value.Type() != "bool" {
+			continue
+		}
+		params.Set(param, f.Value.String())
+	}
+	if len(params) == 0 {
+		return ctx
+	}
+	return apiv2.WithRequestHook(ctx, func(req *http.Request) error {
+		if req.URL == nil || apiv2.IsResolutionContext(req.Context()) {
+			return nil
+		}
+		query := req.URL.Query()
+		for param := range params {
+			if !query.Has(param) {
+				insertQueryParam(req.URL, param, params.Get(param))
+			}
+		}
+		return nil
+	})
+}
+
+// insertQueryParam adds a parameter in sorted position, so that the other
+// parameters keep their order and encoding.
+func insertQueryParam(u *url.URL, key, value string) {
+	param := url.QueryEscape(key) + "=" + url.QueryEscape(value)
+	if u.RawQuery == "" {
+		u.RawQuery = param
+		return
+	}
+	parts := strings.Split(u.RawQuery, "&")
+	at := slices.IndexFunc(parts, func(part string) bool {
+		name, _, _ := strings.Cut(part, "=")
+		return name > key
+	})
+	if at < 0 {
+		at = len(parts)
+	}
+	u.RawQuery = strings.Join(slices.Insert(parts, at, param), "&")
 }

@@ -9,13 +9,14 @@ import (
 	"context"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
-	"github.com/spf13/cobra"
 )
 
 // DeleteCollectionCmd command
@@ -55,8 +56,6 @@ Delete measurements with a given fragment and older than 10 days for a device
 	cmd.Flags().StringSlice("device", []string{""}, "Device ID (accepts pipeline)")
 	cmd.Flags().String("type", "", "Measurement type.")
 	cmd.Flags().String("fragmentType", "", "Fragment name from measurement")
-	cmd.Flags().String("valueFragmentType", "", "value fragment type")
-	cmd.Flags().String("valueFragmentSeries", "", "value fragment series")
 	cmd.Flags().String("dateFrom", "", "Start date or date and time of measurement occurrence.")
 	cmd.Flags().String("dateTo", "", "End date or date and time of measurement occurrence.")
 
@@ -95,12 +94,10 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		opt := measurements.DeleteManyOptions{
-			DateFrom:            in.TimeValue("dateFrom"),
-			DateTo:              in.TimeValue("dateTo"),
-			Type:                in.String("type"),
-			FragmentType:        in.String("fragmentType"),
-			ValueFragmentType:   in.String("valueFragmentType"),
-			ValueFragmentSeries: in.String("valueFragmentSeries"),
+			DateFrom:     in.TimeValue("dateFrom"),
+			DateTo:       in.TimeValue("dateTo"),
+			Type:         in.String("type"),
+			FragmentType: in.String("fragmentType"),
 		}
 		if device := in.String("device"); device != "" {
 			opt.Source = c8ystream.DeviceRef(device)

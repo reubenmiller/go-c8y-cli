@@ -9,14 +9,15 @@ import (
 	"context"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
-	"github.com/spf13/cobra"
 )
 
 // DeleteCollectionCmd command
@@ -97,8 +98,9 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 		if device := in.String("device"); device != "" {
 			opt.DeviceID = c8ystream.DeviceRef(device)
 		}
+		// as v2.60.0, a name of --agent matches a device
 		if agents := in.StringSlice("agent"); len(agents) > 0 && agents[0] != "" {
-			opt.AgentID = c8ystream.NameOrID(agents[0])
+			opt.AgentID = c8ystream.DeviceRef(agents[0])
 		}
 		return func(ctx context.Context) any {
 			return client.Operations.DeleteMany(ctx, opt)

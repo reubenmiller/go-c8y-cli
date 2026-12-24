@@ -7,12 +7,13 @@ import (
 	"context"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
-	"github.com/spf13/cobra"
 )
 
 // CreateCmd command
@@ -71,6 +72,9 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	if err := r.Input(); err != nil {
 		return err
 	}
+
+	// as v2.60.0, a piped empty list creates nothing
+	r.IgnoreEmptyList()
 
 	err = r.Body(
 		flags.WithOverrideValue("name", "name"),

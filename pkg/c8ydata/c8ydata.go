@@ -35,10 +35,15 @@ func RemoveCumulocityProperties(data map[string]interface{}, removeID bool) map[
 	return data
 }
 
-// IsID check if a string is most likely an id
+// IsID check if a string is most likely an id. White space is no id: a
+// reference of only white space is looked up as a name, and fails, as it must
+// not be dropped from a request.
 func IsID(v string) bool {
 	isNotDigit := func(c rune) bool { return c < '0' || c > '9' }
 	value := strings.TrimSpace(v)
+	if value == "" && v != "" {
+		return false
+	}
 	return strings.IndexFunc(value, isNotDigit) <= -1
 }
 

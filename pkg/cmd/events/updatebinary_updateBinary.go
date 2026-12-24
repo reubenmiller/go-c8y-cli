@@ -8,12 +8,13 @@ import (
 	"fmt"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events/eventbinaries"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events/eventbinaries"
-	"github.com/spf13/cobra"
 )
 
 // UpdateBinaryCmd command
@@ -79,7 +80,8 @@ func (n *UpdateBinaryCmd) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		id := in.String("id")
-		file, err := in.File("file")
+		// checked before the request is opened
+		file, err := in.ReadableFile("file")
 		if err != nil {
 			return nil, err
 		}

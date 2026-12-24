@@ -15,14 +15,15 @@ import (
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/fileguard"
 
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonUtilities"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/timestamp"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonUtilities"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/timestamp"
 )
 
 // Resolver exposes the resolved values of one input item so a command can
@@ -439,6 +440,15 @@ func (in *Resolver) File(flag string) (string, error) {
 	path := in.String(flag)
 	if err := fileguard.Check(path); err != nil {
 		return "", err
+	}
+	// A path of white space is opened here, before anything is sent: the upload
+	// takes it for no file (exit code 101 as in v2.60.0).
+	if path != "" && strings.TrimSpace(path) == "" {
+		file, err := os.Open(path)
+		if err != nil {
+			return "", cmderrors.NewUserError(err)
+		}
+		return path, file.Close()
 	}
 	return path, nil
 }

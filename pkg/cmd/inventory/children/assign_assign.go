@@ -6,16 +6,18 @@ package children
 
 import (
 	"context"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/child"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/devicegroups/children/childref"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/child"
-	"github.com/spf13/cobra"
 )
 
 // AssignCmd command
@@ -79,7 +81,7 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := r.InputFlag("child"); err != nil {
+	if err := r.InputFlag("child", c8ystream.ValueOnly); err != nil {
 		return err
 	}
 
@@ -93,7 +95,8 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		parentID := c8ystream.AsID(childref.First(in.StringSlice("id")))
+		// as v2.60.0, a list is sent as given and not reduced to one id
+		parentID := strings.Join(in.StringSlice("id"), ",")
 		childID := in.String("child")
 		return func(ctx context.Context) any {
 			return svc.Assign(ctx, parentID, child.AssignOptions{ChildID: childID})

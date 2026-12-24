@@ -83,8 +83,6 @@ func allowedDifferences() map[string]string {
 
 	add(newFlag,
 		"--paginationStrategy",
-		"measurements deleteCollection --valueFragmentSeries",
-		"measurements deleteCollection --valueFragmentType",
 	)
 
 	add(newCommand,

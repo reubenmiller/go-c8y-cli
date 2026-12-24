@@ -2,8 +2,8 @@
 // (device/date/type/fragmentType) in one call via Events.DeleteMany. The device
 // flag drives iteration (pipe or --device). Success yields no output.
 //
-// The --revert flag is accepted for backwards compatibility but has no effect on
-// a delete (the typed DeleteManyOptions does not model it).
+// The typed DeleteManyOptions has no field for --revert: the runner adds it to
+// the query, as for every boolean filter (see c8ystream).
 
 package events
 
@@ -11,13 +11,14 @@ import (
 	"context"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
-	"github.com/spf13/cobra"
 )
 
 // DeleteCollectionCmd command
