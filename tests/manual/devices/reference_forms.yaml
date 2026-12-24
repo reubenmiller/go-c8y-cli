@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+# The external ids are removed again: the test data is shared by all tests.
+tests:
+  It references a device by external id, query, name and id:
+    command: |
+      TYPE="c8y_CliReferenceTest"
+      EXT="ref-$$-$(date +%s)"
+      trap 'c8y identity delete --name "$EXT" --type "$TYPE" --force > /dev/null' EXIT
+      ID=$(c8y devices get --id device01 --select id --output csv)
+      c8y identity create --device "$ID" --name "$EXT" --type "$TYPE" --force > /dev/null || exit 1
+
+      check() { [ "$2" = "$ID" ] && echo "$1 ok" || echo "$1 failed: $2"; }
+      check ext "$(c8y devices get --id "ext:$TYPE:$EXT" --select id --output csv)"
+      check name "$(c8y devices get --id name:device01 --select id --output csv)"
+      check id "$(c8y devices get --id "id:$ID" --select id --output csv)"
+      check query "$(c8y devices get --id "query:name eq 'device01' and has(com_cumulocity_model_Agent)" --select id --output csv)"
+      check pipe "$(echo "ext:$TYPE:$EXT" | c8y devices get --select id --output csv)"
+      check body "$(c8y operations create --device "ext:$TYPE:$EXT" --template "{c8y_Restart: {}}" --dry --dryFormat json | c8y util show --select body.deviceId --output csv)"
+    exit-code: 0
+    stdout:
+      exactly: |
+        ext ok
+        name ok
+        id ok
+        query ok
+        pipe ok
+        body ok
+
+  It rejects a reference which does not name one device:
+    command: |
+      TYPE="c8y_CliReferenceTest"
+      EXT="ref-$$-$(date +%s)"
+      trap 'c8y identity delete --name "$EXT" --type "$TYPE" --force > /dev/null' EXIT
+      GROUP=$(c8y devicegroups get --id "My Group" --select id --output csv)
+      c8y identity create --device "$GROUP" --name "$EXT" --type "$TYPE" --force > /dev/null || exit 1
+
+      c8y devicegroups get --id "ext:$TYPE:$EXT" --select name --output csv
+      for ref in "ext:$TYPE:$EXT" "ext:$TYPE:$EXT-unknown" "ext:$TYPE:" "id:" "query:has(c8y_IsDevice)"; do
+        # only reads: nothing on the tenant may depend on this check
+        c8y alarms list --device "$ref" > /dev/null 2>&1 && echo "accepted: $ref"
+      done
+      echo done
+    exit-code: 0
+    stdout:
+      exactly: |
+        My Group
+        done
