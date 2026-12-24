@@ -76,6 +76,8 @@ type Runner struct {
 	primaryName     string            // flag the driver resolves (e.g. "id"); "" for a plain pipe
 	primaryRequired bool              // an item without a value for the driver flag is an error
 	pipeOverride    bool              // another flag claimed the pipe via `-`/`-.path`
+	otherFlagPiped  bool              // the driver reads the items for another flag than primaryName
+	inputChosen     bool              // the command said how it reads its input (Input, InputFlag, ...)
 	query           *flags.QueryTemplate
 	body            *mapbuilder.MapBuilder
 	runCtx          context.Context // set in Run; exposed to Build via Resolver.Context
@@ -191,6 +193,7 @@ func (r *Runner) NoDelay() {
 // unless --allowEmptyPipe is set, which treats it like no pipe. Other flags can
 // reference the current item via `-`/`-.path`.
 func (r *Runner) Input() error {
+	r.inputChosen = true
 	// This driver owns stdin, so neutralise the legacy single-flag pipe
 	// binding (e.g. WithExtendedPipelineSupport's target) to avoid a second
 	// competing reader. PipeOptions stays non-nil — several getters dereference
@@ -309,6 +312,7 @@ const (
 // An option changes what happens when the flag has a value and input is piped.
 // A flag with a reference to the pipe (`-`/`-.path`) always reads it.
 func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
+	r.inputChosen = true
 	pipeOpts, err := flags.GetPipeOptionsFromAnnotation(r.Cmd)
 	if err != nil {
 		return err
@@ -317,6 +321,16 @@ func (r *Runner) InputFlag(name string, opts ...InputFlagOption) error {
 		// No pipeline annotation: the flag itself drives the loop and piped
 		// items are read by the flag's own name.
 		pipeOpts = &flags.PipelineOptions{Name: name, Property: name}
+	}
+	if pipeOpts.Name != name && r.flagRefersToInput(pipeOpts.Name) {
+		// The items are read for another flag, e.g. --newName - (see nextItem)
+		r.otherFlagPiped = true
+		if r.InputIterators.PipeOptions != nil {
+			// The getters of that flag read the current item, and not the pipe a
+			// second time.
+			r.InputIterators.PipeOptions.Name = ""
+			r.InputIterators.PipeOptions.Disabled = true
+		}
 	}
 	pipeOpts.Disabled = pipeOpts.Disabled || r.stdinDisabled()
 	flagFirst := slices.Contains(opts, FlagFirst) && r.Cmd.Flags().Changed(name)
@@ -418,6 +432,29 @@ func (r *Runner) hasPipeReference() bool {
 	return found
 }
 
+// readReferences reads the pipe for a command which has no input of its own
+// (e.g. binaries create) when one of its flags refers to it, so that the
+// reference itself is not sent as the value.
+func (r *Runner) readReferences() error {
+	if r.inputChosen {
+		return nil
+	}
+	found := false
+	r.Cmd.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
+		found = found || f.Changed && r.flagRefersToInput(f.Name)
+	})
+	if !found {
+		return nil
+	}
+	return r.Input()
+}
+
+// isListFlag reports whether the flag takes a list of values.
+func (r *Runner) isListFlag(name string) bool {
+	f := r.Cmd.Flags().Lookup(name)
+	return f != nil && strings.Contains(f.Value.Type(), "Slice")
+}
+
 // anyInputReference reports whether any value is a `-`/`-.path` pipe reference
 // rather than a literal override value (the latter wins over the pipe; the
 // former IS the pipe and must be resolved by the driver, not overridden).
@@ -460,6 +497,7 @@ func (r *Runner) detectPipeOverride() {
 // Use for passthrough commands (e.g. util show) where the item itself is the
 // payload. Read it back in Build with in.Input().
 func (r *Runner) InputRaw(name string) error {
+	r.inputChosen = true
 	iter, err := flags.NewFlagWithPipeIterator(r.Cmd, &flags.PipelineOptions{
 		Name:        name,
 		InputFilter: flags.FilterJsonLines,
@@ -486,6 +524,7 @@ func (r *Runner) InputRaw(name string) error {
 // input and Required unset, the command runs once with an empty input. Read
 // the item back in Build with in.Input().
 func (r *Runner) InputPipeline(opts flags.PipelineOptions) error {
+	r.inputChosen = true
 	if r.InputIterators.PipeOptions != nil && r.InputIterators.PipeOptions.Disabled {
 		opts.Disabled = true
 	}
@@ -504,6 +543,9 @@ func (r *Runner) InputPipeline(opts flags.PipelineOptions) error {
 // flag options (e.g. flags.WithCumulocityQuery). Evaluate it per item in Build
 // with in.Query().
 func (r *Runner) Query(getters ...flags.GetOption) error {
+	if err := r.readReferences(); err != nil {
+		return err
+	}
 	r.query = flags.NewQueryTemplate()
 	if err := flags.WithQueryParameters(r.Cmd, r.query, r.InputIterators, getters...); err != nil {
 		return cmderrors.NewUserError(err)
@@ -530,6 +572,9 @@ func (r *Runner) Filter(expressions ...string) error {
 // (data flag, templates, piped values). Evaluate it per item in Build with
 // in.Body().
 func (r *Runner) Body(getters ...flags.GetOption) error {
+	if err := r.readReferences(); err != nil {
+		return err
+	}
 	r.body = mapbuilder.NewInitializedMapBuilder(true)
 	if err := flags.WithBody(r.Cmd, r.body, r.InputIterators, getters...); err != nil {
 		return cmderrors.NewUserError(err)
@@ -584,6 +629,9 @@ func (r *Runner) Run(build Build) error {
 // context is set) through the standard pipeline.
 func (r *Runner) run(newProducer func() Producer) error {
 	cfg := r.Config
+	if err := r.readReferences(); err != nil {
+		return err
+	}
 
 	ctx := r.Cmd.Context()
 	if cfg.ShouldUseDryRun(r.Cmd.CommandPath()) {
@@ -866,7 +914,12 @@ func (r *Runner) producer(build Build) Producer {
 		}
 
 		var call Call
-		if r.primaryRequired && in.primary == "" {
+		if in.end {
+			return nil, io.EOF
+		}
+		if in.err != nil {
+			err = in.err
+		} else if r.primaryRequired && in.primary == "" {
 			err = cmderrors.ErrNoMatchesFound
 		} else {
 			var abort bool
@@ -875,8 +928,8 @@ func (r *Runner) producer(build Build) Producer {
 			}
 			if err == nil {
 				call, err = build(in)
-				if in.err != nil {
-					call, err = nil, in.err
+				if err = in.check(err); errors.Is(err, io.EOF) && in.end {
+					return nil, io.EOF
 				}
 			}
 		}
@@ -979,6 +1032,7 @@ func (r *Runner) nextItem() (*Resolver, error) {
 		in.input = toBytes(raw)
 		in.primary = string(value)
 		r.cursor.Set(in.input)
+		in.setPrimary()
 	}
 	// as v2.59.0, which logged the line of the input (<nil> without input)
 	if log, err := r.Factory.Logger(); err == nil && log != nil && !r.Factory.IsStreaming() {

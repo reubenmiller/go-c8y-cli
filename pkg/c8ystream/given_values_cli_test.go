@@ -260,27 +260,43 @@ func carries(requests []wire, value string) bool {
 type testValue struct {
 	arg   string // the argument, e.g. --device= or --cascade=false
 	value string // what the request has to carry
+	input string // the piped input, or empty
+	each  bool   // each request has to carry the value, and not only one
 }
 
-func testValues(f *pflag.Flag, file string) []testValue {
+func testValues(f *pflag.Flag, file string, reads bool) []testValue {
 	name := "--" + f.Name + "="
 	switch f.Value.Type() {
 	case "bool":
 		if f.DefValue == "true" {
-			return []testValue{{name + "false", "false"}}
+			return []testValue{{arg: name + "false", value: "false"}}
 		}
-		return []testValue{{name + "false", "false"}, {name + "true", "true"}}
+		return []testValue{{arg: name + "false", value: "false"}, {arg: name + "true", value: "true"}}
 	case "int", "int64", "float32", "float64":
-		return []testValue{{name + "4242", "4242"}}
+		return []testValue{{arg: name + "4242", value: "4242"}}
 	}
 	if f.Name == "file" {
-		return []testValue{{name + " ", " "}, {name + file + ".missing", "zzfile"}}
+		return []testValue{{arg: name + " ", value: " "}, {arg: name + file + ".missing", value: "zzfile"}}
 	}
-	values := []testValue{{name + " ", " "}, {name + "zzval", "zzval"}}
-	if _, list := f.Value.(pflag.SliceValue); list {
-		values = append(values, testValue{name + ",", ","})
+	values := []testValue{{arg: name + " ", value: " "}, {arg: name + "zzval", value: "zzval"}}
+	_, list := f.Value.(pflag.SliceValue)
+	if list {
+		values = append(values, testValue{arg: name + ",", value: ","})
 	}
-	return values
+	if reads {
+		return values
+	}
+	// a list with an empty part never sends a request without the value
+	if list {
+		values = append(values, testValue{arg: name + "zzval,", value: "zzval", each: true}, testValue{arg: name + ",zzval", value: "zzval", each: true})
+	}
+	if slices.Contains(sharedFlags, f.Name) {
+		return values
+	}
+	// a reference to a property of the piped item, which has it or not
+	return append(values,
+		testValue{arg: name + "-.zzpath", value: "zzval", input: `{"zzpath":"zzval"}`},
+		testValue{arg: name + "-.zzpath", value: "-.zzpath", input: `{"zzother":"zzval"}`})
 }
 
 func writes(requests []wire) []wire {
@@ -379,11 +395,11 @@ func TestGivenValuesAreSent(t *testing.T) {
 	writeZip(t, plugin, "cumulocity.json", `{"name":"a","key":"a","contextPath":"a","version":"1.0.0","package":"plugin"}`)
 	placeholders := strings.NewReplacer("{file}", file, "{cert}", cert, "{manifest}", manifest, "{plugin}", plugin)
 
-	send := func(args []string) []wire {
+	send := func(input string, args []string) []wire {
 		rec.mu.Lock()
 		rec.requests = nil
 		rec.mu.Unlock()
-		_, code, _, _ := c.run(t, noPipe, args...)
+		_, code, _, _ := c.run(t, input, args...)
 		rec.mu.Lock()
 		defer rec.mu.Unlock()
 		lastFailed = code != cmderrors.ExitOK
@@ -434,7 +450,7 @@ func TestGivenValuesAreSent(t *testing.T) {
 			}
 			relevant = func(r []wire) []wire { return r }
 		}
-		baseRequests := relevant(send(args))
+		baseRequests := relevant(send(noPipe, args))
 		if len(baseRequests) == 0 {
 			if _, ok := noRequest[path]; !ok {
 				noBase = append(noBase, path)
@@ -452,7 +468,7 @@ func TestGivenValuesAreSent(t *testing.T) {
 				}
 				checked[f.Name] = true
 			}
-			for _, tv := range testValues(f, file) {
+			for _, tv := range testValues(f, file, reads) {
 				// the flag under test replaces the one of the base
 				var run []string
 				for i := 0; i < len(args); i++ {
@@ -464,7 +480,11 @@ func TestGivenValuesAreSent(t *testing.T) {
 					}
 					run = append(run, args[i])
 				}
-				sent := relevant(send(append(run, tv.arg)))
+				input := noPipe
+				if tv.input != "" {
+					input = tv.input
+				}
+				sent := relevant(send(input, append(run, tv.arg)))
 				// a read which fails has only sent lookups
 				if reads && lastFailed {
 					continue
@@ -472,8 +492,18 @@ func TestGivenValuesAreSent(t *testing.T) {
 				// true is often sent as something else (a fragment, a part of a
 				// query), so a request which it changes is good too
 				changed := tv.value == "true" && !same(sent, baseRequests)
-				if len(sent) > 0 && !changed && !carries(sent, tv.value) {
-					key := path + " --" + f.Name + " " + strings.TrimPrefix(tv.arg, "--"+f.Name+"=")
+				sentWithout := !carries(sent, tv.value)
+				// these two send several requests for one list
+				if tv.each && path != "ui plugins create" && path != "microservices serviceusers create" {
+					sentWithout = slices.ContainsFunc(sent, func(r wire) bool { return !carries([]wire{r}, tv.value) })
+				}
+				// a list flag of the body may keep the reference as it is, and a list
+				// of ids takes an item without the property as the id, as v2.60.0
+				if tv.input != "" && (carries(sent, "-.zzpath") || carries(sent, "zzother")) {
+					sentWithout = false
+				}
+				if len(sent) > 0 && !changed && sentWithout {
+					key := path + " --" + f.Name + " " + strings.TrimPrefix(tv.arg, "--"+f.Name+"=") + " " + tv.input
 					if allowed(path, f.Name, tv.value) {
 						continue
 					}

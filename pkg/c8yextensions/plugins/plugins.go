@@ -63,9 +63,15 @@ func (c *PluginCmd) Run(cmd *cobra.Command) error {
 		if err != nil {
 			return nil, err
 		}
+		// the plugins may refer to the input (e.g. --plugin -.name)
+		plugin := in.StringSlice("plugin")
+		install, remove := plugin, []string(nil)
+		if len(c.Remove) > 0 {
+			install, remove = nil, plugin
+		}
 		opt := applicationplugins.UpdateOptions{
-			Install:       c.Add,
-			Remove:        c.Remove,
+			Install:       install,
+			Remove:        remove,
 			RemoveAll:     c.ReplaceAll,
 			UpdateAll:     c.UpdateAll,
 			RemoveInvalid: c.RemoveInvalid,

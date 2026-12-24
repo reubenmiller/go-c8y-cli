@@ -363,8 +363,8 @@ func (in *Resolver) hasValue(name string) bool {
 		return true
 	}
 	for _, v := range values {
-		if path, ok := iterator.InputReference(v); ok {
-			v = in.refForFlag(name, path)
+		if _, ok := iterator.InputReference(v); ok {
+			v, _ = in.lookupReference(name, v)
 		}
 		if v != "" {
 			return true

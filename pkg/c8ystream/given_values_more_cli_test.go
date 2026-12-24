@@ -30,6 +30,14 @@ func TestUnusableValuesSendNothing(t *testing.T) {
 		{"white space user", noPipe, []string{"userreferences", "addUserToGroup", "--group", "11", "--user", " "}, cmderrors.ExitUserError},
 		{"missing file", noPipe, []string{"configuration", "update", "--id", "11", "--file", "/nofile"}, cmderrors.ExitUserError},
 		{"white space file", noPipe, []string{"configuration", "create", "--name", "a", "--configurationType", "b", "--file", " "}, cmderrors.ExitUserError},
+		{"property which the item does not have", `{"other":"x"}`, []string{"events", "deleteCollection", "--device", "11", "--type", "-.kind"}, cmderrors.ExitOK},
+		{"property which the item does not have, body", `{"other":"x"}`, []string{"inventory", "update", "--id", "11", "--newName", "-.kind"}, cmderrors.ExitOK},
+		{"property which the item does not have, tenant", `{"other":"x"}`, []string{"users", "delete", "--id", "a", "--tenant", "-.kind"}, cmderrors.ExitOK},
+		{"empty tenant in the input", `{"kind":""}`, []string{"users", "delete", "--id", "a", "--tenant", "-.kind"}, cmderrors.ExitNotFound404},
+		{"empty device in the input", `{"id":""}`, []string{"alarms", "deleteCollection", "--device", "-.id"}, cmderrors.ExitNotFound404},
+		{"null device in the input", "null\n", []string{"alarms", "deleteCollection", "--device", "-"}, cmderrors.ExitNotFound404},
+		{"agent which the item does not have", `{"other":""}`, []string{"operations", "deleteCollection", "--agent", "-.other"}, cmderrors.ExitNotFound404},
+		{"empty date in the input", `{"kind":""}`, []string{"events", "deleteCollection", "--dateFrom", "-.kind"}, cmderrors.ExitUserError},
 		{"statistics type", noPipe, []string{"devices", "statistics", "list", "--device", "11", "--type", "weekly"}, cmderrors.ExitUserError},
 	}
 	for _, tc := range cases {
@@ -38,6 +46,29 @@ func TestUnusableValuesSendNothing(t *testing.T) {
 			writes := slices.DeleteFunc(requests, func(r string) bool { return strings.HasPrefix(r, "GET ") })
 			if code != tc.code || len(writes) != 0 {
 				t.Errorf("exit %d (%s), requests %v; want exit %d and no write", code, message, writes, tc.code)
+			}
+		})
+	}
+
+	// the requests of values which are read from the input, and of lists with an
+	// empty part
+	for _, tc := range []struct {
+		stdin string
+		args  []string
+		want  []string
+	}{
+		{noPipe, []string{"alarms", "deleteCollection", "--device", "11,"}, []string{"DELETE /alarm/alarms?source=11"}},
+		{noPipe, []string{"operations", "deleteCollection", "--agent", ",11"}, []string{"DELETE /devicecontrol/operations?agentId=11"}},
+		{`{"id":"11"}`, []string{"alarms", "deleteCollection", "--device", "-"}, []string{"DELETE /alarm/alarms?source=11"}},
+		{"a\nb", []string{"events", "deleteCollection", "--device", "11", "--type", "-.kind"}, []string{"DELETE /event/events?source=11&type=a", "DELETE /event/events?source=11&type=b"}},
+		// the value of the flag is used, and not the item of another flag
+		{`{"id":"11"}`, []string{"inventory", "additions", "unassign", "--child", "12", "--id", "-.id"}, []string{"DELETE /inventory/managedObjects/11/childAdditions/12"}},
+		{`{"id":"11","type":"a"}`, []string{"events", "deleteCollection", "--device", "-.id", "--type", "-.type"}, []string{"DELETE /event/events?source=11&type=a"}},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			_, _, message, _ := c.run(t, tc.stdin, append(tc.args, "--force")...)
+			if !slices.Equal(c.uris, tc.want) {
+				t.Errorf("got %v (%s), want %v", c.uris, message, tc.want)
 			}
 		})
 	}

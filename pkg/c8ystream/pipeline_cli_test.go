@@ -22,6 +22,7 @@ import (
 type cli struct {
 	mu       sync.Mutex
 	requests []string
+	uris     []string // the requests with their query
 	options  []root.Option
 }
 
@@ -31,6 +32,7 @@ func newCLI(t *testing.T) *cli {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c.mu.Lock()
 		c.requests = append(c.requests, r.Method+" "+r.URL.Path)
+		c.uris = append(c.uris, r.Method+" "+r.URL.RequestURI())
 		c.mu.Unlock()
 		if r.Method == http.MethodDelete {
 			w.WriteHeader(http.StatusNoContent)
@@ -72,7 +74,7 @@ func (c *cli) run(t *testing.T, stdin string, args ...string) (string, cmderrors
 	t.Helper()
 	viper.Reset()
 	c.mu.Lock()
-	c.requests = nil
+	c.requests, c.uris = nil, nil
 	c.mu.Unlock()
 
 	rootCmd, err := root.NewCommand("", "", c.options...)

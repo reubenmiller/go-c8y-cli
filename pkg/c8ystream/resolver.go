@@ -1,11 +1,11 @@
 package c8ystream
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"strings"
@@ -18,11 +18,10 @@ import (
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
-	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonUtilities"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/timestamp"
 )
 
@@ -49,6 +48,10 @@ type Resolver struct {
 	// err is a value which Build read and which cannot be used, so that no
 	// request is sent (see invalidDate)
 	err error
+
+	// end is set when the item has no value for a flag which refers to it, so
+	// that nothing is sent and the input ends (see refForFlag)
+	end bool
 }
 
 // lookupFlagIsSecondary reports whether the lookup which failed with err was
@@ -125,8 +128,8 @@ func (in *Resolver) String(flag string) string {
 		return in.primary
 	}
 	value, _ := in.r.Cmd.Flags().GetString(flag)
-	if path, ok := iterator.InputReference(value); ok {
-		return in.refForFlag(flag, path)
+	if _, ok := iterator.InputReference(value); ok {
+		return in.refForFlag(flag, value)
 	}
 	return value
 }
@@ -140,6 +143,9 @@ func (in *Resolver) String(flag string) string {
 func (in *Resolver) Time(flag string) string {
 	v := in.String(flag)
 	if v == "" {
+		if in.r.flagRefersToInput(flag) && !in.end {
+			in.invalidDate(flag, v)
+		}
 		return ""
 	}
 	if decoded, err := url.PathUnescape(v); err == nil {
@@ -189,11 +195,11 @@ func (in *Resolver) ApplyOverrideSlice(body []byte, flag, path string) (json.Raw
 	if !in.r.Cmd.Flags().Changed(flag) {
 		return json.RawMessage(body), nil
 	}
-	values, _ := in.r.Cmd.Flags().GetStringSlice(flag)
+	values, _ := flags.GetFlagStringValues(in.r.Cmd, flag)
 	nonEmpty := make([]string, 0, len(values))
 	for _, v := range values {
-		if p, ok := iterator.InputReference(v); ok {
-			v = in.refForFlag(flag, p)
+		if _, ok := iterator.InputReference(v); ok {
+			v = in.refForFlag(flag, v)
 		}
 		if v != "" {
 			nonEmpty = append(nonEmpty, v)
@@ -289,13 +295,15 @@ func (in *Resolver) FirstString(flag string) string {
 // element against the current input item (e.g. `--user -`).
 func (in *Resolver) StringSlice(flag string) []string {
 	in.lastFlag = flag
-	v, _ := in.r.Cmd.Flags().GetStringSlice(flag)
-	for i, item := range v {
-		if path, ok := iterator.InputReference(item); ok {
-			v[i] = in.refForFlag(flag, path)
+	values, _ := flags.GetFlagStringValues(in.r.Cmd, flag)
+	out := make([]string, len(values))
+	for i, item := range values {
+		if _, ok := iterator.InputReference(item); ok {
+			item = in.refForFlag(flag, item)
 		}
+		out[i] = item
 	}
-	return v
+	return out
 }
 
 // Query evaluates the Cumulocity query expression configured with
@@ -359,47 +367,80 @@ func (in *Resolver) BodyFile() (*os.File, error) {
 	return in.r.body.GetFile()
 }
 
-// refForFlag resolves a `-`/`-.path` flag reference against the current input
-// item, matching the v1 pipe-binding extraction:
-//   - bare `-`: a JSON object yields the flag's own property; a plain line is
-//     taken whole.
-//   - `-.a,.b`: the first existing of the comma-separated gjson paths (leading
-//     dots optional), so a fallback chain like `-.id,.one` resolves to whichever
-//     property the piped object carries.
-func (in *Resolver) refForFlag(flag, path string) string {
-	raw := bytes.TrimSpace(in.r.cursor.Raw())
-	if path == "" {
-		if jsonUtilities.IsJSONObject(raw) {
-			return gjsonFirst(raw, []string{flag})
+// refForFlag resolves the reference (`-`/`-.path`) of a flag against the current
+// input item, as v2.60.0 did:
+//   - a plain line is the value.
+//   - a JSON object gives the first of the properties which exists: the paths of
+//     the reference (`-.a,.b`), the name of the flag, then its aliases.
+//
+// The flag was given, so a missing value never leaves it out: an item without
+// the property ends the input, and nothing is sent. A list flag and --tenant
+// hold a reference, where the item fails with "no matching items found"
+// instead, also when the value is empty.
+func (in *Resolver) refForFlag(flag, reference string) string {
+	value, ok := in.lookupReference(flag, reference)
+	switch {
+	case in.r.isListFlag(flag), ok && flag == "tenant":
+		if value == "" {
+			in.err = cmderrors.ErrNoMatchesFound
 		}
-		return string(raw)
+	case !ok:
+		in.end = true
 	}
-	return gjsonFirst(raw, splitRefPaths(path))
+	return value
 }
 
-// splitRefPaths turns a `-.a,.b` reference tail into the gjson paths ["a","b"],
-// trimming the optional leading dot of each fallback segment.
-func splitRefPaths(path string) []string {
-	parts := strings.Split(path, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		p = strings.TrimSpace(p)
-		p = strings.TrimPrefix(p, ".")
-		if p != "" {
-			out = append(out, p)
-		}
+// setPrimary sets the value of the flag which drives the command when the driver
+// does not have it: the flag is a reference itself, or the items are read for
+// another flag (then the value of the flag is used, and never the item).
+//
+// For a list flag, an item without the property is the value itself, so the
+// lookup fails with an error, as in v2.60.0.
+func (in *Resolver) setPrimary() {
+	name := in.r.primaryName
+	values, err := flags.GetFlagStringValues(in.r.Cmd, name)
+	if name == "" || err != nil {
+		return
 	}
-	return out
+	value := ""
+	if len(values) > 0 {
+		value = values[in.index%int64(len(values))]
+	}
+	if _, ok := iterator.InputReference(value); !ok {
+		if in.r.otherFlagPiped {
+			in.primary = value
+		}
+		return
+	}
+	if _, ok := in.lookupReference(name, value); !ok && in.r.isListFlag(name) {
+		in.primary = string(in.input)
+		return
+	}
+	in.primary = in.refForFlag(name, value)
 }
 
-// gjsonFirst returns the first of paths that exists in raw, or "".
-func gjsonFirst(raw []byte, paths []string) string {
-	for _, p := range paths {
-		if v := gjson.GetBytes(raw, p); v.Exists() {
-			return v.String()
-		}
+// check returns the error of the item: the one of a value which Build could not
+// use, or err. The input ends (in.end, io.EOF) when a flag refers to a property
+// which the item does not have.
+func (in *Resolver) check(err error) error {
+	switch {
+	case in.end, errors.Is(err, iterator.ErrNoInputValue):
+		in.end = true
+		return io.EOF
+	case in.err != nil:
+		return in.err
 	}
-	return ""
+	return err
+}
+
+// lookupReference returns the value of a reference, and false when the input
+// item does not have it. Without input the reference is a plain value.
+func (in *Resolver) lookupReference(flag, reference string) (string, bool) {
+	path, ok := iterator.InputReference(reference)
+	if !ok || !in.r.cursor.HasInput() {
+		return reference, true
+	}
+	return iterator.InputValue(in.r.cursor.Raw(), flags.ReferenceProperties(in.r.Cmd, flag, path))
 }
 
 // FirstID returns the first comma-separated all-digit part of a reference
