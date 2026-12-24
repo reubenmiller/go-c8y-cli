@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"strings"
 
@@ -296,9 +297,9 @@ func (n *CmdAPI) RunE(cmd *cobra.Command, args []string) error {
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		target := itemURL(in)
-		// No url argument, no --url and no url in the input: v2.60.0 reported
-		// an unresolved reference and sent no request
-		if target == "" && uri == "" && !cmd.Flags().Changed("url") {
+		// The url needs a value which the input does not have (or there is no
+		// url at all): as in v2.60.0 nothing is sent, "/x/%s" is never "/x/"
+		if strings.Contains(urlTemplate, "{url}") && strings.TrimSpace(target) == "" {
 			notFound := cmderrors.NewUserErrorWithExitCode(cmderrors.ExitNotFound404, cmderrors.ErrNoMatchesFound)
 			notFound.StatusCode = http.StatusNotFound
 			return nil, notFound
@@ -419,10 +420,17 @@ func requestURL(template, itemURL, prefix string) (string, string, url.Values, e
 	if prefix != "" {
 		path = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
 	}
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
+	return host, cleanPath(path), query, nil
+}
+
+// cleanPath joins the parts of a path as v2.60.0 did: "/x/%s" with the url "/a"
+// is "/x/a" and not "/x//a". A slash at the end is kept.
+func cleanPath(p string) string {
+	cleaned := path.Clean("/" + p)
+	if strings.HasSuffix(p, "/") && cleaned != "/" {
+		cleaned += "/"
 	}
-	return host, path, query, nil
+	return cleaned
 }
 
 // pagingParameters returns the query parameters of the paging flags

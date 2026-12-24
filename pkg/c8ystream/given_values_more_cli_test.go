@@ -135,3 +135,29 @@ func TestSubscribeNeedsTheGivenDevice(t *testing.T) {
 		}
 	}
 }
+
+// "c8y api" sends nothing when the url needs a value which the input does not
+// have, and joins the path as v2.60.0 did.
+func TestAPIURLNeedsTheInputValue(t *testing.T) {
+	c := newCLI(t)
+	for _, tc := range []struct {
+		stdin string
+		args  []string
+		want  []string
+	}{
+		{`{"id":"1"}`, []string{"DELETE", "/x/%s"}, nil},
+		{`{"id":"1"}`, []string{"--method", "DELETE", "--url", "/x/%s"}, nil},
+		{`{"id":"1"}`, []string{"--method", "DELETE", "--url", "/x?id={url}"}, nil},
+		{`{"a":""}`, []string{"DELETE", "/x/%s", "--url", "-.a"}, nil},
+		{"a\n\nb\n", []string{"DELETE", "/x/%s"}, []string{"DELETE /x/a", "DELETE /x/b"}},
+		{"a\n\nb\n", []string{"DELETE", "--url", "-"}, []string{"DELETE /a", "DELETE /b"}},
+		{noPipe, []string{"DELETE", "/x/%s"}, nil},
+		{`{"self":"/a"}`, []string{"DELETE", "/x/%s"}, []string{"DELETE /x/a"}},
+		{noPipe, []string{"DELETE", "/x//a/"}, []string{"DELETE /x/a/"}},
+	} {
+		_, _, message, _ := c.run(t, tc.stdin, append([]string{"api", "--force"}, tc.args...)...)
+		if !slices.Equal(c.uris, tc.want) {
+			t.Errorf("api %q with %q: got %q (%s), want %q", tc.args, tc.stdin, c.uris, message, tc.want)
+		}
+	}
+}
