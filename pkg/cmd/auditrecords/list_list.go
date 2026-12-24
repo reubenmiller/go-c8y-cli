@@ -57,6 +57,9 @@ Get audit records for a given source object
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("source", "source", false, "id", "source.id", "managedObject.id"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("source", "id", "source.id", "managedObject.id", "deviceId"),
 		flags.WithCollectionProperty("auditRecords"),
 		flags.WithPowershellName("Get-AuditRecordCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.auditRecordCollection+json", "application/vnd.com.nsn.cumulocity.auditRecord+json"),

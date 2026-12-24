@@ -9,15 +9,18 @@ package deviceregistration
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
+	"github.com/spf13/cobra"
+	"github.com/tidwall/sjson"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
-	"github.com/spf13/cobra"
-	"github.com/tidwall/sjson"
 )
 
 // RegisterCmd command
@@ -107,6 +110,9 @@ func (n *RegisterCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		if in.NoIDValue(in.String("id")) {
+			return nil, cmderrors.NewUserError("Missing required parameter. id")
+		}
 		body, err := in.Body()
 		if err != nil {
 			return nil, err

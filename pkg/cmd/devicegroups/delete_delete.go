@@ -58,6 +58,7 @@ Delete a device group by id
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Remove-DeviceGroup"),
 	)
 

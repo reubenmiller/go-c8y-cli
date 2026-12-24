@@ -66,6 +66,7 @@ Delete configured log level of microservice for a specific class
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPipelineAliases("name", "name"),
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),

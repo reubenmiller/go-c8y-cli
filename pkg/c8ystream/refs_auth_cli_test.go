@@ -29,7 +29,9 @@ func TestNameOrID(t *testing.T) {
 		"83001,1.0.0": "83001",
 		"1.0.0,83001": "83001",
 		"a, b":        "name:a",
-		",":           "",
+		// a value which was given is never dropped: it is looked up, and fails
+		",": "name:,",
+		" ": "name: ",
 	}
 	for in, want := range cases {
 		if got := c8ystream.NameOrID(in); got != want {

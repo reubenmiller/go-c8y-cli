@@ -61,6 +61,9 @@ Get a list of series [app_Weather.temperature] and [app_Weather.barometer] for d
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("device", "source.id", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Get-MeasurementSeries"),
 		flags.WithCollectionProperty("-"),
 		flags.WithOutputType("application/json", ""),

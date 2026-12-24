@@ -251,6 +251,27 @@ func WithRuntimePipelineProperty() Option {
 	}
 }
 
+// ReferenceProperties returns the properties which a reference (`-` or
+// `-.path,.path2`) of a flag reads from an input item: the given paths, then
+// the name of the flag and its aliases.
+func ReferenceProperties(cmd *cobra.Command, name, path string) []string {
+	properties := []string{}
+	for _, p := range strings.Split(path, ",") {
+		if p = strings.TrimLeft(strings.TrimSpace(p), "."); p != "" {
+			properties = append(properties, p)
+		}
+	}
+	properties = append(properties, name)
+	if aliases := cmd.Annotations[AnnotationValuePipelineAlias+"."+name]; aliases != "" {
+		properties = append(properties, strings.Split(aliases, ",")...)
+	}
+	if opts, err := GetPipeOptionsFromAnnotation(cmd); err == nil && opts.Name == name {
+		properties = append(properties, opts.Aliases...)
+		properties = append(properties, opts.Property)
+	}
+	return properties
+}
+
 // WithPipelineAliases adds a list of aliases for a flag if it is selected to be sourced from the pipeline
 func WithPipelineAliases(property string, aliases ...string) Option {
 	return func(cmd *cobra.Command) *cobra.Command {

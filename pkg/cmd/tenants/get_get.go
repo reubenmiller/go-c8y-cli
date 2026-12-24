@@ -55,6 +55,7 @@ Get a tenant by name (from the management tenant)
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("id", "id", false),
+		flags.WithPipelineAliases("id", "tenant", "owner.tenant.id"),
 		flags.WithPowershellName("Get-Tenant"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.tenant+json", ""),
 	)

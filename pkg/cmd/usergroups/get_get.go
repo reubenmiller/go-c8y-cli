@@ -60,6 +60,7 @@ Get a user group by name
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("id", "id", false, "id"),
+		flags.WithPipelineAliases("id", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithPowershellName("Get-UserGroup"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.group+json", ""),

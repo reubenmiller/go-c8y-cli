@@ -60,6 +60,8 @@ Unassign a child device from its parent group
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("childDevice", "reference", true, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("childDevice", "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("group", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Remove-DeviceFromGroup"),
 		flags.WithDeprecationNotice("please use 'c8y devicegroups children unassign --childType asset' instead"),
 	)

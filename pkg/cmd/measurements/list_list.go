@@ -74,6 +74,8 @@ List the last day of measurements for each piped device
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("device", "source", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
 		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithCollectionProperty("measurements"),
 		flags.WithPowershellName("Get-MeasurementCollection"),

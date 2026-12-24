@@ -60,6 +60,7 @@ Update device group by id
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Update-DeviceGroup"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.customDeviceGroup+json", ""),
 	)

@@ -64,6 +64,7 @@ Get plugin version by version name
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("plugin", "plugin", false, "id", "name"),
+		flags.WithPipelineAliases("version", "id"),
 		flags.WithPipelineAliases("plugin", "id"),
 		flags.WithCollectionProperty("-"),
 		flags.WithPowershellName("Get-UIPluginVersion"),

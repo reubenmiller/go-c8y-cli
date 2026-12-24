@@ -83,11 +83,9 @@ func (n *CmdSubscribe) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		device := in.String("device")
-		if device == "" || device == "*" {
-			device = "*"
-		} else {
-			device = c8ystream.DeviceRef(device)
+		device, err := in.SubscribeDevice("device")
+		if err != nil {
+			return nil, err
 		}
 		return func(ctx context.Context) any {
 			return c8ystream.Subscribe(r, ctx, opts, client.Events.SubscribeStream, device)

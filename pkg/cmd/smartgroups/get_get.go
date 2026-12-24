@@ -63,6 +63,7 @@ Get a smart group by name
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "managedObject.id"),
 		flags.WithPowershellName("Get-SmartGroup"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.managedObject+json", ""),
 	)

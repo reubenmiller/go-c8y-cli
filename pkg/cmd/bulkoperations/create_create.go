@@ -66,6 +66,7 @@ Create bulk operation for a group (using pipeline)
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("group", "groupId", false, "id"),
+		flags.WithPipelineAliases("startDate", "time", "creationTime", "lastUpdated"),
 		flags.WithPipelineAliases("group", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("New-BulkOperation"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.bulkoperation+json", ""),

@@ -230,6 +230,12 @@ func withIDSlice(args []string, opts ...string) flags.GetOption {
 			values = []string{singleValue}
 		}
 
+		if inputIterators != nil && inputIterators.PipeOptions.Name != src {
+			if iter, ok := inputIterators.InputRef(cmd, src, flagValue(cmd, src), ""); ok {
+				return dst, iter, nil
+			}
+		}
+
 		values = parseValues(append(values, args...))
 
 		var overrideValue iterator.Iterator

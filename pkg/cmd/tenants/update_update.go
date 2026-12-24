@@ -69,6 +69,7 @@ Update a tenant by name (from the management tenant)
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("id", "id", false),
+		flags.WithPipelineAliases("id", "tenant", "owner.tenant.id"),
 		flags.WithPowershellName("Update-Tenant"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.tenant+json", ""),
 	)

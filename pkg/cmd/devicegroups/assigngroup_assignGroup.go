@@ -63,6 +63,8 @@ Add multiple groups to a group
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("newChildGroup", "managedObject.id", true, "id"),
+		flags.WithPipelineAliases("group", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("newChildGroup", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Add-ChildGroupToGroup"),
 		flags.WithCollectionProperty("managedObject"),
 		flags.WithDeprecationNotice("please use 'c8y devicegroups children unassign --childType asset' instead"),

@@ -11,10 +11,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	_ "unsafe" // for go:linkname
 
 	c8ycmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/root"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 )
 
@@ -22,6 +25,8 @@ import (
 type cli struct {
 	mu       sync.Mutex
 	requests []string
+	uris     []string // the requests with their query
+	options  []root.Option
 }
 
 func newCLI(t *testing.T) *cli {
@@ -30,6 +35,7 @@ func newCLI(t *testing.T) *cli {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c.mu.Lock()
 		c.requests = append(c.requests, r.Method+" "+r.URL.Path)
+		c.uris = append(c.uris, r.Method+" "+r.URL.RequestURI())
 		c.mu.Unlock()
 		if r.Method == http.MethodDelete {
 			w.WriteHeader(http.StatusNoContent)
@@ -62,6 +68,13 @@ func newCLI(t *testing.T) *cli {
 	return c
 }
 
+// flagCompletions is the map of cobra with the completions of every flag. It
+// keeps each command tree which was built alive (some MB each): a test which
+// runs thousands of commands needs more memory than a CI runner has.
+//
+//go:linkname flagCompletions github.com/spf13/cobra.flagCompletionFunctions
+var flagCompletions map[*pflag.Flag]cobra.CompletionFunc
+
 // noPipe runs a command without piped input.
 const noPipe = "\x00"
 
@@ -70,11 +83,12 @@ const noPipe = "\x00"
 func (c *cli) run(t *testing.T, stdin string, args ...string) (string, cmderrors.ExitCode, string, []string) {
 	t.Helper()
 	viper.Reset()
+	clear(flagCompletions)
 	c.mu.Lock()
-	c.requests = nil
+	c.requests, c.uris = nil, nil
 	c.mu.Unlock()
 
-	rootCmd, err := root.NewCommand("", "")
+	rootCmd, err := root.NewCommand("", "", c.options...)
 	if err != nil {
 		t.Fatal(err)
 	}

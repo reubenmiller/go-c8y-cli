@@ -63,6 +63,7 @@ Get application version by version name
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("application", "application", false, "id", "name"),
+		flags.WithPipelineAliases("application", "id"),
 		flags.WithCollectionProperty("-"),
 		flags.WithPowershellName("Get-ApplicationVersion"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.applicationVersion+json", ""),

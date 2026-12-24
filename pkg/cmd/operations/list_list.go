@@ -7,14 +7,15 @@ import (
 	"context"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
-	"github.com/spf13/cobra"
 )
 
 // ListCmd command
@@ -67,6 +68,9 @@ List executing operations for each piped device
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("device", "deviceId", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("agent", "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
 		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithCollectionProperty("operations"),
 		flags.WithPowershellName("Get-OperationCollection"),
@@ -111,7 +115,8 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			opt.DeviceID = c8ystream.DeviceRef(device)
 		}
 		if agent := in.FirstString("agent"); agent != "" {
-			opt.AgentID = c8ystream.NameOrID(agent)
+			// as v2.60.0, a name of --agent matches a device
+			opt.AgentID = c8ystream.DeviceRef(agent)
 		}
 		if v := in.String("bulkOperationId"); v != "" {
 			// as given, as v2.60.0: a value which is dropped would list every

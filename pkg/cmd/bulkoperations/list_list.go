@@ -64,6 +64,8 @@ Get a list of bulk operations in the general status SCHEDULED or EXECUTING
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
 		flags.WithCollectionProperty("bulkOperations"),
 		flags.WithPowershellName("Get-BulkOperationCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.bulkOperationCollection+json", "application/vnd.com.nsn.cumulocity.bulkoperation+json"),

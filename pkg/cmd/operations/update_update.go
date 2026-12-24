@@ -66,6 +66,7 @@ Fail all pending operations of a device
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("agent", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Update-Operation"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.operation+json", ""),
 	)

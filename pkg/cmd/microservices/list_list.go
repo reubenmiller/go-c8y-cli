@@ -9,15 +9,17 @@ package microservices
 
 import (
 	"context"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
-	"github.com/spf13/cobra"
 )
 
 // ListCmd command
@@ -122,7 +124,20 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			User:        in.String("user"),
 		}
 		opt.PaginationOptions = paging
+		// a name with a wildcard is looked up, as v2.60.0
+		if strings.Contains(opt.User, "*") {
+			user, err := c8ystream.UserWithWildcards(in.ResolveContextFor("user"), client, opt.User)
+			if err != nil {
+				return nil, err
+			}
+			opt.User = user
+		}
+		// the SDK sends MICROSERVICE, another type is sent as given
+		appType := in.String("type")
 		return func(ctx context.Context) any {
+			if appType != "" && appType != "MICROSERVICE" {
+				ctx = c8ystream.WithQueryParam(ctx, "type", appType)
+			}
 			return client.Microservices.ListAll(ctx, opt)
 		}, nil
 	})

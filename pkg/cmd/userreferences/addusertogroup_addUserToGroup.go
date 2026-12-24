@@ -10,16 +10,22 @@ package userreferences
 
 import (
 	"context"
+	"strings"
+
+	"github.com/tidwall/gjson"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdparser"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
-	"github.com/spf13/cobra"
 )
 
 // AddUserToGroupCmd command
@@ -128,11 +134,21 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		// without a user (e.g. a piped item without one) there is nothing to add,
+		// unless the body names it
+		userValue := in.String("user")
+		if in.NoIDValue(userValue) || userValue == "null" {
+			// a value of white space is never replaced by the body
+			if !gjson.GetBytes(body, "user.self").Exists() || (userValue != "" && strings.TrimSpace(userValue) == "") {
+				return nil, cmderrors.NewUserError("Body is missing required properties: user.self")
+			}
+			userValue = ""
+		}
 		// Carry the user's self link on the reference body. A piped user supplies
 		// its self/id; a user name is turned into its canonical self link. The
 		// SDK sends a self link unchanged and writes it over the body.
 		// as v2.59.0 a user name with a wildcard resolves to the first user which matches
-		userRef, err := c8ystream.UserWithWildcards(in.ResolveContext(), client, in.String("user"))
+		userRef, err := c8ystream.UserWithWildcards(in.ResolveContext(), client, userValue)
 		if err != nil {
 			return nil, err
 		}

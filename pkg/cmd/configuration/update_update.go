@@ -13,13 +13,14 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
-	"github.com/spf13/cobra"
 )
 
 // UpdateCmd command
@@ -114,7 +115,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		file, err := in.File("file")
+		file, err := in.GivenFile("file")
 		if err != nil {
 			return nil, err
 		}

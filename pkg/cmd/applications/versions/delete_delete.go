@@ -8,14 +8,17 @@ package versions
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
-	"github.com/spf13/cobra"
 )
 
 // DeleteCmd command
@@ -62,6 +65,7 @@ Delete application version by version name
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("application", "application", false, "id", "name"),
+		flags.WithPipelineAliases("application", "id"),
 		flags.WithPowershellName("Remove-ApplicationVersion"),
 	)
 
@@ -93,6 +97,10 @@ func (n *DeleteCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		version := in.String("version")
 		tag := in.String("tag")
+		// a delete without a filter is never meant
+		if version == "" && tag == "" {
+			return nil, cmderrors.NewUserError("Missing required parameter. version or tag")
+		}
 		return func(ctx context.Context) any {
 			if tag != "" {
 				return client.Applications.Versions.DeleteByTag(ctx, appID, tag, versions.DeleteByTagOptions{})

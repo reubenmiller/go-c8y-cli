@@ -12,10 +12,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 )
 
 // ServiceType is the managed-object type used to model a device service.
@@ -43,12 +44,18 @@ func First(values []string) string {
 func ResolveID(ctx context.Context, client *apiv2.Client, deviceRef, idRef string) (string, error) {
 	// the value is trimmed before the lookup, as in v2.60.0
 	idRef = strings.TrimSpace(idRef)
-	if idRef == "" || isPlainID(idRef) {
+	plain := idRef == "" || isPlainID(idRef)
+	// as v2.60.0, a device which was given is looked up also when the service
+	// is an id: a device which does not exist stops the command
+	if plain && (deviceRef == "" || isPlainID(deviceRef)) {
 		return idRef, nil
 	}
 	deviceID, err := client.ManagedObjects.ResolveID(ctx, c8ystream.DeviceRef(deviceRef), nil)
 	if err != nil {
 		return "", err
+	}
+	if plain {
+		return idRef, nil
 	}
 	opt := childadditions.ListOptions{
 		Query: fmt.Sprintf("(type eq '%s') and (name eq '%s')", ServiceType, idRef),

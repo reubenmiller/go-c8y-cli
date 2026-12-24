@@ -9,12 +9,13 @@ import (
 	"strconv"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/datahub/jobs"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/datahub/jobs"
-	"github.com/spf13/cobra"
 )
 
 // ListResultsCmd command
@@ -92,6 +93,10 @@ func (n *ListResultsCmd) RunE(cmd *cobra.Command, args []string) error {
 		return func(ctx context.Context) any {
 			if limit > 0 {
 				ctx = c8ystream.WithQueryParam(ctx, "limit", strconv.Itoa(limit))
+			}
+			// the SDK leaves out an offset of 0
+			if cmd.Flags().Changed("offset") && offset == 0 {
+				ctx = c8ystream.WithQueryParam(ctx, "offset", "0")
 			}
 			return client.DataHub.Jobs.GetResults(ctx, id, opt)
 		}, nil

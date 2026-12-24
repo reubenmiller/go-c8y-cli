@@ -8,17 +8,17 @@ package plugins
 
 import (
 	"context"
-	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
-	"github.com/spf13/cobra"
 )
 
 // ListCmd command
@@ -79,6 +79,11 @@ Get private ui plugins
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("name", "name", false, "id"),
+		flags.WithPipelineAliases("name", "id"),
+		flags.WithPipelineAliases("owner", "tenant", "owner.tenant.id"),
+		flags.WithPipelineAliases("providedFor", "tenant", "owner.tenant.id"),
+		flags.WithPipelineAliases("subscriber", "tenant", "owner.tenant.id"),
+		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithCollectionProperty("applications"),
 		flags.WithPowershellName("Get-UIPluginCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.applicationCollection+json", "application/vnd.com.nsn.cumulocity.application+json"),
@@ -122,12 +127,21 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			Owner:        in.String("owner"),
 			ProvidedFor:  in.String("providedFor"),
 			Subscriber:   in.String("subscriber"),
-			User:         strings.Join(in.StringSlice("user"), ","),
 			Tenant:       in.String("tenant"),
 			Availability: types.ApplicationAvailability(in.String("availability")),
 		}
 		opt.PaginationOptions = paging
+		user, err := c8ystream.UserFilter(in.ResolveContextFor("user"), client, in.StringSlice("user"))
+		if err != nil {
+			return nil, err
+		}
+		opt.User = user
+		// the SDK sends hasVersions=true
+		withoutVersions := cmd.Flags().Changed("hasVersions") && !in.Bool("hasVersions")
 		return func(ctx context.Context) any {
+			if withoutVersions {
+				ctx = c8ystream.WithQueryParam(ctx, "hasVersions", "false")
+			}
 			return client.UIPlugins.ListAll(ctx, opt)
 		}, nil
 	})

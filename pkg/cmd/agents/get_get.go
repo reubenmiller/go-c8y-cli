@@ -63,6 +63,7 @@ Get agent by name
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("id", "id", true),
+		flags.WithPipelineAliases("id", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Get-Agent"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.customAgent+json", ""),
 	)

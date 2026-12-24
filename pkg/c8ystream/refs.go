@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"strings"
 
-	c8ydata "github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/matcher"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
@@ -15,6 +13,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+
+	c8ydata "github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/matcher"
 )
 
 // NameOrID turns the value of a flag into a go-c8y resolver reference: all
@@ -95,8 +96,17 @@ func AgentBodyRef(ctx context.Context, client *apiv2.Client, body []byte) (json.
 
 // firstOfList returns the value without surrounding space. Of a comma list it
 // returns the first part which is an id, else the first part which is not empty.
+//
+// A value which would be trimmed to nothing (white space, or only commas) is
+// returned as it is given: a reference which is dropped widens the request (e.g.
+// "deleteCollection --device ' '" would delete for every device), so it is
+// looked up as a name and fails.
 func firstOfList(value string, isID func(string) bool) string {
+	given := value
 	value = strings.TrimSpace(value)
+	if value == "" {
+		return given
+	}
 	if !strings.Contains(value, ",") {
 		return value
 	}
@@ -112,6 +122,9 @@ func firstOfList(value string, isID func(string) bool) string {
 		if first == "" {
 			first = part
 		}
+	}
+	if first == "" {
+		return given
 	}
 	return first
 }

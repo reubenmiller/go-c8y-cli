@@ -51,6 +51,11 @@ func (r *Runner) batchProducer(size int, item BatchItem, send BatchCall) Produce
 				done = true
 			}
 			value, err := item(in)
+			err = in.check(err)
+			if in.end {
+				done = true
+				break
+			}
 			if err != nil {
 				errs = append(errs, err)
 				continue

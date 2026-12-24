@@ -2,8 +2,8 @@
 // (device/date/type/fragmentType) in one call via Events.DeleteMany. The device
 // flag drives iteration (pipe or --device). Success yields no output.
 //
-// The --revert flag is accepted for backwards compatibility but has no effect on
-// a delete (the typed DeleteManyOptions does not model it).
+// The typed DeleteManyOptions has no field for --revert: it is added to
+// the query, as for every boolean filter (see c8ystream).
 
 package events
 
@@ -11,13 +11,14 @@ import (
 	"context"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
-	"github.com/spf13/cobra"
 )
 
 // DeleteCollectionCmd command
@@ -69,6 +70,11 @@ Remove events from a device
 		cmd,
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("device", "source.id", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("createdFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("createdTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Remove-EventCollection"),
 	)
 
@@ -105,7 +111,12 @@ func (n *DeleteCollectionCmd) RunE(cmd *cobra.Command, args []string) error {
 		if device := in.String("device"); device != "" {
 			opt.Source = c8ystream.DeviceRef(device)
 		}
+		// the SDK options of a delete have no revert
+		revert := in.Bool("revert")
 		return func(ctx context.Context) any {
+			if revert {
+				ctx = c8ystream.WithQueryParam(ctx, "revert", "true")
+			}
 			return client.Events.DeleteMany(ctx, opt)
 		}, nil
 	})

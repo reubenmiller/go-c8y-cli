@@ -55,6 +55,7 @@ Get a list of user groups for the current tenant
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("tenant", "tenant", false, "tenant", "owner.tenant.id"),
+		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithCollectionProperty("groups"),
 		flags.WithPowershellName("Get-UserGroupCollection"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.groupCollection+json", "application/vnd.com.nsn.cumulocity.group+json"),

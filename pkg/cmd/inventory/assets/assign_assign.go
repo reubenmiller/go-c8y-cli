@@ -9,16 +9,18 @@ package assets
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childassets"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/devicegroups/children/childref"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childassets"
-	"github.com/spf13/cobra"
 )
 
 // AssignCmd command
@@ -94,18 +96,23 @@ func (n *AssignCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		childRef, asRef := in.String("childDevice"), c8ystream.DeviceRef
+		// a name only matches an object of the kind of the flag, as v2.60.0
+		// --childGroup replaces a child device, as v2.60.0
+		childRef, asRef := childref.First(in.StringSlice("childGroup")), c8ystream.NameOrID
+		resolve := client.DeviceGroups.ResolveID
 		if childRef == "" {
-			childRef, asRef = childref.First(in.StringSlice("childGroup")), c8ystream.NameOrID
+			childRef, asRef = in.String("childDevice"), c8ystream.DeviceRef
+			resolve = client.ManagedObjects.ResolveID
 		}
 		if childRef == "" {
 			return nil, fmt.Errorf("either childDevice or childGroup is required")
 		}
-		childID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), asRef(childRef), nil)
+		childID, err := resolve(in.ResolveContext(), asRef(childRef), nil)
 		if err != nil {
 			return nil, err
 		}
-		parentID := c8ystream.AsID(childref.First(in.StringSlice("id")))
+		// as v2.60.0, a list is sent as given and not reduced to one id
+		parentID := strings.Join(in.StringSlice("id"), ",")
 		return func(ctx context.Context) any {
 			return client.ManagedObjects.ChildAssets.Assign(ctx, parentID, childassets.AssignOptions{ChildID: childID})
 		}, nil

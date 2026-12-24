@@ -69,6 +69,9 @@ Get number of active alarms which occurred in the last 10 minutes
 	flags.WithOptions(
 		cmd,
 		flags.WithExtendedPipelineSupport("device", "source.id", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("dateFrom", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("dateTo", "time", "creationTime", "lastUpdated"),
+		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("Get-AlarmCount"),
 		flags.WithOutputType("text/plain", ""),
 	)

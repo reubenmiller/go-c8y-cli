@@ -78,6 +78,18 @@ func (r *references) withReference(resolve resolveFunc, args []string, opts ...s
 			}, nil
 		}
 
+		// the pipeline has another flag, but this one refers to the input too
+		if iter, ok := inputIterators.InputRef(cmd, src, flagValue(cmd, src), ""); ok {
+			return dst, &referenceIterator{
+				refs:     r,
+				cmd:      cmd,
+				values:   iter,
+				resolve:  resolve,
+				format:   format,
+				required: true,
+			}, nil
+		}
+
 		value := firstReferenceValue(cmd, src, args)
 		if value == "" {
 			return "", nil, nil
@@ -160,25 +172,30 @@ func firstReferenceValue(cmd *cobra.Command, name string, args []string) string 
 	if i := cmd.ArgsLenAtDash(); i > -1 {
 		args = args[:i]
 	}
+	blank := "" // white space, when there is nothing else: its lookup fails
 	for _, value := range append(values, args...) {
 		if value == flags.FlagReadFromPipeText || strings.HasPrefix(value, flags.FlagReadFromPipeJSON) {
 			continue
 		}
-		if v := firstValue(value); v != "" {
+		if v := firstValue(value); strings.TrimSpace(v) != "" {
 			return v
+		} else if blank == "" {
+			blank = v
 		}
 	}
-	return ""
+	return blank
 }
 
-// firstValue returns the first part of a comma separated value.
+// firstValue returns the first part of a comma separated value. A value without
+// one (e.g. white space) is returned as it is, so the lookup fails and the flag
+// is not left out.
 func firstValue(value string) string {
 	for part := range strings.SplitSeq(value, ",") {
 		if part = strings.TrimSpace(part); part != "" {
 			return part
 		}
 	}
-	return ""
+	return value
 }
 
 func applyFormat(format, value string) string {

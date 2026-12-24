@@ -65,6 +65,7 @@ Create an operation, resolving the device name to its id
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
 		flags.WithExtendedPipelineSupport("device", "deviceId", false, "deviceId", "source.id", "managedObject.id", "id"),
+		flags.WithPipelineAliases("agent", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPipelineAliases("device", "deviceId", "source.id", "managedObject.id", "id"),
 		flags.WithPowershellName("New-Operation"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.operation+json", ""),

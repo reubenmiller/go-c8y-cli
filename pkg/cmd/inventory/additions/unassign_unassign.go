@@ -7,15 +7,16 @@ package additions
 
 import (
 	"context"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
+	"github.com/spf13/cobra"
+
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/devicegroups/children/childref"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
-	"github.com/spf13/cobra"
 )
 
 // UnassignCmd command
@@ -80,7 +81,8 @@ func (n *UnassignCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		parentID := c8ystream.AsID(childref.First(in.StringSlice("id")))
+		// as v2.60.0, a list is sent as given and not reduced to one id
+		parentID := strings.Join(in.StringSlice("id"), ",")
 		childID := in.String("child")
 		return func(ctx context.Context) any {
 			return client.ManagedObjects.ChildAdditions.Unassign(ctx, parentID, childID, childadditions.UnassignOptions{})
