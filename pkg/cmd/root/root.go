@@ -242,7 +242,7 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 			if err := ccmd.Configure(disableEncryptionCheck, forceVerbose, forceDebug); err != nil {
 				return err
 			}
-			if err := checkEmptyListFlags(cmd); err != nil {
+			if err := cleanListFlags(cmd); err != nil {
 				return err
 			}
 			if notice := flags.GetDeprecationNoticeFromAnnotation(cmd); notice != "" {
@@ -759,10 +759,15 @@ func addExtensionScriptCommands(f *cmdutil.Factory, tree *cmdtree.Tree, ext exte
 	return nil
 }
 
-// checkEmptyListFlags stops a command when a list flag of its own got only
-// separators, e.g. --device ",". Its values would all be dropped, so the flag
-// would be ignored and, for a delete, the request would match everything.
-func checkEmptyListFlags(cmd *cobra.Command) error {
+// cleanListFlags removes the empty parts from the list flags of a command, e.g.
+// --device "11,", so that no request is sent without the value: a delete would
+// match everything. A list of only separators, e.g. --device ",", stops the
+// command. A SmartREST line keeps the empty parts of its fields.
+func cleanListFlags(cmd *cobra.Command) error {
+	if strings.HasPrefix(cmd.CommandPath(), "c8y smartrest ") {
+		return nil
+	}
+	hasValue := func(v string) bool { return v != "" }
 	var err error
 	cmd.NonInheritedFlags().VisitAll(func(f *pflag.Flag) {
 		list, ok := f.Value.(pflag.SliceValue)
@@ -770,9 +775,14 @@ func checkEmptyListFlags(cmd *cobra.Command) error {
 			return
 		}
 		values := list.GetSlice()
-		if len(values) > 1 && !slices.ContainsFunc(values, func(v string) bool { return v != "" }) {
-			err = cmderrors.NewUserError(fmt.Sprintf("no value given in --%s", f.Name))
+		if len(values) < 2 {
+			return
 		}
+		if !slices.ContainsFunc(values, hasValue) {
+			err = cmderrors.NewUserError(fmt.Sprintf("no value given in --%s", f.Name))
+			return
+		}
+		err = list.Replace(slices.DeleteFunc(slices.Clone(values), func(v string) bool { return !hasValue(v) }))
 	})
 	return err
 }
