@@ -252,8 +252,16 @@ func (f *Factory) UpdateModeEnabled(cmd *cobra.Command) error {
 	return nil
 }
 
-// ValidateDeleteMode delete mode is enabled
+// DeleteModeEnabled returns an error when the session does not allow a delete,
+// or when a filter of the delete is given without a value. The flags of
+// "c8y api" are no filters.
 func (f *Factory) DeleteModeEnabled(cmd *cobra.Command) error {
+	if cmd.CommandPath() != "c8y api" {
+		if err := flags.CheckDeleteFilters(cmd); err != nil {
+			return err
+		}
+	}
+
 	cfg, err := f.Config()
 	if err != nil {
 		return err

@@ -54,6 +54,10 @@ func TestGivenValuesOfExtensionCommands(t *testing.T) {
 		{`{"a":"11"}`, []string{"--device", "11", "--device", "-.b"}, []string{"source=11"}},
 		{`{"a":"11","b":"12"}`, []string{"--agent", "-.a", "--device", "-.b"}, []string{"agentId=11&source=12"}},
 		{`{"b":"12"}`, []string{"--agent", "-.a", "--device", "-.b"}, nil},
+		// an empty filter never makes the delete wider
+		{noPipe, []string{"--device", "11", "--type", ""}, nil},
+		{noPipe, []string{"--device", "11", "--app", ""}, nil},
+		{`{"a":"","b":"12"}`, []string{"--device", "-.b", "--type", "-.a"}, nil},
 		{`{"a":"","b":"12"}`, []string{"--agent", "-.a", "--device", "-.b"}, nil},
 	} {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {

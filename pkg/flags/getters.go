@@ -21,6 +21,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/url"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonUtilities"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mapbuilder"
@@ -1421,14 +1422,12 @@ type RequestInputIterators struct {
 // input cursor is active and value is a `-`/`-.path` reference. The second
 // result reports whether the value was an input reference.
 func (r *RequestInputIterators) InputRef(cmd *cobra.Command, name, value, format string) (iterator.Iterator, bool) {
-	if r == nil || r.InputCursor == nil {
-		return nil, false
-	}
-	path, ok := iterator.InputReference(value)
-	if !ok {
-		return nil, false
-	}
-	return iterator.NewInputRefIterator(r.InputCursor, value, ReferenceProperties(cmd, name, path), format), true
+	return r.inputRefFunc(cmd, name, value, func(v string) (string, error) {
+		if v == "" || format == "" {
+			return v, nil
+		}
+		return fmt.Sprintf(format, v), nil
+	})
 }
 
 // inputRefFunc is InputRef with a function which is applied to the value.
@@ -1440,5 +1439,19 @@ func (r *RequestInputIterators) inputRefFunc(cmd *cobra.Command, name, value str
 	if !ok {
 		return nil, false
 	}
-	return iterator.NewInputRefFuncIterator(r.InputCursor, value, ReferenceProperties(cmd, name, path), fn), true
+	return iterator.NewInputRefFuncIterator(r.InputCursor, value, ReferenceProperties(cmd, name, path), func(v string) (string, error) {
+		if err := checkDeleteValue(cmd, name, v); err != nil {
+			return "", err
+		}
+		return fn(v)
+	}), true
+}
+
+// checkDeleteValue refuses an empty value of the input for a filter of a delete,
+// which would be left out of the request.
+func checkDeleteValue(cmd *cobra.Command, name, value string) error {
+	if value == "" && IsDeleteFilter(cmd, name) {
+		return cmderrors.ErrNoMatchesFound
+	}
+	return nil
 }
