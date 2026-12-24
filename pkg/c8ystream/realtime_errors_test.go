@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 )
 
 func TestRealtimeConnectError(t *testing.T) {
@@ -83,5 +86,34 @@ func TestInterruptedConnect(t *testing.T) {
 	other := errors.New("other")
 	if got := interruptedConnect(other, context.Background()); got != other {
 		t.Errorf("want the error unchanged, got %v", got)
+	}
+}
+
+// The channels which the platform accepts are kept when it rejects the others.
+func TestSubscribeAccepted(t *testing.T) {
+	type result = op.Result[*stream.Stream[string]]
+	for _, tc := range []struct {
+		rejected []string
+		want     []string
+		failed   bool
+	}{
+		{nil, []string{"a", "b", "c"}, false},
+		{[]string{"b"}, []string{"a", "c"}, false},
+		{[]string{"c", "a"}, []string{"b"}, false},
+		{[]string{"a", "b", "c"}, []string{"c"}, true},
+	} {
+		var last []string
+		res := subscribeAccepted([]string{"a", "b", "c"}, func(patterns []string) result {
+			last = patterns
+			for _, pattern := range patterns {
+				if slices.Contains(tc.rejected, pattern) {
+					return result{Err: &realtime.SubscribeError{Channel: pattern}}
+				}
+			}
+			return result{}
+		})
+		if !slices.Equal(last, tc.want) || (res.Err != nil) != tc.failed {
+			t.Errorf("%v: subscribed to %v, error %v", tc.rejected, last, res.Err)
+		}
 	}
 }

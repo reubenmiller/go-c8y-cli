@@ -44,12 +44,12 @@ In version 3, `%2B` is searched as the three characters `%2B`. In the URL of `c8
 
 ### Commands which now stop before they send a request
 
-Version 2 sent an incomplete request in these cases. Version 3 reports the missing value and sends nothing.
+Version 2 sent an incomplete request in these cases. Version 3 reports the missing or wrong value and sends nothing.
 
 - `tenants applications enable` without `--application`
 - `applications createHostedApplication` without a name
 - `userroles addRoleToGroup` without `--role`
-- `devices statistics list` with a `--date` which is not a date
+- A date which can not be read, such as `--dateTo yesterday`. This holds for every date flag, for example of `alarms deleteCollection` or `events list`. Version 2 left the date out, so it could delete or list more than you asked for. Use a date (`2026-01-31`), a time (`2026-01-31T10:00:00Z`) or a relative time (`-1d`).
 - `firmware versions install` and `software versions install` with neither a name nor a version
 
 A few messages also differ, for example the list of missing properties of `software versions uninstall`.
