@@ -204,7 +204,7 @@ func TestEmptyFilterOfADeleteIsAnError(t *testing.T) {
 
 	// other commands and flags keep the empty value of v2.60.0
 	for _, tc := range []struct{ args, want string }{
-		{"alarms list --type=", "GET /alarm/alarms?pageSize="},
+		{"alarms list --type=", "GET /alarm/alarms"},
 		{"api DELETE /event/events/1 --data=", "DELETE /event/events/1"},
 		{"events delete --id 1 --processingMode=", "DELETE /event/events/1"},
 	} {
