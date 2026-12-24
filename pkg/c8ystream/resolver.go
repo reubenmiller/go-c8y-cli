@@ -132,10 +132,10 @@ func (in *Resolver) String(flag string) string {
 
 // Time resolves a flag holding an absolute or relative timestamp (e.g. "-7d")
 // to an ISO-8601 string, or "" when the flag is unset. A value which is not a
-// timestamp is returned as it is (the platform rejects it in a query), as in
-// v2.60.0. A percent-encoded value ("%2B00:00") is decoded first, as it is
-// encoded again when it is sent. Relative-time parsing is a CLI concern; go-c8y
-// has no equivalent yet.
+// timestamp fails the item before a request is sent (see invalidDate). A
+// percent-encoded value ("%2B00:00") is decoded first, as it is encoded again
+// when it is sent. Relative-time parsing is a CLI concern; go-c8y has no
+// equivalent yet.
 func (in *Resolver) Time(flag string) string {
 	v := in.String(flag)
 	if v == "" {
@@ -441,4 +441,23 @@ func (in *Resolver) File(flag string) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// ReadableFile is [Resolver.File] for a file which is read later by the SDK. A
+// file which can not be opened fails with exit code 100, as in v2.60.0, and
+// before anything is sent.
+func (in *Resolver) ReadableFile(flag string) (string, error) {
+	path, err := in.File(flag)
+	if err != nil || path == "" {
+		return path, err
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return "", cmderrors.CommandError{
+			Message:   err.Error(),
+			ErrorType: cmderrors.ErrTypeCommand,
+			ExitCode:  cmderrors.ExitError,
+		}
+	}
+	return path, file.Close()
 }

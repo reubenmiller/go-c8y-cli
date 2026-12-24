@@ -22,6 +22,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/repodetails"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/gjson"
@@ -158,6 +159,10 @@ func (n *InstallCmd) RunE(cmd *cobra.Command, args []string) error {
 			// as v2.60.0: a version which does not exist
 			if _, _, notFound := core.NameNotFound(err); notFound {
 				return nil, cmderrors.NewUserError("item: not found")
+			}
+			// a version with only digits is read as the id of the version
+			if api.IsNotFound(err) {
+				return nil, cmderrors.NewUserError(err)
 			}
 			return nil, err
 		}

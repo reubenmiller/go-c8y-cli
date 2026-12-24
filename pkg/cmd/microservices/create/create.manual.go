@@ -95,7 +95,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		path, err := in.File("file")
+		path, err := in.ReadableFile("file")
 		if err != nil {
 			return nil, err
 		}

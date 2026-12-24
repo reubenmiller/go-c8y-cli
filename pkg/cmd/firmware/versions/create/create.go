@@ -116,7 +116,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		// Version defaults to the version extracted from the file name (matching v1).
-		file, err := in.File("file")
+		file, err := in.ReadableFile("file")
 		if err != nil {
 			return nil, err
 		}
