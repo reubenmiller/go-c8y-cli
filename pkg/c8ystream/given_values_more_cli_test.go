@@ -116,3 +116,22 @@ func TestCustomQueryParamsDoNotReplaceFlags(t *testing.T) {
 		}
 	}
 }
+
+// An empty or a blank device never subscribes to all devices.
+func TestSubscribeNeedsTheGivenDevice(t *testing.T) {
+	c := newCLI(t)
+	for _, command := range []string{"alarms", "events", "inventory", "measurements", "operations"} {
+		for _, args := range [][]string{
+			{noPipe, "--device", ""},
+			{noPipe, "--device", ","},
+			{`{"a":""}`, "--device", "-.a"},
+		} {
+			_, _, _, _ = c.run(t, args[0], append([]string{command, "subscribe", "--duration", "1s"}, args[1:]...)...)
+			for _, uri := range c.uris {
+				if strings.Contains(uri, "/realtime") {
+					t.Errorf("%s subscribe %q: subscribed to all devices", command, args)
+				}
+			}
+		}
+	}
+}

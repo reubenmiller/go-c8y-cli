@@ -48,3 +48,23 @@ func (r *Runner) IgnoreEmptyList() {
 func isEmptyList(item []byte) bool {
 	return strings.TrimSpace(string(item)) == "[]"
 }
+
+// SubscribeDevice returns the device of a realtime subscription: "*" (every
+// device) when the flag is not given, else a reference to the device. As in
+// v2.60.0 an empty value ("--device ”", e.g. of an unset variable) is an error.
+func (in *Resolver) SubscribeDevice(flag string) (string, error) {
+	device := in.String(flag)
+	switch {
+	case device == "*":
+		return device, nil
+	case device != "":
+		return DeviceRef(device), nil
+	case in.r.Cmd.Flags().Changed(flag):
+		return "", in.check(cmderrors.CommandError{
+			ErrorType: cmderrors.ErrTypeCommand,
+			Message:   missingParameter(flag).Error(),
+			ExitCode:  cmderrors.ExitError,
+		})
+	}
+	return "*", nil
+}
