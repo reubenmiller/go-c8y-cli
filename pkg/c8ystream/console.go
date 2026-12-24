@@ -86,7 +86,7 @@ func (r *consoleRenderer) Write(doc jsondoc.JSONDoc) error {
 	// string document (e.g. a template producing `63613,agent01` or a stand-alone
 	// timestamp) is written verbatim, so successive scalar docs would run
 	// together. Terminate it here, matching v1's jsonformatter text path.
-	if trimmed := bytes.TrimSpace(raw); !r.isTable && len(trimmed) > 0 &&
+	if trimmed := bytes.TrimSpace(raw); len(trimmed) > 0 &&
 		!jsonUtilities.IsJSONObject(trimmed) && !jsonUtilities.IsJSONArray(trimmed) {
 		raw = append(bytes.Clone(raw), '\n')
 	}
