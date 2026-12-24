@@ -68,6 +68,7 @@ A few messages also differ, for example the list of missing properties of `softw
 
 Version 3 stops with an error and sends nothing in these cases. Version 2 sent a request which did not do what was asked, or which matched more than you meant.
 
+- An empty `--device`, such as `--device ''` or `--device "$DEVICE"` with an unset variable (exit code 100). Version 2 ignored the flag for the commands where it is a filter. `alarms deleteCollection --device ''` deleted the alarms of all devices. To use all devices, leave the flag out.
 - A list flag which only has separators, such as `--device ","`. Version 2 ignored the flag. `alarms deleteCollection --device ","` deleted the alarms of all devices.
 - `applications versions delete` without `--version` and `--tag`. Version 2 sent the delete without a filter.
 - `userroles addRoleToUser` and `addRoleToGroup` without a role, and `userreferences addUserToGroup` with a `--user` of only spaces. Version 2 sent a body without the role or the user.

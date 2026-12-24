@@ -136,6 +136,41 @@ func TestSubscribeNeedsTheGivenDevice(t *testing.T) {
 	}
 }
 
+// An empty --device (e.g. of an unset variable) stops every command, also those
+// where it is a filter: v2.60.0 ignored it and used all devices.
+func TestEmptyDeviceIsAnError(t *testing.T) {
+	c := newCLI(t)
+	const message = "missing required parameters. [device]"
+	for _, command := range []string{
+		"alarms count", "alarms deleteCollection", "alarms list", "alarms updateCollection --newStatus CLEARED",
+		"alarms create --type a --text b", "devices statistics list", "events deleteCollection --type a", "events list",
+		"identity list", "measurements deleteCollection", "measurements getSeries", "measurements list",
+		"notification2 subscriptions deleteBySource", "notification2 subscriptions list",
+		"operations deleteCollection", "operations list", "realtime subscribeAll --duration 1s",
+	} {
+		for _, stdin := range []string{noPipe, `{"id":"11"}`} {
+			for _, device := range [][]string{{"--device", ""}, {"--device="}, {"--device", "", "--device", ""}} {
+				args := append(strings.Fields(command), device...)
+				_, code, got, _ := c.run(t, stdin, append(args, "--force")...)
+				if len(c.uris) != 0 || code != cmderrors.ExitError || !strings.Contains(got, message) {
+					t.Errorf("%q with %q: sent %q, exit code %d (%s)", args, stdin, c.uris, code, got)
+				}
+			}
+		}
+	}
+
+	// without the flag the commands still use all devices
+	for command, want := range map[string]string{
+		"alarms deleteCollection --severity MAJOR": "DELETE /alarm/alarms?severity=MAJOR",
+		"alarms list": "GET /alarm/alarms",
+	} {
+		_, code, got, _ := c.run(t, noPipe, append(strings.Fields(command), "--force")...)
+		if len(c.uris) != 1 || !strings.HasPrefix(c.uris[0], want) || code != cmderrors.ExitOK {
+			t.Errorf("%s: sent %q, exit code %d (%s)", command, c.uris, code, got)
+		}
+	}
+}
+
 // "c8y api" sends nothing when the url needs a value which the input does not
 // have, and joins the path as v2.60.0 did.
 func TestAPIURLNeedsTheInputValue(t *testing.T) {

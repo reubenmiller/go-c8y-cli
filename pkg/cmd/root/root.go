@@ -245,6 +245,9 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 			if err := cleanListFlags(cmd); err != nil {
 				return err
 			}
+			if err := checkDeviceFlag(cmd); err != nil {
+				return err
+			}
 			if notice := flags.GetDeprecationNoticeFromAnnotation(cmd); notice != "" {
 				// Command "listAssets" is deprecated,
 				fmt.Fprintf(f.IOStreams.ErrOut, "Command \"%s\" is deprecated, %s\n", cmd.CommandPath(), notice)
@@ -785,6 +788,29 @@ func cleanListFlags(cmd *cobra.Command) error {
 		err = list.Replace(slices.DeleteFunc(slices.Clone(values), func(v string) bool { return !hasValue(v) }))
 	})
 	return err
+}
+
+// checkDeviceFlag stops a command when --device is given without a value, e.g.
+// --device "$DEVICE" with an unset variable. v2.60.0 ignored the flag on the
+// commands where it is a filter, so that a delete matched every device.
+func checkDeviceFlag(cmd *cobra.Command) error {
+	const name = "device"
+	f := cmd.Flags().Lookup(name)
+	if f == nil || !f.Changed {
+		return nil
+	}
+	values := []string{f.Value.String()}
+	if list, ok := f.Value.(pflag.SliceValue); ok {
+		values = list.GetSlice()
+	}
+	if slices.ContainsFunc(values, func(v string) bool { return v != "" }) {
+		return nil
+	}
+	return cmderrors.CommandError{
+		ErrorType: cmderrors.ErrTypeCommand,
+		Message:   "missing required parameters. [" + name + "]",
+		ExitCode:  cmderrors.ExitError,
+	}
 }
 
 func (c *CmdRoot) Configure(disableEncryptionCheck, forceVerbose, forceDebug bool) error {
