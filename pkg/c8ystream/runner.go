@@ -631,13 +631,25 @@ func (r *Runner) run(newProducer func() Producer) error {
 	}
 
 	collector := &ErrorCollector{Max: cfg.AbortOnErrorCount()}
-	if cfg.WithError() && cfg.GetOutputTemplate() != "" && len(cfg.GetJSONSelect()) == 0 {
-		// --withError with --outputTemplate: route each item's error body to
-		// stdout as a document so the template can process it, matching v1.
-		// Otherwise the post-command handler writes the error document verbatim
-		// (CommandError.JSONString field order), byte-identical to v1: --select
-		// does not apply to it.
+	// --withError with --outputTemplate: route each item's error body to stdout
+	// as a document so the template can process it, matching v1. Otherwise the
+	// post-command handler writes the error document verbatim
+	// (CommandError.JSONString field order), byte-identical to v1.
+	errorIsTemplated := cfg.WithError() && cfg.GetOutputTemplate() != ""
+	// --withError with --select: v2.60.0 printed the selected properties of the
+	// error of a failed request, and then the whole error document as well
+	errorIsSelected := cfg.WithError() && !errorIsTemplated && len(cfg.GetJSONSelect()) > 0
+	if errorIsTemplated {
 		collector.Emit = r.errorDocument
+	} else if errorIsSelected {
+		collector.LogAfterEmit = true
+		collector.Emit = func(err error) (jsondoc.JSONDoc, bool) {
+			// a name which was not found is not the error of a request
+			if _, _, notFound := core.NameNotFound(err); notFound || !isResponseError(err) {
+				return jsondoc.Empty(), false
+			}
+			return r.errorDocument(err)
+		}
 	}
 	// Each item error is reported as it occurs through the standard post-command
 	// handling (silent-status-code/silent-exit aware, Processed-marked so the
@@ -648,11 +660,11 @@ func (r *Runner) run(newProducer func() Producer) error {
 	collector.Log = func(err error) {
 		r.logRequestFailure(err)
 		converted := r.toServerError(err)
-		if ce, ok := converted.(cmderrors.CommandError); ok && collector.Emit != nil {
+		if ce, ok := converted.(cmderrors.CommandError); ok && errorIsTemplated {
 			// The pipeline already emitted the error document (--withError).
 			ce.OutputEmitted = true
 			converted = ce
-		} else if ok && fileTee != nil && cfg.WithError() && isResponseError(err) {
+		} else if ok && fileTee != nil && cfg.WithError() && !errorIsSelected && isResponseError(err) {
 			// --withError: v2.59.0 wrote the error of a failed request to
 			// --outputFile in place of the response
 			if werr := fileTee.writeError(jsondoc.New([]byte(ce.JSONString()))); werr != nil {
@@ -660,12 +672,6 @@ func (r *Runner) run(newProducer func() Producer) error {
 					log.Errorf("could not write the error to the output file. %s", werr)
 				}
 			}
-		}
-		// --withError with --select: v2.60.0 printed the selected (empty)
-		// error document before the whole one
-		if cfg.WithError() && len(cfg.GetJSONSelect()) > 0 && cfg.GetOutputTemplate() == "" &&
-			cfg.GetOutputFormat() == config.OutputJSON && isResponseError(err) {
-			fmt.Fprintln(r.Cmd.OutOrStdout(), "{}")
 		}
 		processedErrs = append(processedErrs, r.Factory.CheckPostCommandError(converted))
 	}
@@ -773,7 +779,7 @@ func (r *Runner) run(newProducer func() Producer) error {
 	if finalErr == nil {
 		return nil
 	}
-	if collector.Emit != nil && len(collector.Errors) > 0 {
+	if errorIsTemplated && len(collector.Errors) > 0 {
 		// The error body was already emitted to stdout as a document by the
 		// pipeline (--withError); tell the post-command handler not to write it
 		// again so it only sets the exit code and logs to stderr.

@@ -17,11 +17,10 @@ import (
 )
 
 // writeBody writes a response which is not printed as documents (a download, or
-// a response which is not JSON) as v2.60.0 did: it is printed, and also written
-// to --outputFileRaw and --outputFile. fields fill the placeholders of the
-// file names.
-func (r *Runner) writeBody(body io.Reader, fields map[string]string) error {
-	stdout := r.Cmd.OutOrStdout()
+// a response which is not JSON) as v2.60.0 did: it is printed on stdout, and also
+// written to --outputFileRaw and --outputFile. fields fill the placeholders of
+// the file names.
+func (r *Runner) writeBody(stdout io.Writer, body io.Reader, fields map[string]string) error {
 	var files []string
 	if path := r.Config.GetOutputFileRaw(); path != "" {
 		files = append(files, path)
@@ -121,7 +120,12 @@ func (r *Runner) wrapTextResponseJob(job Job) Job {
 				return
 			}
 			r.Factory.IOStreams.WaitForProgressIndicator()
-			if err := r.writeBody(bytes.NewReader(body), fields); err != nil {
+			stdout := r.Cmd.OutOrStdout()
+			if r.Config.IsResponseOutput() {
+				// already printed, see serverResponse
+				stdout = io.Discard
+			}
+			if err := r.writeBody(stdout, bytes.NewReader(body), fields); err != nil {
 				yield(jsondoc.Empty(), err)
 			}
 		}

@@ -172,12 +172,119 @@ func TestRecheckOutput(t *testing.T) {
 		{"template execute --template input.value --select a -o csv", "{\"a\":1}\n{\"b\":2}\n", "1\n"},
 		{"template execute --template input.value --select a -o csvheader", "{\"b\":2}\n{\"a\":1}\n", "a\n1\n"},
 		{"template execute --template [{a:1},{a:2}] -o json -c", noPipe, "{\"a\":1}\n{\"a\":2}\n"},
+		{"template execute --template [{a:1},{a:2}] --raw", noPipe, "[{\"a\":1},{\"a\":2}]\n"},
 		{"template execute --template [] -o json -c", noPipe, ""},
+		// the first column of a row can be empty
+		{"template execute --template input.value --select a.b,a.c -o tsv", "{\"a\":{\"c\":2}}\n", "\t2\n"},
 		{"template execute --template {v:input.value} -o json -c", "x\n\ny\n", "{\"v\":\"x\"}\n{\"v\":null}\n{\"v\":\"y\"}\n"},
 	} {
 		out, code, message, _ := c.run(t, tc.stdin, strings.Fields(tc.args)...)
 		if code != cmderrors.ExitOK || out != tc.want {
 			t.Errorf("%s: exit %d %q, got %q want %q", tc.args, code, message, out, tc.want)
+		}
+	}
+}
+
+// -o serverresponse prints a response which is not JSON once.
+func TestRecheckTextServerResponse(t *testing.T) {
+	c, _ := newRecheckCLI(t)
+	out, code, message, _ := c.run(t, noPipe, "measurements", "list", "--header", "Accept: text/csv", "-o", "serverresponse")
+	if code != cmderrors.ExitOK || strings.Count(out, "time,a") != 1 {
+		t.Errorf("exit %d %q %q", code, message, out)
+	}
+}
+
+// --raw prints the whole reference of an assigned child.
+func TestRecheckAssignRaw(t *testing.T) {
+	c := newCLI(t)
+	const reference = `{"managedObject":{"id":"2"},"self":"ref"}`
+	c.serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, reference)
+	})
+	for _, tc := range []struct{ flag, want string }{
+		{"--raw", reference},
+		{"--raw=false", `{"id":"2"}`},
+	} {
+		out, code, message, _ := c.run(t, noPipe, "devices", "children", "assign", "--id", "1", "--child", "2", "--childType", "device", "--force", "-o", "json", "-c", tc.flag)
+		if code != cmderrors.ExitOK || strings.TrimSpace(out) != tc.want {
+			t.Errorf("%s: exit %d %q %q", tc.flag, code, message, out)
+		}
+	}
+}
+
+// --configurationType selects between configurations with the same name.
+func TestRecheckConfigurationSendType(t *testing.T) {
+	c := newCLI(t)
+	var operation string
+	c.serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		q := r.URL.Query().Get("q") + r.URL.Query().Get("query")
+		switch {
+		case r.Method == http.MethodPost:
+			body, _ := io.ReadAll(r.Body)
+			operation = string(body)
+			_, _ = io.WriteString(w, `{"id":"9"}`)
+		case strings.HasSuffix(r.URL.Path, "/21"):
+			_, _ = io.WriteString(w, `{"id":"21","name":"dup","configurationType":"A","url":"http://a"}`)
+		case strings.HasSuffix(r.URL.Path, "/22"):
+			_, _ = io.WriteString(w, `{"id":"22","name":"dup","configurationType":"B","url":"http://b"}`)
+		case strings.Contains(q, "'C'"):
+			_, _ = io.WriteString(w, `{"managedObjects":[]}`)
+		case strings.Contains(q, "'B'"):
+			_, _ = io.WriteString(w, `{"managedObjects":[{"id":"22"}]}`)
+		default:
+			_, _ = io.WriteString(w, `{"managedObjects":[{"id":"21"}]}`)
+		}
+	})
+	send := func(configurationType string) cmderrors.ExitCode {
+		operation = ""
+		_, code, _, _ := c.run(t, noPipe, "configuration", "send", "--device", "1", "--configuration", "dup", "--configurationType", configurationType, "--force")
+		return code
+	}
+	if code := send("B"); code != cmderrors.ExitOK || !strings.Contains(operation, `"http://b"`) {
+		t.Errorf("exit %d %s", code, operation)
+	}
+	if code := send("C"); code != cmderrors.ExitUserError || operation != "" {
+		t.Errorf("exit %d %s", code, operation)
+	}
+}
+
+// A file which can not be read exits 100 before anything is sent.
+func TestRecheckMissingFile(t *testing.T) {
+	c, rec := newRecheckCLI(t)
+	missing := filepath.Join(t.TempDir(), "missing")
+	for _, command := range []string{
+		"software versions create --software 1 --version 1",
+		"firmware versions create --firmware 1 --version 1",
+		"firmware patches create --firmware 1 --version 2 --dependencyVersion 1",
+		"microservices create --name a",
+	} {
+		rec.take()
+		_, code, message, _ := c.run(t, noPipe, append(strings.Fields(command), "--file", missing, "--force")...)
+		if code != cmderrors.ExitError || !strings.Contains(message, "commandError: open ") {
+			t.Errorf("%s: exit %d %q", command, code, message)
+		}
+		if requests := rec.take(); len(requests) != 0 {
+			t.Errorf("%s: requests %v", command, requests)
+		}
+	}
+}
+
+// The space around a user name is not part of the name.
+func TestRecheckUserName(t *testing.T) {
+	c, rec := newRecheckCLI(t)
+	for _, command := range [][]string{
+		{"users", "get", "--id", " peter "},
+		{"users", "listUserMembership", "--id", " peter "},
+		{"userroles", "getRoleReferenceCollectionFromUser", "--user", " peter "},
+	} {
+		rec.take()
+		c.run(t, noPipe, command...)
+		requests := rec.take()
+		if len(requests) == 0 || !strings.Contains(requests[len(requests)-1].path+"/", "/peter/") {
+			t.Errorf("%v: %v", command, requests)
 		}
 	}
 }

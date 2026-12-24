@@ -96,29 +96,32 @@ func (n *CmdExecute) RunE(cmd *cobra.Command, args []string) error {
 
 	// No API client: the template result is yielded as a document directly,
 	// so everything downstream is shared with API commands.
+	// --raw prints an array as a whole, unless the elements are selected
+	whole := r.Config.RawOutput() && len(r.Config.GetJSONSelect()) == 0
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		body, err := in.Body()
 		if err != nil {
 			return nil, err
 		}
 		return func(context.Context) any {
-			return c8ystream.FromDocs(documents(body)...)
+			return c8ystream.FromDocs(documents(body, whole)...)
 		}, nil
 	})
 }
 
 // documents are the documents of a template result: an array result is one
 // document per element (none for an empty array), as in v2.60.0, so that the
-// elements can be piped to another command
-func documents(body []byte) []jsondoc.JSONDoc {
-	if res := gjson.ParseBytes(body); res.IsArray() && gjson.ValidBytes(body) {
+// elements can be piped to another command. whole keeps it as one document.
+func documents(body []byte, whole bool) []jsondoc.JSONDoc {
+	body = formatOutput(body)
+	if res := gjson.ParseBytes(body); !whole && res.IsArray() && gjson.ValidBytes(body) {
 		docs := make([]jsondoc.JSONDoc, 0, len(res.Array()))
 		for _, item := range res.Array() {
 			docs = append(docs, jsondoc.New([]byte(item.Raw)))
 		}
 		return docs
 	}
-	return []jsondoc.JSONDoc{jsondoc.New(formatOutput(body))}
+	return []jsondoc.JSONDoc{jsondoc.New(body)}
 }
 
 func formatOutput(response []byte) []byte {

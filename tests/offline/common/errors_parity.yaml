@@ -148,6 +148,17 @@ tests:
         - "[404]"
         - "https://cumulocity.com/api/core/ ["
 
+  It prints the selected properties of the error and then the whole error with --withError and --select:
+    command: |
+      c8y inventory get --id 999999 --withError --select message -o json -c 2>/dev/null
+    exit-code: 4
+    stdout:
+      line-count: 2
+      lines:
+        1: "{\"message\":\"Finding device data from database failed : No managedObject for id '999999'!\"}"
+      contains:
+        - '{"errorType":"serverError","message":"Finding device data'
+
   It prints only the JSON of the error with --withError:
     command: |
       c8y devices get --id 999999 --withError

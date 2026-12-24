@@ -3,6 +3,7 @@ package c8ystream
 import (
 	"io"
 	"strings"
+	"unicode"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonfilter"
@@ -154,9 +155,10 @@ func (e *selectionCSVRenderer) Write(doc jsondoc.JSONDoc) error {
 	if e.completion {
 		row = jsonfilter.CompletionLine(selection)
 	} else {
-		// as v2.60.0: the row is trimmed, and a document without any of the
-		// values prints no line
-		row = strings.TrimSpace(selection.CSV(e.separator))
+		// as v2.60.0: the end of the row is trimmed, and a document without any
+		// of the values prints no line. The start is kept, as an empty first
+		// column of tsv is a tab.
+		row = strings.TrimRightFunc(selection.CSV(e.separator), unicode.IsSpace)
 	}
 	if row == "" {
 		return nil

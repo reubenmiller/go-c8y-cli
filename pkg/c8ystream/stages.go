@@ -33,6 +33,10 @@ type ErrorCollector struct {
 	// logged every failed job to stderr immediately, with only the aggregate
 	// ("jobs completed with N errors") at the end.
 	Log func(error)
+
+	// LogAfterEmit reports the error after its document was yielded, so that
+	// what Log prints on stdout follows the document.
+	LogAfterEmit bool
 }
 
 // Stage returns the stream stage that performs the collection.
@@ -47,7 +51,7 @@ func (c *ErrorCollector) Stage() output.Stage {
 					continue
 				}
 				c.Errors = append(c.Errors, err)
-				if c.Log != nil {
+				if c.Log != nil && !c.LogAfterEmit {
 					c.Log(err)
 				}
 				if c.Emit != nil {
@@ -56,6 +60,9 @@ func (c *ErrorCollector) Stage() output.Stage {
 							return
 						}
 					}
+				}
+				if c.Log != nil && c.LogAfterEmit {
+					c.Log(err)
 				}
 				if c.Max > 0 && len(c.Errors) >= c.Max {
 					// --abortOnErrors: surface the dedicated aborted exit code (103),

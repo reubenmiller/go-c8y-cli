@@ -225,11 +225,15 @@ func jobPages(all []templatePage) []templatePage {
 }
 
 // emptyPage reports whether body is a page of a list without items: an empty
-// array, or a collection whose arrays are all empty.
+// array, or a collection whose arrays are all empty. A document with an id is an
+// item (e.g. an object which is polled), also when its arrays are empty.
 func emptyPage(body []byte) bool {
 	res := gjson.ParseBytes(body)
 	if res.IsArray() {
 		return len(res.Array()) == 0
+	}
+	if res.Get("id").Exists() {
+		return false
 	}
 	arrays, items := 0, 0
 	res.ForEach(func(_, value gjson.Result) bool {
