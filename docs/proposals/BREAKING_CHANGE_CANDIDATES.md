@@ -444,13 +444,20 @@ Found by the recheck of v3 (December 2026), kept as they are:
 
 ### Given values which can not be used
 
-Applied on v3, checked against `v2.60.0` on a fake server. v3 exits with 101 and sends nothing.
+Applied on v3, checked against `v2.60.0` on a fake server. v3 exits with an error (mostly 101) and sends nothing.
 
 - **A list flag with only separators** (`--device ","`, `--status ","`): `v2.60.0` ignored the flag, so `alarms deleteCollection --device ","` sent a delete without a source.
 - **`applications versions delete` without `--version` and `--tag`**: `v2.60.0` sent the delete without a query.
 - **`userroles addRoleToUser` and `addRoleToGroup` without a role, `userreferences addUserToGroup --user " "`**: `v2.60.0` sent `{}` or `{"user":{"self":" "}}`.
-- **Piped input without a usable id**: `{}` for `deviceregistration register` and `getCredentials` was sent as the body, `{"id":null}` for `notification2 tokens unsubscribe` was sent as `token=null`, and `null` for `userroles addRoleToGroup` as the role.
+- **Piped input without a usable id**: `{}` for `deviceregistration register` and `getCredentials` was sent as the body, `{"id":null}` for `notification2 tokens unsubscribe` was sent as `token=null`, and `{"id":null}` for `userroles addRoleToGroup` as the role `null`.
 - **`devices statistics list --type weekly`**: `v2.60.0` put the value into the path.
+- **A date which refers to an empty property** (`--dateFrom -.x` with `{"x":""}`): `v2.60.0` used the current time.
+- **`c8y api DELETE /x/%s` without input**: `v2.60.0` sent the text `%s` in the path (exit code 4 on v3).
+
+Read in another way, the request is sent:
+
+- **An empty part of a list flag** (`--device "11,"`) is ignored: `v2.60.0` repeated the value before it, or left it out.
+- **References to the input** (`-`, `-.x`) work for more flags. `v2.60.0` sent the literal text for list flags of a body or query, used the name of the flag as the name of the property (`inventory update --newName -.x` sent `newName`), or left the flag out when two flags refer to the input.
 
 ## Part 3: still to verify
 

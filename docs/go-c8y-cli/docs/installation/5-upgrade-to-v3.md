@@ -71,8 +71,15 @@ Version 3 stops with an error and sends nothing in these cases. Version 2 sent a
 - A list flag which only has separators, such as `--device ","`. Version 2 ignored the flag. `alarms deleteCollection --device ","` deleted the alarms of all devices.
 - `applications versions delete` without `--version` and `--tag`. Version 2 sent the delete without a filter.
 - `userroles addRoleToUser` and `addRoleToGroup` without a role, and `userreferences addUserToGroup` with a `--user` of only spaces. Version 2 sent a body without the role or the user.
-- Piped input without a usable id, such as `{}`, for `deviceregistration register` and `getCredentials`. Version 2 sent it. The same applies to `null` for `notification2 tokens unsubscribe` and `userroles addRoleToGroup`.
+- Piped input without a usable id, such as `{}`, for `deviceregistration register` and `getCredentials`. Version 2 sent it. The same applies to an id which is `null`, such as `{"id":null}`, for `notification2 tokens unsubscribe` and `userroles addRoleToGroup`. Version 2 sent the text `null`.
 - `devices statistics list --type` with a value other than `daily` or `monthly`. Version 2 sent it as a part of the path.
+- A date which refers to an empty property of the input, such as `--dateFrom -.start` with `{"start":""}`. Version 2 used the current time.
+- `c8y api` with a url such as `/x/%s` and without input. Version 2 sent the text `%s`.
+
+Version 3 also reads these values in another way:
+
+- An empty part of a list flag is ignored. `--device "11,"` is the device 11. Version 2 used the device 11 twice.
+- `-` and `-.property` refer to the input for more flags, for example `inventory update --id 11 --newName -.name`. Version 2 sent the text `-.name` for some flags, and for others it left the flag out or used it as the name of the property.
 
 ## Output
 
