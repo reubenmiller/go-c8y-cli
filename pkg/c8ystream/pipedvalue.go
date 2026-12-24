@@ -51,7 +51,7 @@ func isEmptyList(item []byte) bool {
 
 // SubscribeDevice returns the device of a realtime subscription: "*" (every
 // device) when the flag is not given, else a reference to the device. As in
-// v2.60.0 an empty value ("--device ”", e.g. of an unset variable) is an error.
+// v2.60.0 an empty value (e.g. of an unset variable) is an error.
 func (in *Resolver) SubscribeDevice(flag string) (string, error) {
 	device := in.String(flag)
 	switch {

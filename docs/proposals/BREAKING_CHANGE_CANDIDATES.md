@@ -353,6 +353,12 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **v2.59.0 and v2.60.0**: a table cell is the JSON text of a value without the quotes around it. A quote inside stays escaped, and a value which ends with a quote loses it: `say "hi"` is shown as `say \"hi\`. v3 does the same. JSON and csv output are right.
 - **Proposed**: decode a string before it is written to a cell.
 
+### 32b. An empty filter flag of a delete
+
+- **Today (as `v2.60.0`)**: `alarms deleteCollection --device ''` ignores the flag and sends the delete without a source. A script with an unset variable (`--device "$DEVICE"`) then deletes the alarms of all devices. The same applies to the other `deleteCollection` commands and filters. `--device ' '` and `--device ','` already stop.
+- **Proposed**: a filter flag which is given with an empty value stops a delete with an error, and nothing is sent.
+- **Breaks**: a script which passes an empty value to mean "no filter" has to leave the flag out.
+
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.
