@@ -4,10 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 )
 
 // ExactArgsOrExample returns an error if there are not exactly n args or --examples is not used
@@ -88,4 +91,53 @@ func WithQueryParameterRequiredTogether(name ...string) QueryValidator {
 		}
 		return err
 	}
+}
+
+// CheckNotEmpty returns an error when the flag is given without a value, e.g.
+// --device "$DEVICE" with an unset variable. A flag which is not given, or
+// which the command does not have, is no error.
+func CheckNotEmpty(cmd *cobra.Command, name string) error {
+	f := cmd.Flags().Lookup(name)
+	if f == nil || !f.Changed {
+		return nil
+	}
+	values := []string{f.Value.String()}
+	if list, ok := f.Value.(pflag.SliceValue); ok {
+		values = list.GetSlice()
+	}
+	if slices.ContainsFunc(values, func(v string) bool { return v != "" }) {
+		return nil
+	}
+	return cmderrors.CommandError{
+		ErrorType: cmderrors.ErrTypeCommand,
+		Message:   "missing required parameters. [" + name + "]",
+		ExitCode:  cmderrors.ExitError,
+	}
+}
+
+// noDeleteFilters are flags of a delete which do not select what is deleted.
+var noDeleteFilters = []string{FlagDataName, FlagDataTemplateName, FlagDataTemplateVariablesName, FlagProcessingModeName}
+
+// CheckDeleteFilters returns an error when a flag of a command which deletes is
+// given without a value. v2.60.0 left such a filter out, so that more was
+// deleted than asked for. It also marks the command, so that an empty value of
+// the input is refused (see IsDeleteFilter).
+func CheckDeleteFilters(cmd *cobra.Command) error {
+	if cmd.Annotations == nil {
+		cmd.Annotations = map[string]string{}
+	}
+	cmd.Annotations[AnnotationValueDelete] = "true"
+
+	var err error
+	cmd.NonInheritedFlags().VisitAll(func(f *pflag.Flag) {
+		if err == nil && IsDeleteFilter(cmd, f.Name) {
+			err = CheckNotEmpty(cmd, f.Name)
+		}
+	})
+	return err
+}
+
+// IsDeleteFilter reports whether the flag selects what a command deletes.
+func IsDeleteFilter(cmd *cobra.Command, name string) bool {
+	return cmd.Annotations[AnnotationValueDelete] != "" && !slices.Contains(noDeleteFilters, name)
 }

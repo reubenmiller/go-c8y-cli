@@ -171,6 +171,50 @@ func TestEmptyDeviceIsAnError(t *testing.T) {
 	}
 }
 
+// An empty filter flag never makes a delete wider: nothing is sent, also when
+// the empty value is read from the input.
+func TestEmptyFilterOfADeleteIsAnError(t *testing.T) {
+	c := newCLI(t)
+	filters := map[string][]string{
+		"alarms deleteCollection --device 11":                       {"createdFrom", "createdTo", "dateFrom", "dateTo", "severity", "status", "type"},
+		"applications versions delete --application 11 --version 1": {"tag"},
+		"applications versions delete --application 11 --tag 1":     {"version"},
+		"events deleteCollection --device 11":                       {"createdFrom", "createdTo", "dateFrom", "dateTo", "fragmentType", "type"},
+		"firmware patches delete --id 11":                           {"firmware"},
+		"firmware versions delete --id 11":                          {"firmware"},
+		"measurements deleteCollection --device 11":                 {"dateFrom", "dateTo", "fragmentType", "type"},
+		"notification2 subscriptions deleteBySource --device 11":    {"context"},
+		"operations deleteCollection --device 11":                   {"agent", "dateFrom", "dateTo", "status"},
+		"software versions delete --id 11":                          {"software"},
+		"ui plugins versions delete --plugin 11 --version 1":        {"tag"},
+	}
+	for command, names := range filters {
+		for _, name := range names {
+			_, code, message, _ := c.run(t, noPipe, append(strings.Fields(command), "--force", "--"+name, "")...)
+			if len(c.uris) != 0 || code != cmderrors.ExitError || !strings.Contains(message, "missing required parameters. ["+name+"]") {
+				t.Errorf("%s --%s '': sent %q, exit code %d (%s)", command, name, c.uris, code, message)
+			}
+			_, code, message, requests := c.run(t, `{"a":""}`, append(strings.Fields(command), "--force", "--"+name, "-.a")...)
+			writes := slices.DeleteFunc(requests, func(r string) bool { return strings.HasPrefix(r, "GET ") })
+			if len(writes) != 0 || code == cmderrors.ExitOK {
+				t.Errorf("%s --%s -.a: sent %q, exit code %d (%s)", command, name, writes, code, message)
+			}
+		}
+	}
+
+	// other commands and flags keep the empty value of v2.60.0
+	for _, tc := range []struct{ args, want string }{
+		{"alarms list --type=", "GET /alarm/alarms?pageSize="},
+		{"api DELETE /event/events/1 --data=", "DELETE /event/events/1"},
+		{"events delete --id 1 --processingMode=", "DELETE /event/events/1"},
+	} {
+		_, code, message, _ := c.run(t, noPipe, append(strings.Fields(tc.args), "--force")...)
+		if len(c.uris) != 1 || !strings.HasPrefix(c.uris[0], tc.want) || code != cmderrors.ExitOK {
+			t.Errorf("%s: sent %q, exit code %d (%s)", tc.args, c.uris, code, message)
+		}
+	}
+}
+
 // "c8y api" sends nothing when the url needs a value which the input does not
 // have, and joins the path as v2.60.0 did.
 func TestAPIURLNeedsTheInputValue(t *testing.T) {

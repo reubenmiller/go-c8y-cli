@@ -3,7 +3,6 @@ package iterator
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -87,21 +86,10 @@ type InputRefIterator struct {
 	fn         func(string) (string, error)
 }
 
-// NewInputRefIterator returns an iterator bound to cursor which reads the first
-// of the properties and applies format (e.g. "(name eq '%s')") to a value which
-// is not empty. The reference is the value of the flag, which is used as it is
-// when there is no input.
-func NewInputRefIterator(cursor *InputCursor, reference string, properties []string, format string) *InputRefIterator {
-	return NewInputRefFuncIterator(cursor, reference, properties, func(v string) (string, error) {
-		if v == "" || format == "" {
-			return v, nil
-		}
-		return fmt.Sprintf(format, v), nil
-	})
-}
-
-// NewInputRefFuncIterator is NewInputRefIterator with a function which is applied
-// to the value (e.g. a relative-time to ISO conversion).
+// NewInputRefFuncIterator returns an iterator bound to cursor which reads the
+// first of the properties and applies fn to its value (e.g. a format, or a
+// relative-time to ISO conversion). The reference is the value of the flag,
+// which is used as it is when there is no input.
 func NewInputRefFuncIterator(cursor *InputCursor, reference string, properties []string, fn func(string) (string, error)) *InputRefIterator {
 	return &InputRefIterator{cursor: cursor, reference: reference, properties: properties, fn: fn}
 }

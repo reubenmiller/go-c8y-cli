@@ -377,7 +377,7 @@ func (in *Resolver) BodyFile() (*os.File, error) {
 // the property ends the input, and nothing is sent. A list flag and --tenant
 // hold a reference, where the item fails with "no matching items found"
 // instead, also when the value is empty. So does an empty filter of an
-// inventory query.
+// inventory query or of a delete.
 func (in *Resolver) refForFlag(flag, reference string) string {
 	value, ok := in.lookupReference(flag, reference)
 	switch {
@@ -387,7 +387,7 @@ func (in *Resolver) refForFlag(flag, reference string) string {
 		}
 	case !ok:
 		in.end = true
-	case value == "" && in.r.filtersInventory(flag):
+	case value == "" && (in.r.filtersInventory(flag) || flags.IsDeleteFilter(in.r.Cmd, flag)):
 		in.err = cmderrors.ErrNoMatchesFound
 	}
 	return value
