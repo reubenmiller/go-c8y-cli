@@ -30,8 +30,12 @@ func CompatLines(root *cobra.Command) []string {
 			if f.Name == "help" {
 				return
 			}
+			defValue := f.DefValue
+			if defValue == "" && f.Value.Type() == "stringSlice" {
+				defValue = "[]" // an empty list, see c8ystream.ReferenceFlagP
+			}
 			lines = append(lines, fmt.Sprintf("%s --%s\tshorthand=%s type=%s default=%q noOptDefault=%q hidden=%t",
-				path, f.Name, f.Shorthand, f.Value.Type(), f.DefValue, f.NoOptDefVal, f.Hidden))
+				path, f.Name, f.Shorthand, f.Value.Type(), defValue, f.NoOptDefVal, f.Hidden))
 		})
 		for _, child := range cmd.Commands() {
 			visit(child)

@@ -14,6 +14,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+	"github.com/spf13/pflag"
 )
 
 func TestObjectAndDeviceRef(t *testing.T) {
@@ -261,5 +262,17 @@ func TestObjectFlagsUseObjectRef(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The help shows no default for a flag without one.
+func TestReferenceFlagHasNoEmptyDefaultInHelp(t *testing.T) {
+	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	c8ystream.ReferenceFlag(flags, "id", []string{""}, "Device")
+	c8ystream.ReferenceFlag(flags, "group", nil, "Group")
+	c8ystream.ReferenceFlag(flags, "other", []string{"a"}, "Other")
+	usage := flags.FlagUsages()
+	if strings.Contains(usage, "default []") || !strings.Contains(usage, "default [a]") {
+		t.Errorf("usage:\n%s", usage)
 	}
 }
