@@ -19,8 +19,8 @@ github.com/gorilla/websocket v1.5.3 h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aN
 github.com/gorilla/websocket v1.5.3/go.mod h1:YR8l580nyteQvAITg2hZ9XVh4b55+EU/adAjf1fMHhE=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
-github.com/reubenmiller/go-c8y/v2 v2.0.0-20261225151038-c89373716e8b h1:fB7i2J1+t+bK3R6DgzO7qrTpSVPlvV4FL+Y37BXPfAk=
-github.com/reubenmiller/go-c8y/v2 v2.0.0-20261225151038-c89373716e8b/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
+github.com/reubenmiller/go-c8y/v2 v2.0.0-20261225152116-a81b73c8e869 h1:WAJ82p55HqQmciKR9qwLQbMw5LWYwkrcVXsk0D1G6fw=
+github.com/reubenmiller/go-c8y/v2 v2.0.0-20261225152116-a81b73c8e869/go.mod h1:9Z8ByG0asbNNXdxMBHb39wd2e6sR/DS+ZypU93S/9R4=
 github.com/russross/blackfriday/v2 v2.1.0/go.mod h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=
 github.com/smallstep/pkcs7 v0.2.3 h1:bhoQ3TeZmdoXTatcwxCbk+FMcdsyr0gYrrW2Xq2qr+s=
 github.com/smallstep/pkcs7 v0.2.3/go.mod h1:7STkdKhZaZe4xNEXTtY4j1NGeST1gYM4GA40kC5iqr8=
