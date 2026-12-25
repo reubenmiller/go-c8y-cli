@@ -46,3 +46,33 @@ tests:
       exactly: |
         same alarm
         two,MINOR
+
+  It creates agents and groups once:
+    command: |
+      NAME="cli-upsert-kinds-$$-$(date +%s)"
+      trap 'c8y inventory find --query "name eq '"'$NAME*'"'" | c8y inventory delete --force > /dev/null' EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y agents upsert --name "$NAME-a"
+      m c8y agents upsert --name "$NAME-a"
+      c8y agents get --id "$NAME-a" --select "com_cumulocity_model_Agent,c8y_IsDevice" --output json --compact
+      m c8y devicegroups upsert --id "ext:c8y_CliUpsertTest:$NAME" --name "$NAME-g" --type c8y_DeviceSubgroup
+      m c8y devicegroups upsert --id "ext:c8y_CliUpsertTest:$NAME" --data a=1
+      c8y devicegroups get --id "$NAME-g" --select type,a --output csv
+      m c8y smartgroups upsert --name "$NAME-s" --query "type eq 'x'" --invisible
+      m c8y smartgroups upsert --name "$NAME-s" --query "type eq 'x'"
+      m c8y smartgroups upsert --name "$NAME-s" --invisible=false
+      c8y smartgroups get --id "$NAME-s" --select "type,c8y_DeviceQueryString,c8y_IsDynamicGroup" --output json --compact
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        {"c8y_IsDevice":{},"com_cumulocity_model_Agent":{}}
+        POST
+        PUT
+        c8y_DeviceSubgroup,1
+        POST
+        GET
+        PUT
+        {"c8y_DeviceQueryString":"type eq 'x'","c8y_IsDynamicGroup":{},"type":"c8y_DynamicGroup"}

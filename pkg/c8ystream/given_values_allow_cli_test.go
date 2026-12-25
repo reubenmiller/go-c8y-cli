@@ -178,6 +178,7 @@ var allowedValues = map[string]struct {
 	"agents upsert --createOnly":                                              {[]string{"false"}, "false is the default: an existing object is updated"},
 	"devicegroups upsert --createOnly":                                        {[]string{"false"}, "false is the default: an existing object is updated"},
 	"smartgroups upsert --createOnly":                                         {[]string{"false"}, "false is the default: an existing object is updated"},
+	"smartgroups upsert --invisible":                                          {[]string{"false"}, "false sends c8y_IsDynamicGroup without the marker, which shows a hidden group again"},
 	"inventory upsert --createOnly":                                           {[]string{"false"}, "false is the default: an existing object is updated"},
 	"devices list --agents":                                                   {[]string{"false"}, "a part of the query or body which only true adds, as v2.60.0"},
 	"devices services create --type":                                          {[]string{" ", "zzval", "-.zzpath"}, "the type of a service is always c8y_Service, as v2.60.0"},
