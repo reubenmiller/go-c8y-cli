@@ -30,6 +30,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdAlarms {
 	// Subcommands
 	cmd.AddCommand(NewListCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateCmd(f).GetCommand())
+	cmd.AddCommand(NewUpsertCmd(f).GetCommand())
 	cmd.AddCommand(NewUpdateCollectionCmd(f).GetCommand())
 	cmd.AddCommand(NewGetCmd(f).GetCommand())
 	cmd.AddCommand(NewUpdateCmd(f).GetCommand())

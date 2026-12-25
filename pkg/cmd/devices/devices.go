@@ -30,6 +30,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdDevices {
 	cmd.AddCommand(NewUpdateCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateCmd(f).GetCommand())
+	cmd.AddCommand(NewUpsertCmd(f).GetCommand())
 	cmd.AddCommand(NewGetSupportedMeasurementsCmd(f).GetCommand())
 	cmd.AddCommand(NewGetSupportedSeriesCmd(f).GetCommand())
 	cmd.AddCommand(NewAssignChildCmd(f).GetCommand())

@@ -103,6 +103,18 @@ func allowedDifferences() map[string]string {
 		"identity find --name",
 		"identity find --type",
 	)
+	for _, command := range []string{"alarms upsert", "devices upsert", "inventory upsert"} {
+		add(newCommand, command)
+		for _, flag := range []string{"type", "data", "template", "templateVars", "processingMode"} {
+			add(newCommand, command+" --"+flag)
+		}
+	}
+	for _, command := range []string{"devices upsert", "inventory upsert"} {
+		add(newCommand, command+" --id", command+" --name", command+" --createOnly")
+	}
+	for _, flag := range []string{"device", "severity", "status", "text", "time"} {
+		add(newCommand, "alarms upsert --"+flag)
+	}
 	return allowed
 }
 

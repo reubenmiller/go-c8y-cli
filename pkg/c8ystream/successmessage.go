@@ -23,10 +23,7 @@ func (r *Runner) installSilentSuccessMessage(client *apiv2.Client) {
 	if client == nil {
 		return
 	}
-	if r.Config.GetOutputTemplate() != "" {
-		return
-	}
-	if !r.Config.ForceTTY() && !(r.Factory.IOStreams.IsStdoutTTY() && !r.Config.ShowProgress()) {
+	if !r.showsSuccessMessage() {
 		return
 	}
 	client.Use(observeResponses(func(o observedResponse) {
@@ -63,4 +60,13 @@ func (r *Runner) installSilentSuccessMessage(client *apiv2.Client) {
 		}
 		fmt.Fprintf(r.Factory.IOStreams.ErrOut, "%s %s %s => %s\n", cs.SuccessIconWithColor(actionColor), actionText, raw.Request.URL.Path, raw.Status)
 	}))
+}
+
+// showsSuccessMessage reports whether the user sees messages about successful
+// requests: in a terminal, without a progress bar or an output template.
+func (r *Runner) showsSuccessMessage() bool {
+	if r.Config.GetOutputTemplate() != "" {
+		return false
+	}
+	return r.Config.ForceTTY() || (r.Factory.IOStreams.IsStdoutTTY() && !r.Config.ShowProgress())
 }
