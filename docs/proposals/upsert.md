@@ -90,7 +90,7 @@ go build -o .bin/c8y-fakeserver github.com/reubenmiller/go-c8y/v2/cmd/c8y-fakese
 .bin/c8y-fakeserver -tenant t1
 ```
 
-It prints its address as `C8Y_HOST=...`. Set that and any `C8Y_USER` and `C8Y_PASSWORD` in a second terminal.
+It prints its address as `C8Y_HOST=...`. Set that in a second terminal, with `C8Y_TENANT=t1`, `C8Y_USER=admin` and `C8Y_PASSWORD=admin-pass`.
 
 ## Questions
 
