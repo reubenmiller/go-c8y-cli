@@ -16,6 +16,9 @@ c8y inventory upsert --name "Berlin 01" --type myapp_Site
 c8y agents upsert --name agent01
 c8y devicegroups upsert --name "Building A"
 c8y smartgroups upsert --name "Pumps" --query "type eq 'c8y_Pump'"
+c8y software upsert --name python3-requests --softwareType apt
+c8y firmware upsert --name iot-linux --description "Linux image"
+c8y configuration upsert --name "agent config" --configurationType agentConfig --file agent.toml
 c8y alarms upsert --device ext:c8y_Serial:ABC123 --type myapp_Leak --severity MAJOR --text "Leak"
 ```
 
@@ -87,7 +90,14 @@ result := client.Devices.Upsert(ctx, managedobjects.ByExternalID("c8y_Serial", "
 
 `ManagedObjects.Upsert` and `Devices.Upsert` are new, and hold all the rules above. Their options are not the `CreateOptions` which the other `Upsert` methods take, because `KeepExisting` and `CreateFragments` (values which are only sent with a create) have no meaning for a create.
 
-The `Upsert` of software, firmware and configuration compares nested values differently: a fragment which has more keys than the given one counts as equal. That should become the same rule before the CLI uses it.
+The `Upsert` of software, firmware and configuration follows the same rules, so a fragment is compared as a whole there too. Their options are `UpsertOptions`. Versions and patches are not changed.
+
+### Software, firmware and configuration
+
+- A name is used together with `--softwareType` or `--configurationType` when it is given, as the same name with another type is another item.
+- `type` and `c8y_Global` are only sent with a create. A new item gets the type of its kind: a name or an external id with another `type` is an error, as the item would not be found again.
+- A new item needs a name, also with an external id.
+- With `--file` an existing configuration is always updated, as the file is uploaded again. Nothing is uploaded with `--createOnly` for a configuration which exists, or when the upsert fails.
 
 ## Try it without a tenant
 

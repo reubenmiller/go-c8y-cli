@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	c8ymodel "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
@@ -107,11 +107,11 @@ func ExplicitObjectRef(value string) (string, error) {
 // RepositoryDefaults returns the type and the c8y_Global fragment of a new
 // repository item, for the properties which the body does not set. An upsert only
 // sends them with a create.
-func RepositoryDefaults(body json.RawMessage, objectType string) []model.Fragment {
-	var defaults []model.Fragment
-	for _, fragment := range []model.Raw{
-		model.Frag("type", objectType),
-		model.Frag("c8y_Global", map[string]any{}),
+func RepositoryDefaults(body json.RawMessage, objectType string) []c8ymodel.Fragment {
+	var defaults []c8ymodel.Fragment
+	for _, fragment := range []c8ymodel.Raw{
+		c8ymodel.Frag("type", objectType),
+		c8ymodel.Frag("c8y_Global", map[string]any{}),
 	} {
 		if !gjson.GetBytes(body, fragment.Key).Exists() {
 			defaults = append(defaults, fragment)

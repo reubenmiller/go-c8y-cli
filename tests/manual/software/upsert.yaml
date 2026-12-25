@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates software, firmware and configuration once:
+    command: |
+      NAME="cli-upsert-repo-$$-$(date +%s)"
+      FILE="${TMPDIR:-/tmp}/$NAME.toml"
+      cleanup() {
+        for id in $(c8y inventory find --query "name eq '$NAME*'" --select id --output csv); do
+          c8y inventory delete --id "$id" --forceCascade --force > /dev/null
+        done
+        rm -f "$FILE"
+      }
+      trap cleanup EXIT
+      echo a=1 > "$FILE"
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y software upsert --name "$NAME-s" --softwareType apt --description one
+      m c8y software upsert --name "$NAME-s" --softwareType apt --description one
+      m c8y software upsert --name "$NAME-s" --softwareType apt --description two
+      m c8y software upsert --name "$NAME-s" --softwareType rpm
+      c8y software get --id "query:name eq '$NAME-s' and softwareType eq 'apt'" --select type,softwareType,description --output csv
+
+      m c8y firmware upsert --id "ext:c8y_CliUpsertTest:$NAME" --name "$NAME-f" --deviceType c8y_Linux
+      m c8y firmware upsert --id "ext:c8y_CliUpsertTest:$NAME" --description one
+      m c8y firmware upsert --name "$NAME-f" --createOnly --description two
+      c8y firmware get --id "$NAME-f" --select type,description --output csv
+
+      m c8y configuration upsert --name "$NAME-c" --configurationType cli_Upsert --file "$FILE"
+      URL=$(c8y configuration get --id "$NAME-c" --select url --output csv)
+      m c8y configuration upsert --name "$NAME-c" --configurationType cli_Upsert --file "$FILE" --createOnly
+      [ "$(c8y configuration get --id "$NAME-c" --select url --output csv)" = "$URL" ] && echo same file
+      m c8y configuration upsert --name "$NAME-c" --configurationType cli_Upsert --file "$FILE"
+      [ "$(c8y configuration get --id "$NAME-c" --select url --output csv)" != "$URL" ] && echo new file
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        POST
+        c8y_Software,apt,two
+        POST
+        PUT
+        GET
+        c8y_Firmware,one
+        POST
+        GET
+        same file
+        PUT
+        new file
