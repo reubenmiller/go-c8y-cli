@@ -208,7 +208,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -253,7 +253,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -262,7 +262,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -271,7 +271,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -280,7 +280,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -289,7 +289,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -316,7 +316,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --device (stringSlice) default=[]
+      flag: --device (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --service (stringSlice) default=[]
       flag: --template (string) default=
@@ -326,7 +326,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -336,7 +336,7 @@ file: body_cumulocity.yaml
       runnable: true
       flag: --data (stringArray) default=[]
       flag: --processingMode (string) default=
-      flag: --sourceFirmware (stringSlice) default=[]
+      flag: --sourceFirmware (stringSlice) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
       flag: --version (string) default=
@@ -356,7 +356,7 @@ file: body_cumulocity.yaml
       flag: --data (stringArray) default=[]
       flag: --patch (stringSlice) default=[]
       flag: --processingMode (string) default=
-      flag: --sourceFirmware (stringSlice) default=[]
+      flag: --sourceFirmware (stringSlice) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
     cmd: firmwarepatchName
@@ -364,7 +364,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --firmware (stringSlice) default=[]
+      flag: --firmware (stringSlice) default=
       flag: --patch (string) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
@@ -375,7 +375,7 @@ file: body_cumulocity.yaml
       runnable: true
       flag: --data (stringArray) default=[]
       flag: --processingMode (string) default=
-      flag: --sourceFirmware (stringSlice) default=[]
+      flag: --sourceFirmware (stringSlice) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
       flag: --version (stringSlice) default=[]
@@ -384,7 +384,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --firmware (stringSlice) default=[]
+      flag: --firmware (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -458,7 +458,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -467,7 +467,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --id (stringSlice) default=[]
+      flag: --id (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -477,7 +477,7 @@ file: body_cumulocity.yaml
       runnable: true
       flag: --data (stringArray) default=[]
       flag: --processingMode (string) default=
-      flag: --software (stringSlice) default=[]
+      flag: --software (stringSlice) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
       flag: --version (string) default=
@@ -496,7 +496,7 @@ file: body_cumulocity.yaml
       runnable: true
       flag: --data (stringArray) default=[]
       flag: --processingMode (string) default=
-      flag: --software (stringSlice) default=[]
+      flag: --software (stringSlice) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
       flag: --version (stringSlice) default=[]
@@ -506,7 +506,7 @@ file: body_cumulocity.yaml
       runnable: true
       flag: --data (stringArray) default=[]
       flag: --processingMode (string) default=
-      flag: --sourceSoftware (stringSlice) default=[]
+      flag: --sourceSoftware (stringSlice) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
       flag: --version (string) default=
@@ -551,7 +551,7 @@ file: body_cumulocity.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --group (stringSlice) default=[]
+      flag: --group (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -624,7 +624,7 @@ file: features.yaml
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
       flag: --user (stringSlice) default=[]
-      flag: --usergroup (stringSlice) default=[]
+      flag: --usergroup (stringSlice) default=
       flag: --userself (stringSlice) default=[]
 file: filters.yaml
   cmd: filters
@@ -666,7 +666,7 @@ file: pipeline.yaml
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --device (stringSlice) default=[]
+      flag: --device (stringSlice) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
@@ -676,18 +676,18 @@ file: pipeline.yaml
       short: Get a device
       hidden: false
       runnable: true
-      flag: --device (stringSlice) default=[]
+      flag: --device (stringSlice) default=
     cmd: listGroupChildren
       short: List the child assets of a device group
       hidden: false
       runnable: true
-      flag: --group (stringSlice) default=[]
+      flag: --group (stringSlice) default=
     cmd: update
       short: Update a device
       hidden: false
       runnable: true
       flag: --data (stringArray) default=[]
-      flag: --device (stringSlice) default=[]
+      flag: --device (stringSlice) default=
       flag: --newName (string) default=
       flag: --processingMode (string) default=
       flag: --template (string) default=
@@ -742,7 +742,7 @@ file: presets.yaml
       flag: --creationTimeDateFrom (string) default=
       flag: --creationTimeDateTo (string) default=
       flag: --fragmentType (string) default=
-      flag: --group (stringSlice) default=[]
+      flag: --group (stringSlice) default=
       flag: --lastMessageDateFrom (string) default=
       flag: --lastMessageDateTo (string) default=
       flag: --name (string) default=
@@ -765,7 +765,7 @@ file: presets.yaml
       flag: --creationTimeDateFrom (string) default=
       flag: --creationTimeDateTo (string) default=
       flag: --fragmentType (string) default=
-      flag: --group (stringSlice) default=[]
+      flag: --group (stringSlice) default=
       flag: --lastMessageDateFrom (string) default=
       flag: --lastMessageDateTo (string) default=
       flag: --name (string) default=
@@ -788,7 +788,7 @@ file: presets.yaml
       flag: --creationTimeDateFrom (string) default=
       flag: --creationTimeDateTo (string) default=
       flag: --fragmentType (string) default=
-      flag: --group (stringSlice) default=[]
+      flag: --group (stringSlice) default=
       flag: --lastMessageDateFrom (string) default=
       flag: --lastMessageDateTo (string) default=
       flag: --name (string) default=
