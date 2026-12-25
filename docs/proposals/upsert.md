@@ -1,0 +1,110 @@
+# Proposal: create or update with one command
+
+Status: proposal of 2026-12-25 with a working prototype. The questions at the end are open.
+
+## Goal
+
+A script can say what should exist, and run again without an error and without a second object. Today that needs `get`, a check of the exit code, and then `create` or `update`.
+
+Everything is new. No existing command changes.
+
+## The commands of the prototype
+
+```bash
+c8y devices upsert --id ext:c8y_Serial:ABC123 --name "Pump 01" --type c8y_Pump
+c8y inventory upsert --name "Berlin 01" --type myapp_Site
+c8y alarms upsert --device ext:c8y_Serial:ABC123 --type myapp_Leak --severity MAJOR --text "Leak"
+```
+
+| The object | Request | Message in a terminal |
+|---|---|---|
+| does not exist | create | `✓ Created 10029 (Pump 01)` |
+| exists with other values | update with the given values | `✓ Updated 10029 (Pump 01)` |
+| already has the given values | none | `✓ Unchanged 10029 (Pump 01)` |
+
+The output is the object in all three cases, so the next command of a pipeline always gets it. The exit code is 0. A script which needs to know what happened reads the method of the request: `--outputTemplate "{method: request.method}"` gives `POST`, `PUT` or `GET`.
+
+### Get or create
+
+With `--createOnly` a missing object is created, and an existing one is returned as it is. Other values on the command line are then ignored, and no update is sent.
+
+```bash
+c8y devices upsert --id ext:c8y_Serial:ABC123 --name "Pump 01" --type c8y_Pump --createOnly
+```
+
+`--dry` sends the lookup, and shows the create or the update which would follow.
+
+### Many devices from a csv file
+
+```bash
+c8y util repeatcsv devices.csv \
+| c8y devices upsert --id "ext:c8y_Serial:-.serial" --template "{name: input.value.name, type: input.value.type}"
+```
+
+`-.serial` is the column of the file. It works today as the whole value of a flag, and new in this proposal as the last part of `ext:<type>:` and `name:`.
+
+## How the object is found
+
+| `--id` | Missing object | Note |
+|---|---|---|
+| `ext:<type>:<external id>` | created with the external id, in one request | The safest key. The platform accepts an external id once, so two scripts at the same time do not create two objects. |
+| `name:<name>`, or a plain name for devices | created with the name | Names are not unique. Two scripts at the same time can create two. |
+| not given | as `name:`, with the name of `--name`, `--template` or the piped object | |
+| an id, `query:<query>` | error | The new object would not have this id, or not match the query. Each run would create one more. |
+
+Nothing is sent when:
+
+- a name or a query matches more than one object. This is stricter than the other commands, which use the first match of a name.
+- the name has a `*`, which is a wildcard in a lookup.
+- the key is a name, and the body has another name. The next run would not find the object again. Use the external id or the id to rename an object.
+- the external id belongs to another kind of object, for example a group for `devices upsert`.
+- the key is empty, for example from an unset variable or an empty column.
+
+The `id` of a piped object is not used as the key. The object can come from another tenant, where the same id is another object.
+
+## How it is updated
+
+The update is the one of `c8y devices update`: only the given properties are sent, a given fragment replaces the whole fragment, and `null` removes it. No update is sent when it would change nothing, so `lastUpdated` does not change either.
+
+`c8y_IsDevice` is only sent with the create. An update would reset its content.
+
+Alarms are different. The platform finds the alarm itself, by its device and type (`POST /alarm/alarms/upsert`). It ignores cleared alarms, and always writes.
+
+The session has to allow both create and update. `--createOnly` needs create only.
+
+## SDK
+
+```go
+result := client.Devices.Upsert(ctx, managedobjects.ByExternalID("c8y_Serial", "ABC123"), devices.UpsertOptions{
+	Name: "Pump 01",
+	Type: "c8y_Pump",
+})
+// result.Status is op.StatusCreated, op.StatusUpdated or op.StatusSkipped
+```
+
+`ManagedObjects.Upsert` and `Devices.Upsert` are new, and hold all the rules above. Their options are not the `CreateOptions` which the other `Upsert` methods take, because `KeepExisting` and `CreateFragments` (values which are only sent with a create) have no meaning for a create.
+
+The `Upsert` of software, firmware and configuration compares nested values differently: a fragment which has more keys than the given one counts as equal. That should become the same rule before the CLI uses it.
+
+## Try it without a tenant
+
+The SDK has a small fake platform. In a checkout of this branch:
+
+```bash
+go build -o .bin/c8y-upsert ./cmd/c8y
+go build -o .bin/c8y-fakeserver github.com/reubenmiller/go-c8y/v2/cmd/c8y-fakeserver
+.bin/c8y-fakeserver -tenant t1
+```
+
+It prints its address as `C8Y_HOST=...`. Set that in a second terminal, with `C8Y_TENANT=t1`, `C8Y_USER=admin` and `C8Y_PASSWORD=admin-pass`.
+
+## Questions
+
+| | Question | a (built, recommended) | b |
+|---|---|---|---|
+| Q1 | A new command, or a flag of `create`? | `upsert` | `create --ifExists update` |
+| Q2 | May `--id` be left out? | yes, the name is the key | no, `--id` is required |
+| Q3 | An id or a query which matches nothing | error | create anyway |
+| Q4 | Create only when missing | the flag `--createOnly` | a separate command `getOrCreate` |
+| Q5 | A given fragment | replaces the whole fragment, as `update` | is merged into it |
+| Q6 | What comes next? | agents, device groups, smart groups, then software, firmware and configuration | only the three commands |

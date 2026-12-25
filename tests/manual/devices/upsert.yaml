@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates a device once and only sends changes:
+    command: |
+      NAME="cli-upsert-$$-$(date +%s)"
+      REF="ext:c8y_CliUpsertTest:$NAME"
+      trap 'c8y devices list --query "name eq '"'$NAME*'"'" | c8y devices delete --force > /dev/null' EXIT
+
+      upsert() { c8y devices upsert --id "$REF" --force "$@" --outputTemplate "{m: request.method, id: output.id}" --output json --compact; }
+      first=$(upsert --name "$NAME" --type t1 --template "{c8y_Test: {a: 1, b: ['x', {c: true}]}}")
+      ID=$(echo "$first" | c8y util show --select id --output csv)
+      show() { echo "$1 $(echo "$2" | c8y util show --select m --output csv)"; }
+      show created "$first"
+      show unchanged "$(upsert --name "$NAME" --type t1 --template "{c8y_Test: {a: 1, b: ['x', {c: true}]}}")"
+      show createOnly "$(upsert --type t2 --createOnly)"
+      show changed "$(upsert --type t2 --template "{c8y_Test: {a: 2}}")"
+      [ "$(c8y identity get --name "$NAME" --type c8y_CliUpsertTest --select managedObject.id --output csv)" = "$ID" ] && echo same id
+      c8y devices get --id "$ID" --select "type,c8y_Test.*" --output json --compact
+      c8y devices upsert --name "$NAME" --type t3 --force --select type --output csv
+      c8y devices upsert --name "$NAME-2" --force --select id --output csv > /dev/null && echo created by name
+    exit-code: 0
+    stdout:
+      exactly: |
+        created POST
+        unchanged GET
+        createOnly GET
+        changed PUT
+        same id
+        {"c8y_Test":{"a":2},"type":"t2"}
+        t3
+        created by name
+
+  It updates the alarm which is not cleared:
+    command: |
+      NAME="cli-upsert-alarm-$$-$(date +%s)"
+      ID=$(c8y devices create --name "$NAME" --force --select id --output csv)
+      trap 'c8y devices delete --id "$ID" --force > /dev/null' EXIT
+      upsert() { c8y alarms upsert --device "$ID" --type c8y_CliUpsertTest --force --select id --output csv "$@"; }
+      A=$(upsert --text one --severity MAJOR)
+      B=$(upsert --text two --severity MINOR)
+      [ -n "$A" ] && [ "$A" = "$B" ] && echo same alarm
+      c8y alarms get --id "$A" --select text,severity --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        same alarm
+        two,MINOR
