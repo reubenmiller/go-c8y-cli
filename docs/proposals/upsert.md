@@ -24,7 +24,13 @@ c8y alarms upsert --device ext:c8y_Serial:ABC123 --type myapp_Leak --severity MA
 
 The output is the object in all three cases, so the next command of a pipeline always gets it. The exit code is 0. A script which needs to know what happened reads the method of the request: `--outputTemplate "{method: request.method}"` gives `POST`, `PUT` or `GET`.
 
-`--createOnly` creates a missing object and returns an existing one unchanged.
+### Get or create
+
+With `--createOnly` a missing object is created, and an existing one is returned as it is. Other values on the command line are then ignored, and no update is sent.
+
+```bash
+c8y devices upsert --id ext:c8y_Serial:ABC123 --name "Pump 01" --type c8y_Pump --createOnly
+```
 
 `--dry` sends the lookup, and shows the create or the update which would follow.
 
