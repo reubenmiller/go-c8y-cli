@@ -21,6 +21,11 @@ func ReferenceFlagP(flags *pflag.FlagSet, name, shorthand string, value []string
 	flag := flags.Lookup(name)
 	if slice, ok := flag.Value.(pflag.SliceValue); ok {
 		flag.Value = &referenceSlice{Value: flag.Value, SliceValue: slice}
+		if flag.DefValue == "[]" {
+			// The help leaves out an empty default, but pflag only knows "[]" as
+			// one for its own types.
+			flag.DefValue = ""
+		}
 	}
 }
 
