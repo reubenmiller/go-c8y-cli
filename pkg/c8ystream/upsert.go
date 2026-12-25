@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
@@ -101,6 +102,32 @@ func ExplicitObjectRef(value string) (string, error) {
 		return "", cmderrors.NewUserError(fmt.Sprintf("%q is not an id. Use %q to find the object by its name", value, schemeName+":"+value))
 	}
 	return ObjectRef(value), nil
+}
+
+// RepositoryDefaults returns the type and the c8y_Global fragment of a new
+// repository item, for the properties which the body does not set. An upsert only
+// sends them with a create.
+func RepositoryDefaults(body json.RawMessage, objectType string) []model.Fragment {
+	var defaults []model.Fragment
+	for _, fragment := range []model.Raw{
+		model.Frag("type", objectType),
+		model.Frag("c8y_Global", map[string]any{}),
+	} {
+		if !gjson.GetBytes(body, fragment.Key).Exists() {
+			defaults = append(defaults, fragment)
+		}
+	}
+	return defaults
+}
+
+// TypedNameRef is ObjectRef for a repository item whose name is only unique
+// together with its type: a key which is a name gets the type of the body.
+func TypedNameRef(key string, body json.RawMessage, typeProperty string, byName func(name string, typ ...string) string) string {
+	ref := ObjectRef(key)
+	if name, ok := strings.CutPrefix(ref, schemeName+":"); ok {
+		return byName(name, gjson.GetBytes(body, typeProperty).String())
+	}
+	return ref
 }
 
 // UpsertResult tells the user what an upsert did, as the output is the object in
