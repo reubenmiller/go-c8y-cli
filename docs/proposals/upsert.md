@@ -1,6 +1,6 @@
 # Proposal: create or update with one command
 
-Status: proposal of 2026-12-25 with a working prototype. The questions at the end are open.
+Status: accepted on 2026-12-25. The answers to all questions are the recommended ones (column a).
 
 ## Goal
 
@@ -8,11 +8,14 @@ A script can say what should exist, and run again without an error and without a
 
 Everything is new. No existing command changes.
 
-## The commands of the prototype
+## The commands
 
 ```bash
 c8y devices upsert --id ext:c8y_Serial:ABC123 --name "Pump 01" --type c8y_Pump
 c8y inventory upsert --name "Berlin 01" --type myapp_Site
+c8y agents upsert --name agent01
+c8y devicegroups upsert --name "Building A"
+c8y smartgroups upsert --name "Pumps" --query "type eq 'c8y_Pump'"
 c8y alarms upsert --device ext:c8y_Serial:ABC123 --type myapp_Leak --severity MAJOR --text "Leak"
 ```
 
@@ -98,9 +101,9 @@ go build -o .bin/c8y-fakeserver github.com/reubenmiller/go-c8y/v2/cmd/c8y-fakese
 
 It prints its address as `C8Y_HOST=...`. Set that in a second terminal, with `C8Y_TENANT=t1`, `C8Y_USER=admin` and `C8Y_PASSWORD=admin-pass`.
 
-## Questions
+## Decisions
 
-| | Question | a (built, recommended) | b |
+| | Question | a (chosen) | b |
 |---|---|---|---|
 | Q1 | A new command, or a flag of `create`? | `upsert` | `create --ifExists update` |
 | Q2 | May `--id` be left out? | yes, the name is the key | no, `--id` is required |

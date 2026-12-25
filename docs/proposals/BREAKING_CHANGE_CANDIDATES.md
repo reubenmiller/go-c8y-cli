@@ -81,8 +81,7 @@ v3 had not yet taken these v2.59.0 changes. They were merged into v3 (go-c8y-cli
   - software: `GetOrCreateByName`, `GetOrCreateWith`; firmware: `GetOrCreate`/`UpsertByName`, versions `GetOrCreateVersion`/`UpsertByVersion`, patches `GetOrCreatePatch`/`UpsertByVersionAndDependency`; configuration `GetOrCreate`/`UpsertByName`;
   - alarms `Upsert`, event binaries `Upsert`, DTM assets and definitions `GetOrCreate`/`Upsert`.
 - **Breaks**: nothing if added as new commands (for example `devices getOrCreate`, `inventory upsert`, `alarms upsert`) or new opt-in flags (`--ifNotExists`). It becomes breaking only if existing `create` commands change their default.
-- **Proposal**: [upsert.md](upsert.md), with a working prototype of `devices upsert`, `inventory upsert` and `alarms upsert`.
-- **Decision**: naming (new verbs versus flags on create), how to report "created" versus "found" (output field, exit code, or both), and which commands first.
+- **Decided on 2026-12-25**: new `upsert` commands, see [upsert.md](upsert.md). No existing command changes.
 
 ### 4. Websocket commands: dry run, TLS and proxy
 
