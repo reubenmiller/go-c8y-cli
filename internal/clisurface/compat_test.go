@@ -116,6 +116,16 @@ func allowedDifferences() map[string]string {
 		add(newCommand, command+" --type")
 	}
 	add(newCommand, "smartgroups upsert --query", "smartgroups upsert --invisible")
+	for command, flags := range map[string][]string{
+		"configuration upsert": {"configurationType", "description", "deviceType", "file", "url"},
+		"firmware upsert":      {"description", "deviceType"},
+		"software upsert":      {"description", "deviceType", "softwareType"},
+	} {
+		add(newCommand, command)
+		for _, flag := range append(flags, "id", "name", "createOnly", "data", "template", "templateVars", "processingMode") {
+			add(newCommand, command+" --"+flag)
+		}
+	}
 	for _, flag := range []string{"device", "severity", "status", "text", "time"} {
 		add(newCommand, "alarms upsert --"+flag)
 	}
