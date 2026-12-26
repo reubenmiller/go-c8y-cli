@@ -40,6 +40,10 @@ $ c8y alarms updateCollection --device 12345 --status ACTIVE --newStatus ACKNOWL
 Update the status of all active alarms on a device to ACKNOWLEDGED
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
+			// an empty filter would update more alarms than asked for
+			if err := flags.CheckFilters(cmd, "newStatus"); err != nil {
+				return err
+			}
 			return f.UpdateModeEnabled(cmd)
 		},
 		RunE: ccmd.RunE,

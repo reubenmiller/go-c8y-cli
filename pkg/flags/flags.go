@@ -32,7 +32,7 @@ const (
 	AnnotationValueCollectionProperty = "collectionProperty"
 	AnnotationValueDeprecated         = "deprecatedNotice"
 	AnnotationValueSemanticMethod     = "semanticMethod"
-	AnnotationValueDelete             = "delete"
+	AnnotationValueStrictFilters      = "strictFilters"
 
 	// AnnotationValueOutputAccept and AnnotationValueOutputItemType record the
 	// response media-type and collection item media-type a command produces.

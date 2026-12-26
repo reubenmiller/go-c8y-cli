@@ -257,7 +257,7 @@ func (f *Factory) UpdateModeEnabled(cmd *cobra.Command) error {
 // "c8y api" are no filters.
 func (f *Factory) DeleteModeEnabled(cmd *cobra.Command) error {
 	if cmd.CommandPath() != "c8y api" {
-		if err := flags.CheckDeleteFilters(cmd); err != nil {
+		if err := flags.CheckFilters(cmd); err != nil {
 			return err
 		}
 	}

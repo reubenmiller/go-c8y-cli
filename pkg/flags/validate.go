@@ -115,29 +115,32 @@ func CheckNotEmpty(cmd *cobra.Command, name string) error {
 	}
 }
 
-// noDeleteFilters are flags of a delete which do not select what is deleted.
-var noDeleteFilters = []string{FlagDataName, FlagDataTemplateName, FlagDataTemplateVariablesName, FlagProcessingModeName}
+// noFilters are flags which never select what a command deletes or updates.
+var noFilters = []string{FlagDataName, FlagDataTemplateName, FlagDataTemplateVariablesName, FlagProcessingModeName}
 
-// CheckDeleteFilters returns an error when a flag of a command which deletes is
-// given without a value. v2.60.0 left such a filter out, so that more was
-// deleted than asked for. It also marks the command, so that an empty value of
-// the input is refused (see IsDeleteFilter).
-func CheckDeleteFilters(cmd *cobra.Command) error {
+// CheckFilters returns an error when a filter of a command which deletes or
+// updates everything that matches is given without a value. v2.60.0 left such a
+// filter out, so that more was changed than asked for. It also marks the
+// command, so that an empty value of the input is refused (see IsStrictFilter).
+// Flags of the command which are not a filter are given as other.
+func CheckFilters(cmd *cobra.Command, other ...string) error {
 	if cmd.Annotations == nil {
 		cmd.Annotations = map[string]string{}
 	}
-	cmd.Annotations[AnnotationValueDelete] = "true"
+	cmd.Annotations[AnnotationValueStrictFilters] = strings.Join(slices.Concat(noFilters, other), ",")
 
 	var err error
 	cmd.NonInheritedFlags().VisitAll(func(f *pflag.Flag) {
-		if err == nil && IsDeleteFilter(cmd, f.Name) {
+		if err == nil && IsStrictFilter(cmd, f.Name) {
 			err = CheckNotEmpty(cmd, f.Name)
 		}
 	})
 	return err
 }
 
-// IsDeleteFilter reports whether the flag selects what a command deletes.
-func IsDeleteFilter(cmd *cobra.Command, name string) bool {
-	return cmd.Annotations[AnnotationValueDelete] != "" && !slices.Contains(noDeleteFilters, name)
+// IsStrictFilter reports whether the flag is a filter which cannot be empty (see
+// CheckFilters).
+func IsStrictFilter(cmd *cobra.Command, name string) bool {
+	other, ok := cmd.Annotations[AnnotationValueStrictFilters]
+	return ok && !slices.Contains(strings.Split(other, ","), name)
 }

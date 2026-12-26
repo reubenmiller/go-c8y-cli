@@ -74,6 +74,7 @@ Version 3 stops with an error and sends nothing in these cases. Version 2 sent a
 
 - An empty `--device`, such as `--device ''` or `--device "$DEVICE"` with an unset variable (exit code 100). Version 2 ignored the flag for the commands where it is a filter. `alarms deleteCollection --device ''` deleted the alarms of all devices. To use all devices, leave the flag out.
 - An empty filter of a delete, such as `events deleteCollection --device 11 --type ''` (exit code 100), or a filter which refers to an empty property of the input, such as `--type -.type` with `{"type":""}` (exit code 4). Version 2 left the filter out and deleted all events of the device. This also applies to the delete commands of extensions.
+- An empty filter of `alarms updateCollection`, such as `--device 11 --severity '' --newStatus CLEARED`, with the same exit codes. Version 2 left the filter out and changed the alarms of every severity.
 - A list flag which only has separators, such as `--device ","`. Version 2 ignored the flag. `alarms deleteCollection --device ","` deleted the alarms of all devices.
 - `applications versions delete` without `--version` and `--tag`. Version 2 sent the delete without a filter.
 - `userroles addRoleToUser` and `addRoleToGroup` without a role, and `userreferences addUserToGroup` with a `--user` of only spaces. Version 2 sent a body without the role or the user.

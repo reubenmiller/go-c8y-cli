@@ -171,12 +171,13 @@ func TestEmptyDeviceIsAnError(t *testing.T) {
 	}
 }
 
-// An empty filter flag never makes a delete wider: nothing is sent, also when
-// the empty value is read from the input.
-func TestEmptyFilterOfADeleteIsAnError(t *testing.T) {
+// An empty filter flag never makes a delete or a collection update wider: nothing
+// is sent, also when the empty value is read from the input.
+func TestEmptyFilterOfAChangeIsAnError(t *testing.T) {
 	c := newCLI(t)
 	filters := map[string][]string{
 		"alarms deleteCollection --device 11":                       {"createdFrom", "createdTo", "dateFrom", "dateTo", "severity", "status", "type"},
+		"alarms updateCollection --device 11 --newStatus CLEARED":   {"createdFrom", "createdTo", "dateFrom", "dateTo", "severity", "status"},
 		"applications versions delete --application 11 --version 1": {"tag"},
 		"applications versions delete --application 11 --tag 1":     {"version"},
 		"events deleteCollection --device 11":                       {"createdFrom", "createdTo", "dateFrom", "dateTo", "fragmentType", "type"},
@@ -207,6 +208,8 @@ func TestEmptyFilterOfADeleteIsAnError(t *testing.T) {
 		{"alarms list --type=", "GET /alarm/alarms"},
 		{"api DELETE /event/events/1 --data=", "DELETE /event/events/1"},
 		{"events delete --id 1 --processingMode=", "DELETE /event/events/1"},
+		{"alarms updateCollection --device 11 --newStatus= --data status=CLEARED --processingMode=", "PUT /alarm/alarms?source=11"},
+		{"alarms updateCollection --device 11 --newStatus CLEARED --severity MAJOR", "PUT /alarm/alarms?"},
 	} {
 		_, code, message, _ := c.run(t, noPipe, append(strings.Fields(tc.args), "--force")...)
 		if len(c.uris) != 1 || !strings.HasPrefix(c.uris[0], tc.want) || code != cmderrors.ExitOK {

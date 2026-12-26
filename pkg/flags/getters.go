@@ -1440,17 +1440,17 @@ func (r *RequestInputIterators) inputRefFunc(cmd *cobra.Command, name, value str
 		return nil, false
 	}
 	return iterator.NewInputRefFuncIterator(r.InputCursor, value, ReferenceProperties(cmd, name, path), func(v string) (string, error) {
-		if err := checkDeleteValue(cmd, name, v); err != nil {
+		if err := checkFilterValue(cmd, name, v); err != nil {
 			return "", err
 		}
 		return fn(v)
 	}), true
 }
 
-// checkDeleteValue refuses an empty value of the input for a filter of a delete,
-// which would be left out of the request.
-func checkDeleteValue(cmd *cobra.Command, name, value string) error {
-	if value == "" && IsDeleteFilter(cmd, name) {
+// checkFilterValue refuses an empty value of the input for a strict filter, which
+// would be left out of the request.
+func checkFilterValue(cmd *cobra.Command, name, value string) error {
+	if value == "" && IsStrictFilter(cmd, name) {
 		return cmderrors.ErrNoMatchesFound
 	}
 	return nil
