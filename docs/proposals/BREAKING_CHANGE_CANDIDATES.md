@@ -353,12 +353,6 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **v2.59.0 and v2.60.0**: a table cell is the JSON text of a value without the quotes around it. A quote inside stays escaped, and a value which ends with a quote loses it: `say "hi"` is shown as `say \"hi\`. v3 does the same. JSON and csv output are right.
 - **Proposed**: decode a string before it is written to a cell.
 
-### 32b. Empty filter flags of `alarms updateCollection`
-
-- **Today (as `v2.60.0`)**: an empty filter flag is ignored, so `alarms updateCollection --device 11 --severity "$SEVERITY" --newStatus CLEARED` with an unset variable changes the alarms of every severity. An empty `--device`, and an empty filter of a delete, already stop on v3 (see part 2).
-- **Proposed**: every filter flag which is given with an empty value stops the command with an error, and nothing is sent.
-- **Breaks**: a script which passes an empty value to mean "no filter" has to leave the flag out.
-
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.
@@ -458,6 +452,7 @@ Applied on v3, checked against `v2.60.0` on a fake server. v3 exits with an erro
 
 - **An empty `--device`** (`--device ''`), on every command, with exit code 100 as the commands which need a device already did: `v2.60.0` ignored it on lists, counts and statistics, and `deleteCollection` and `deleteBySource` then deleted for all devices. Decided in December 2026.
 - **An empty filter flag of a delete** (`--type ''`, or `--type -.x` with `{"x":""}`), for `deleteCollection`, `deleteBySource`, and `delete` of versions and patches, also in extensions, with exit code 100 (4 for the input): `v2.60.0` left the filter out, so more was deleted than asked for. Decided in December 2026.
+- **An empty filter flag of `alarms updateCollection`** (`--severity ''`, or `--severity -.x` with `{"x":""}`), with the same exit codes: `v2.60.0` left the filter out, so more alarms were changed than asked for. An empty `--newStatus` is no filter and works as before. Decided in December 2026.
 - **A list flag with only separators** (`--device ","`, `--status ","`): `v2.60.0` ignored the flag, so `alarms deleteCollection --device ","` sent a delete without a source.
 - **`applications versions delete` without `--version` and `--tag`**: `v2.60.0` sent the delete without a query.
 - **`userroles addRoleToUser` and `addRoleToGroup` without a role, `userreferences addUserToGroup --user " "`**: `v2.60.0` sent `{}` or `{"user":{"self":" "}}`.
