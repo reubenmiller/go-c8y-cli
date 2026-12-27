@@ -6,6 +6,7 @@
 package measurements
 
 import (
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/measurements/series"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/spf13/cobra"
@@ -30,6 +31,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdMeasurements {
 	// Subcommands
 	cmd.AddCommand(NewListCmd(f).GetCommand())
 	cmd.AddCommand(NewGetSeriesCmd(f).GetCommand())
+	cmd.AddCommand(series.NewSubCommand(f).GetCommand())
 	cmd.AddCommand(NewGetCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteCmd(f).GetCommand())

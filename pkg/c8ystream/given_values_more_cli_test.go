@@ -144,7 +144,7 @@ func TestEmptyDeviceIsAnError(t *testing.T) {
 	for _, command := range []string{
 		"alarms count", "alarms deleteCollection", "alarms list", "alarms updateCollection --newStatus CLEARED",
 		"alarms create --type a --text b", "devices statistics list", "events deleteCollection --type a", "events list",
-		"identity list", "measurements deleteCollection", "measurements getSeries", "measurements list",
+		"identity list", "measurements deleteCollection", "measurements getSeries", "measurements list", "measurements series list",
 		"notification2 subscriptions deleteBySource", "notification2 subscriptions list",
 		"operations deleteCollection", "operations list", "realtime subscribeAll --duration 1s",
 	} {

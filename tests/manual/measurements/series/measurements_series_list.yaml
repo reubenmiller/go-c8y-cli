@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It lists one item per time and series:
+    command: |
+      ./manual/measurements/series/values.sh
+    exit-code: 0
+    stdout:
+      exactly: |-
+        series,unit,min,max
+        c8y_Humidity.H,%,50,50
+        c8y_Temperature.T,C,20.5,20.5
+
+  It returns the response of the platform with raw:
+    command: |
+      ./manual/measurements/series/values.sh --raw --select "series.*.name,truncated" -o json
+    exit-code: 0
+    stdout:
+      json:
+        series.0.name: H
+        series.1.name: T
+        truncated: "false"
+
+  It lists the aggregated values:
+    command: |
+      ./manual/measurements/series/values.sh --aggregationInterval 1h --aggregationFunction avg,count --select series,avg,count -o csvheader
+    exit-code: 0
+    stdout:
+      exactly: |-
+        series,avg,count
+        c8y_Humidity.H,50,1
+        c8y_Temperature.T,20.5,1
+
+  It sends the aggregation:
+    command: |
+      c8y measurements series list --device 12345 --series c8y_Temperature.T --aggregationInterval 1h --aggregationFunction avg,count --dry --dryFormat json
+    exit-code: 0
+    stdout:
+      json:
+        method: GET
+        path: /measurement/measurements/series
+      contains:
+        - source=12345
+        - series=c8y_Temperature.T
+        - aggregationFunction=avg
+        - aggregationFunction=count
+        - aggregationInterval=1h
+
+  It accepts devices from the pipeline:
+    command: |
+      printf '{"id":"11"}\n{"source":{"id":"12"}}\n' | c8y measurements series list --aggregationType DAILY --dry --dryFormat json --select query -o csv
+    exit-code: 0
+    stdout:
+      line-count: 2
+      contains:
+        - source=11
+        - source=12
+        - aggregationType=DAILY
+
+  It does not accept both forms of the interval:
+    command: |
+      c8y measurements series list --device 12345 --aggregationType DAILY --aggregationInterval 1h
+    exit-code: 100
+
+  It needs a device:
+    command: |
+      c8y measurements series list </dev/null
+    exit-code: 100
+
+  getSeries points to the new command:
+    command: |
+      c8y measurements getSeries --device 12345 --dry
+    exit-code: 0
+    stderr:
+      contains:
+        - please use 'c8y measurements series list' instead
