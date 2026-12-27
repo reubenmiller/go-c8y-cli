@@ -107,9 +107,12 @@ func (n *CmdList) RunE(cmd *cobra.Command, args []string) error {
 	}
 	cfg.Logger.Debugf("activity log filter: path=%s, host=%s, datefrom=%s, dateto=%s", activitylog.GetPath(), filter.Host, filter.DateFrom, filter.DateTo)
 
-	err = activitylog.GetLogEntries(filter, func(line []byte) error {
+	skipped, err := activitylog.GetLogEntries(filter, func(line []byte) error {
 		return n.factory.WriteOutputWithoutPropertyGuess(line, cmdutil.OutputContext{})
 	})
+	if skipped > 0 {
+		cfg.Logger.Warnf("skipped %d invalid line(s) of the activity log. path=%s", skipped, activitylog.GetPath())
+	}
 
 	return err
 }

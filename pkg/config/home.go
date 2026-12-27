@@ -22,6 +22,12 @@ var (
 	EnvSessionHome    = "C8Y_SESSION_HOME"
 )
 
+func init() {
+	// The home directory is cheap to look up. With the cache a test which sets
+	// HOME would still use the files of the user, e.g. write to their activity log.
+	homedir.DisableCache = true
+}
+
 func (c *Config) GetSessionHomeDir() string {
 	var outputDir string
 
