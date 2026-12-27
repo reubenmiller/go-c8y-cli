@@ -13,6 +13,53 @@ speak over MQTT.
 without a session and without network. The static templates are built in;
 template collections of a tenant are not.
 
+### Examples
+
+```
+Find a template, send data as a device, and answer an operation. Steps 1 and 2 need
+no session and no network.
+
+# 1. Find a template, and see its fields
+$ c8y smartrest templates list --name "*alarm*"
+$ c8y smartrest templates get criticalAlarm
+
+# 2. Print a row without sending it, and explain a row, for example from a log
+$ c8y smartrest encode criticalAlarm --type c8y_Overheat --text "Too hot, stop"
+$ c8y smartrest decode "511,dev01,uptime"
+
+# 3. Check the login. MQTT needs a username and password or a certificate, not a token
+$ c8y mqtt check --clientId dev01 --endpoint core
+
+# 4. Create the device
+$ c8y smartrest send device --clientId dev01 --deviceName dev01 --type c8y_TestDevice
+
+# 5. Send data, with the name of a template or as rows
+$ c8y smartrest send criticalAlarm --clientId dev01 --type c8y_Overheat --text "Too hot, stop"
+$ c8y smartrest send --clientId dev01 "211,25" "400,c8y_DoorEvent,Door opened"
+$ c8y alarms list --device dev01
+
+# 6. Create an operation, and ask for the pending operations as the device
+$ c8y operations create --device dev01 --template "{c8y_Command: {text: 'uptime'}}"
+$ c8y smartrest send getPendingOperations --clientId dev01
+
+# 7. Answer the operation
+$ c8y smartrest send executing --clientId dev01 --fragment c8y_Command
+$ c8y smartrest send successful --clientId dev01 --fragment c8y_Command --parameter "up 3 days"
+$ c8y operations list --device dev01
+
+# 8. Delete the device
+$ c8y devices delete --id dev01
+
+
+Each send connects and disconnects. To send faster, keep an existing device connected.
+See also "c8y mqtt --examples".
+
+$ c8y mqtt connect --clientId dev01 --background
+$ c8y smartrest send temperature --clientId dev01 --temperature 25
+$ c8y mqtt disconnect --clientId dev01
+
+```
+
 ### Options inherited from parent commands
 
 ```
