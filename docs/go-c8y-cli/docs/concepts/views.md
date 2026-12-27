@@ -154,6 +154,20 @@ If two or more definitions match on the same data, then the view with the lowest
 An extension API command can set its own default view. That view takes precedence over the automatic detection, but not over a view chosen by the user with `--view`.
 :::
 
+### Default columns of a command
+
+If no view matches, a table shows all properties, sorted by name. Some commands define a better set of columns for this case, for example `c8y smartrest templates list` shows `id`, `name`, `direction`, `fields` and `description`.
+
+These default columns only apply to the `table` output, and they have the lowest priority. The columns come from the first of the following which applies:
+
+1. `--select`
+2. A view chosen with `--view <name>`
+3. A view which matches the output, including your own views
+4. The default columns of the command
+5. All properties, sorted by name
+
+Use `--view off` to show all properties.
+
 ### Columns of a view
 
 In the `table`, `csv`, `csvheader` and `tsv` output, every column of the view is always present, in the order of the view. If a document does not have the property, the cell is empty. This means the columns do not depend on which documents happen to be returned first.

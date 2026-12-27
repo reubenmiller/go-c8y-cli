@@ -60,6 +60,7 @@ var manualCommands = map[string][]string{
 	"identity create":                               {"--device", "11", "--name", "a", "--type", "b"},
 	"inventory assets assign":                       {"--id", "11", "--childDevice", "11"},
 	"measurements create":                           {"--device", "11", "--type", "a", "--data", "a.b.value=1"},
+	"measurements series list":                      {"--device", "11"},
 	"microservices create":                          {"--name", "a", "--key", "b", "--contextPath", "c", "--file", "{manifest}"},
 	"microservices enable":                          {"--id", "11"},
 	"notification2 subscriptions create":            {"--name", "a", "--context", "mo", "--device", "11"},

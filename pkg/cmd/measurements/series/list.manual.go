@@ -115,7 +115,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	r.FixedTable(c8ystream.FixedTable{Columns: columns})
+	r.DefaultColumns(columns...)
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		opt := measurements.ListSeriesOptions{

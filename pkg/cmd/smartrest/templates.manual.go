@@ -117,7 +117,7 @@ A * marks a required field, ... a repeated one.`,
 				}
 				docs = append(docs, doc)
 			}
-			return printDocuments(cmd, f, docs)
+			return printDocuments(cmd, f, docs, "id", "name", "direction", "fields", "description")
 		},
 	}
 	cmd.Flags().StringVar(&direction, "direction", "", "Who sends the templates: up (the device) or down (the platform)")
@@ -155,7 +155,7 @@ func newCmdTemplatesGet(f *cmdutil.Factory) *cobra.Command {
 				}
 				docs = append(docs, doc)
 			}
-			return printDocuments(cmd, f, docs)
+			return printDocuments(cmd, f, docs, "id", "name", "direction", "example", "description")
 		},
 	}
 	return offline(cmd)

@@ -6,10 +6,11 @@ tests:
       ./manual/measurements/series/values.sh
     exit-code: 0
     stdout:
-      exactly: |-
-        series,unit,min,max
-        c8y_Humidity.H,%,50,50
-        c8y_Temperature.T,C,20.5,20.5
+      line-count: 3
+      contains:
+        - series,unit,min,max
+        - c8y_Humidity.H,%,50,50
+        - c8y_Temperature.T,C,20.5,20.5
 
   It returns the response of the platform with raw:
     command: |
@@ -26,10 +27,12 @@ tests:
       ./manual/measurements/series/values.sh --aggregationInterval 1h --aggregationFunction avg,count --select series,avg,count -o csvheader
     exit-code: 0
     stdout:
-      exactly: |-
-        series,avg,count
-        c8y_Humidity.H,50,1
-        c8y_Temperature.T,20.5,1
+      line-count: 3
+      contains:
+        - series,avg,count
+        # the platform sends 50.0 and 1.0, and has no fixed order of the series
+        - c8y_Humidity.H,50
+        - c8y_Temperature.T,20.5,1
 
   It sends the aggregation:
     command: |

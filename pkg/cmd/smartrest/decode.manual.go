@@ -21,11 +21,12 @@ import (
 
 // printDocuments writes documents like the commands which read from the platform,
 // so --select, --output and views work
-func printDocuments(cmd *cobra.Command, f *cmdutil.Factory, docs []jsondoc.JSONDoc) error {
+func printDocuments(cmd *cobra.Command, f *cmdutil.Factory, docs []jsondoc.JSONDoc, columns ...string) error {
 	r, err := c8ystream.NewRunner(cmd, f)
 	if err != nil {
 		return err
 	}
+	r.DefaultColumns(columns...)
 	return r.Run(func(*c8ystream.Resolver) (c8ystream.Call, error) {
 		return func(context.Context) any { return c8ystream.FromDocs(docs...) }, nil
 	})
