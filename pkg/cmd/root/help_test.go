@@ -151,3 +151,24 @@ func TestHelpLevels(t *testing.T) {
 		assert.Contains(t, out, "Available Commands:")
 	})
 }
+
+// Cobra shows the help of a group of commands without running it.
+func TestExamplesOfAGroup(t *testing.T) {
+	newRoot := func(example string) *cobra.Command {
+		root, _ := newHelpTestRoot()
+		root.PersistentFlags().Bool("examples", false, "Show examples")
+		root.SetHelpFunc(newHelpFunc(root.HelpFunc()))
+		group := &cobra.Command{Use: "group", Example: example}
+		group.AddCommand(&cobra.Command{Use: "get", Run: func(*cobra.Command, []string) {}})
+		root.AddCommand(group)
+		return root
+	}
+	const example = "$ c8y group get"
+	assert.Equal(t, example+"\n", runHelp(t, newRoot(example), "group", "--examples"))
+	for _, args := range [][]string{{"group"}, {"group", "--examples=false"}, {"group", "--help", "--examples"}} {
+		out := runHelp(t, newRoot(example), args...)
+		assert.Contains(t, out, "Available Commands:", args)
+		assert.Contains(t, out, example, args)
+	}
+	assert.Contains(t, runHelp(t, newRoot(""), "group", "--examples"), "Available Commands:")
+}
