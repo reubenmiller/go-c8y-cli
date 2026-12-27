@@ -193,7 +193,7 @@ func (r *Runner) writeResponseBody(res op.Result[jsondoc.JSONDoc], body []byte) 
 		}
 		r.bodyWritten.Store(true)
 	}
-	out := r.Cmd.OutOrStdout()
+	out := r.stdout()
 	raw := r.Config.IsResponseOutput() || res.Header.Get("Content-Type") == "application/octet-stream"
 	if body = responseText(body, raw); len(body) == 0 {
 		return nil

@@ -3,201 +3,275 @@ package progressbar
 import (
 	"fmt"
 	"io"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
-	"github.com/vbauerster/mpb/v6"
-	"github.com/vbauerster/mpb/v6/decor"
+	"github.com/mattn/go-runewidth"
+	"github.com/vbauerster/mpb/v6/cwriter"
 )
 
-// ProgressBar Multi progress bar
+const refreshRate = 120 * time.Millisecond
+
+var spinnerFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+
+// ProgressBar shows the overall progress of a command, and one line for each of
+// its workers:
+//
+//	elapsed 00:12   (started: 2026-12-27T23:25:37+01:00)   ⠋ total requests sent:  20
+//	worker 1:       ⠋ avg: 0.583 request/s
+//	worker 2:         avg: 0.500 request/s
+//
+// The spinner of a worker is shown while it runs a job. The average is the
+// number of requests of the worker divided by the time since the start, without
+// the time the progress was paused.
+//
+// All methods can be called from several goroutines.
 type ProgressBar struct {
-	mu                   sync.Mutex
-	p                    *mpb.Progress
-	Bars                 []*mpb.Bar
-	TaskName             string
-	NumBars              int
-	total                int
-	enabled              bool
-	started              bool
-	overviewTotal        int64
-	overviewCurrentTotal int64
-	refreshRate          time.Duration
-	w                    io.Writer
+	mu       sync.Mutex
+	out      *cwriter.Writer
+	size     func() (width, height int) // of the terminal, 0 when it is not known
+	now      func() time.Time
+	workers  []worker
+	started  time.Time
+	hidden   int           // number of Hide and Pause calls without a Show or Resume
+	paused   int           // number of Pause calls without a Resume
+	pausedAt time.Time     // start of the current pause
+	idle     time.Duration // total time of the pauses which are over
+	frame    int
+	stop     chan struct{} // closed by Stop; nil when the progress is not running
+	stopped  chan struct{} // closed when nothing is drawn anymore
 }
 
-// NewMultiProgressBar create a new progress bar to display progress of workers and an overall progress
-func NewMultiProgressBar(w io.Writer, total, numBars int, name string, enable bool) *ProgressBar {
-	var p *mpb.Progress
-	refreshRate := 120 * time.Millisecond
-	if enable {
-		p = mpb.New(
-			mpb.ContainerOptional(
-				mpb.WithRefreshRate(refreshRate), true),
-			mpb.WithOutput(w),
-		)
-	}
+type worker struct {
+	requests int64
+	jobs     int // jobs in progress
+}
 
-	if name != "" {
-		name = "sending request"
-	}
-
+// New creates the progress of a command with the given number of workers. Call
+// Start to show it.
+func New(w io.Writer, workers int) *ProgressBar {
 	return &ProgressBar{
-		p:           p,
-		NumBars:     numBars,
-		TaskName:    name,
-		total:       total,
-		enabled:     enable,
-		refreshRate: refreshRate,
-		w:           w,
+		out:     cwriter.New(w),
+		size:    terminalSize(w),
+		now:     time.Now,
+		workers: make([]worker, max(workers, 1)),
 	}
 }
 
-// IsEnabled check if the progress bar is enabled or not.
-func (p *ProgressBar) IsEnabled() bool {
-	return p.enabled
+func terminalSize(w io.Writer) func() (int, int) {
+	return func() (int, int) {
+		f, ok := w.(*os.File)
+		if !ok || !cwriter.IsTerminal(int(f.Fd())) {
+			return 0, 0
+		}
+		width, height, err := cwriter.GetSize(int(f.Fd()))
+		if err != nil {
+			return 0, 0
+		}
+		return width, height
+	}
 }
 
-// IsRunning check if the progress bar is running or not (aka. has started)
-func (p *ProgressBar) IsRunning() bool {
+// Start shows the progress and keeps it up to date until Stop is called.
+func (p *ProgressBar) Start() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.started
-}
-
-// RefreshRate returns the configured refresh rate of the progress bar
-func (p *ProgressBar) RefreshRate() time.Duration {
-	return p.refreshRate
-}
-
-// IncrementOverviewTotal increment the current overview value by 1
-func (p *ProgressBar) IncrementOverviewCurrent() {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.overviewCurrentTotal++
-	if len(p.Bars) > 0 {
-		p.Bars[0].SetCurrent(p.overviewCurrentTotal)
-	}
-}
-
-// IncrementOverviewTotal increment the overview total by 1
-func (p *ProgressBar) IncrementOverviewTotal() {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.overviewTotal++
-	if len(p.Bars) > 0 {
-		p.Bars[0].SetTotal(p.overviewTotal, false)
-	}
-}
-
-// IncrementWorkerTotal increments the worker total by 1
-func (p *ProgressBar) IncrementWorkerTotal(w int, total int64) {
-	if w <= len(p.Bars)-1 {
-		p.Bars[w].SetTotal(total+1, false)
-	}
-	p.IncrementOverviewTotal()
-}
-
-// StartJob starts a job for a given worker. It will record the time it started the job, and the duration will be used in calculated once FinishedJob is called.
-func (p *ProgressBar) StartJob(w int, total int64) time.Time {
-	if p.IsEnabled() {
-		if w > 0 && w <= p.NumBars {
-			p.IncrementWorkerTotal(w, total+1)
-		}
-	}
-	return time.Now()
-}
-
-// FinishedJob finish a job and record the time since the job started (if StartJob was called)
-func (p *ProgressBar) FinishedJob(w int, startTime time.Time) {
-	if p.IsEnabled() {
-		p.IncrementOverviewCurrent()
-
-		if p.IsRunning() {
-			p.Bars[w].Increment()
-			duration := time.Since(startTime)
-			p.Bars[w].DecoratorEwmaUpdate(duration)
-		}
-	}
-}
-
-// WorkerCompleted marks a worker as completed. The current total will be used as its final value
-func (p *ProgressBar) WorkerCompleted(w int) {
-	if p.IsEnabled() {
-		if p.IsRunning() {
-			p.Bars[w].SetTotal(0, true)
-		}
-	}
-}
-
-// Completed set overall completed
-func (p *ProgressBar) Completed() {
-	if p.IsEnabled() {
-		if p.IsRunning() {
-			p.Bars[0].SetTotal(0, true)
-		}
-	}
-}
-
-// Start start displaying the progress bar
-func (p *ProgressBar) Start(age float64) {
-
-	if !p.IsEnabled() {
+	if p.stop != nil {
 		return
 	}
+	p.started = p.now()
+	p.stop, p.stopped = make(chan struct{}), make(chan struct{})
+	// an empty line before the progress for a cleaner look
+	_, _ = p.out.WriteString("\n")
+	_ = p.out.Flush(0)
+	p.draw(true)
 
-	if age <= 0 {
-		age = 5
+	go func() {
+		defer close(p.stopped)
+		ticker := time.NewTicker(refreshRate)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-p.stop:
+				return
+			case <-ticker.C:
+				p.mu.Lock()
+				p.frame++
+				p.draw(true)
+				p.mu.Unlock()
+			}
+		}
+	}()
+}
+
+// Stop shows the final numbers, which stay on the screen.
+func (p *ProgressBar) Stop() {
+	p.mu.Lock()
+	if p.stop == nil {
+		p.mu.Unlock()
+		return
 	}
+	select {
+	case <-p.stop:
+		p.mu.Unlock()
+		return
+	default:
+		close(p.stop)
+	}
+	p.mu.Unlock()
+	<-p.stopped
 
 	p.mu.Lock()
 	defer p.mu.Unlock()
-
-	if p.started {
-		return
+	if p.paused > 0 {
+		p.paused = 0
+		p.idle += p.now().Sub(p.pausedAt)
 	}
-
-	// add new line before progress for a cleaner look
-	fmt.Fprintln(p.w, "")
-
-	overviewLabel := "(started: " + time.Now().Format(time.RFC3339) + ")"
-	overviewBar := p.p.AddSpinner(int64(p.total), mpb.SpinnerOnRight,
-		mpb.PrependDecorators(
-			decor.Name("elapsed", decor.WC{W: len("elapsed") + 1, C: decor.DidentRight}),
-			decor.Elapsed(decor.ET_STYLE_MMSS, decor.WC{W: 8, C: decor.DidentRight}),
-			decor.Name(overviewLabel, decor.WC{W: len(overviewLabel) + 1, C: decor.DidentRight}),
-		),
-		mpb.AppendDecorators(
-			decor.Current(0, "total requests sent:  %d", decor.WC{W: 8}),
-		),
-	)
-	if p.overviewCurrentTotal > 0 {
-		// set initial value (requires setting total then current!)
-		overviewBar.SetTotal(p.overviewCurrentTotal+1, false)
-		overviewBar.SetCurrent(p.overviewCurrentTotal)
-	}
-	p.Bars = append(p.Bars, overviewBar)
-
-	for i := 0; i < p.NumBars; i++ {
-		worker := fmt.Sprintf("worker %d:", i+1)
-		bar := p.p.AddSpinner(int64(p.total), mpb.SpinnerOnLeft,
-			mpb.PrependDecorators(
-				decor.Name(worker, decor.WC{W: len(worker) + 5, C: decor.DidentRight}),
-			),
-			mpb.AppendDecorators(
-				decor.Name(" avg: "),
-				decor.EwmaSpeed(0, "%.3f request/s", age),
-				// decor.OnComplete(decor.EwmaSpeed(0, "%.3f request/s", age), ""),
-			),
-		)
-		p.Bars = append(p.Bars, bar)
-	}
-	p.started = true
+	p.hidden = 0
+	p.draw(false)
 }
 
-// Wait waits for the progress bar to finish
-func (p *ProgressBar) Wait() {
-	if p.IsEnabled() && p.IsRunning() {
-		p.Wait()
+// Hide removes the progress from the screen until Show is called, so that
+// something else can use the terminal.
+func (p *ProgressBar) Hide() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.hide()
+}
+
+func (p *ProgressBar) hide() {
+	p.hidden++
+	if p.hidden == 1 {
+		_ = p.out.Flush(0)
 	}
+}
+
+// Show shows the progress again after Hide.
+func (p *ProgressBar) Show() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.hidden = max(p.hidden-1, 0)
+}
+
+// Pause is Hide while the command waits for the user, e.g. for the answer to a
+// prompt: the average does not include the time until Resume is called.
+func (p *ProgressBar) Pause() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.hide()
+	p.paused++
+	if p.paused == 1 {
+		p.pausedAt = p.now()
+	}
+}
+
+// Resume shows the progress again after Pause.
+func (p *ProgressBar) Resume() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.paused == 0 {
+		return
+	}
+	p.hidden = max(p.hidden-1, 0)
+	p.paused--
+	if p.paused == 0 {
+		p.idle += p.now().Sub(p.pausedAt)
+	}
+}
+
+// StartJob marks a worker (1 based) as busy.
+func (p *ProgressBar) StartJob(id int) {
+	p.update(id, func(w *worker) { w.jobs++ })
+}
+
+// FinishJob marks a worker as idle.
+func (p *ProgressBar) FinishJob(id int) {
+	p.update(id, func(w *worker) { w.jobs-- })
+}
+
+// RequestSent counts a request of a worker.
+func (p *ProgressBar) RequestSent(id int) {
+	p.update(id, func(w *worker) { w.requests++ })
+}
+
+func (p *ProgressBar) update(id int, fn func(*worker)) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if id >= 1 && id <= len(p.workers) {
+		fn(&p.workers[id-1])
+	}
+}
+
+// draw replaces the lines on the screen. p.mu must be held.
+func (p *ProgressBar) draw(running bool) {
+	if p.hidden > 0 {
+		return
+	}
+	width, height := p.size()
+	lines := p.lines(width, height, running)
+	for _, line := range lines {
+		_, _ = p.out.WriteString(line + "\n")
+	}
+	_ = p.out.Flush(len(lines))
+}
+
+// lines returns the text of the progress, which fits in the given size (0: any
+// size): a line which wraps, or more lines than the terminal has, could not be
+// replaced by the next ones.
+func (p *ProgressBar) lines(width, height int, running bool) []string {
+	elapsed := p.now().Sub(p.started)
+	active := (elapsed - p.idle).Seconds()
+
+	spinner := func(busy bool) string {
+		if running && busy {
+			return spinnerFrames[p.frame%len(spinnerFrames)]
+		}
+		return " "
+	}
+
+	total := int64(0)
+	for _, w := range p.workers {
+		total += w.requests
+	}
+	start := "elapsed " + formatElapsed(elapsed)
+	end := fmt.Sprintf("   %s total requests sent:  %d", spinner(true), total)
+	overview := start + "   (started: " + p.started.Format(time.RFC3339) + ")" + end
+	if width > 0 && runewidth.StringWidth(overview) >= width {
+		overview = start + end
+	}
+	lines := []string{overview}
+
+	shown := len(p.workers)
+	// the empty line at the end is the one with the cursor
+	if room := height - 2; height > 0 && shown > room {
+		shown = max(room-1, 0)
+	}
+	labelWidth := len(fmt.Sprintf("worker %d:", len(p.workers)))
+	for i, w := range p.workers[:shown] {
+		avg := 0.0
+		if active > 0 {
+			avg = float64(w.requests) / active
+		}
+		label := fmt.Sprintf("worker %d:", i+1)
+		lines = append(lines, fmt.Sprintf("%-*s  %s avg: %.3f request/s", max(labelWidth, 14), label, spinner(w.jobs > 0), avg))
+	}
+	if hidden := len(p.workers) - shown; hidden > 0 && height > 2 {
+		lines = append(lines, fmt.Sprintf("... and %d more workers", hidden))
+	}
+	if width > 0 {
+		for i, line := range lines {
+			lines[i] = strings.TrimRight(runewidth.Truncate(line, width-1, ""), " ")
+		}
+	}
+	return lines
+}
+
+func formatElapsed(d time.Duration) string {
+	s := int64(max(d, 0) / time.Second)
+	if h := s / 3600; h > 0 {
+		return fmt.Sprintf("%02d:%02d:%02d", h, s/60%60, s%60)
+	}
+	return fmt.Sprintf("%02d:%02d", s/60, s%60)
 }

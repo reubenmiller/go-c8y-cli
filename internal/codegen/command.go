@@ -701,7 +701,7 @@ func GenerateCommand(spec *Value, parentName string) (fileName string, src []byt
 		b.WriteString("\n")
 	}
 	if progressSource != "" {
-		b.WriteString("    addProgress := c8ybinary.AddProgress(cmd, " + q(progressSource) + ", r.Config.GetProgressBar(n.factory.IOStreams.ErrOut, n.factory.IOStreams.IsStderrTTY()))\n")
+		b.WriteString("    addProgress := c8ybinary.AddProgress(cmd, " + q(progressSource) + ", n.factory.IOStreams.ProgressIndicator())\n")
 		b.WriteString("\n")
 	}
 	if pagingCode != "" {

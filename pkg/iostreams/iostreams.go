@@ -47,15 +47,17 @@ type IOStreams struct {
 
 	TempFileOverride *os.File
 
-	progress   *mpb.Progress
-	progressMu sync.Mutex
+	progress      *mpb.Progress
+	progressBars  []*mpb.Bar // bars of progress
+	progressShown func(shown bool)
+	progressMu    sync.Mutex
 }
 
 func (s *IOStreams) SetProgress(v bool) {
 	s.progressMu.Lock()
 	defer s.progressMu.Unlock()
 	s.progressIndicatorEnabled = v
-	s.progress = nil
+	s.progress, s.progressBars = nil, nil
 }
 
 func (s *IOStreams) SetColor(v bool) {
@@ -234,13 +236,49 @@ func (s *IOStreams) ProgressIndicator() *Progress {
 // before waiting, and a new instance will be created when the next bar is added
 func (s *IOStreams) WaitForProgressIndicator() {
 	s.progressMu.Lock()
-	progress := s.progress
-	s.progress = nil
+	finish := s.detachProgress()
 	s.progressMu.Unlock()
+	finish()
+}
 
-	if progress != nil {
-		progress.Wait()
+// FinishProgressIndicator is WaitForProgressIndicator when all bars are
+// complete. It does nothing while a bar is still in progress.
+func (s *IOStreams) FinishProgressIndicator() {
+	s.progressMu.Lock()
+	for _, bar := range s.progressBars {
+		if !bar.Completed() {
+			s.progressMu.Unlock()
+			return
+		}
 	}
+	finish := s.detachProgress()
+	s.progressMu.Unlock()
+	finish()
+}
+
+// detachProgress removes the current progress indicator, and returns the
+// function which waits for it. s.progressMu must be held.
+func (s *IOStreams) detachProgress() func() {
+	progress, shown := s.progress, s.progressShown
+	s.progress, s.progressBars = nil, nil
+	return func() {
+		if progress == nil {
+			return
+		}
+		progress.Wait()
+		if shown != nil {
+			shown(false)
+		}
+	}
+}
+
+// OnProgressIndicator calls fn with true before the progress indicator is
+// shown, and with false when it is finished. Use it for something else which is
+// drawn on the terminal at the same time. nil removes the function.
+func (s *IOStreams) OnProgressIndicator(fn func(shown bool)) {
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+	s.progressShown = fn
 }
 
 // Progress is a handle to the shared progress indicator
@@ -274,12 +312,17 @@ func (p *Progress) Add(total int64, filler mpb.BarFiller, options ...mpb.BarOpti
 		return nil
 	}
 	if s.progress == nil {
+		if s.progressShown != nil {
+			s.progressShown(true)
+		}
 		s.progress = mpb.New(
 			mpb.WithOutput(s.ErrOut),
 			mpb.WithRefreshRate(180*time.Millisecond),
 		)
 	}
-	return s.progress.Add(total, filler, options...)
+	bar := s.progress.Add(total, filler, options...)
+	s.progressBars = append(s.progressBars, bar)
+	return bar
 }
 
 // Wait waits for the current progress indicator to finish

@@ -71,21 +71,20 @@ The progress indicator shows the following information:
 * start time
 * elapsed time
 * total requests sent
-* current average worker request rate (realtime)
+* average request rate of each worker since the start (without the time spent waiting for an answer to a confirmation prompt)
 
+The spinner of a worker is shown while it is busy.
+
+The progress is written to standard error. The output of the command is not shown on the terminal at the same time, so pipe it to another command, redirect it or use `--outputFile` to keep it. A single failed request is only visible in the exit code, other errors are logged at the end.
 
 ```json title="Output"
-elapsed 00:06   (started: 2021-05-24T08:30:01Z)     ⠦ total requests sent:  140
-worker 1:      ⠦                                           avg: 4.469 request/s
-worker 2:      ⠦                                           avg: 4.449 request/s
-worker 3:      ⠦                                           avg: 4.414 request/s
-worker 4:      ⠦                                           avg: 4.348 request/s
-worker 5:      ⠦                                           avg: 4.409 request/s
+elapsed 00:06   (started: 2021-05-24T08:30:01Z)   ⠦ total requests sent:  140
+worker 1:       ⠦ avg: 4.667 request/s
+worker 2:       ⠦ avg: 4.667 request/s
+worker 3:       ⠦ avg: 4.667 request/s
+worker 4:       ⠦ avg: 4.667 request/s
+worker 5:       ⠦ avg: 4.667 request/s
 ```
-
-:::note
-The average request rate of the workers only shows the request rate of recent commands so that it can give a rough indication of the current responsiveness of the platform.
-:::
 
 ## Examples
 
@@ -143,12 +142,12 @@ c8y devices list --includeAll |
 </CodeExample>
 
 ```json title="Output"
-elapsed 00:06   (started: 2021-05-24T08:30:01Z)     ⠦ total requests sent:  140
-worker 1:      ⠦                                           avg: 4.469 request/s
-worker 2:      ⠦                                           avg: 4.449 request/s
-worker 3:      ⠦                                           avg: 4.414 request/s
-worker 4:      ⠦                                           avg: 4.348 request/s
-worker 5:      ⠦                                           avg: 4.409 request/s
+elapsed 00:06   (started: 2021-05-24T08:30:01Z)   ⠦ total requests sent:  140
+worker 1:       ⠦ avg: 4.667 request/s
+worker 2:       ⠦ avg: 4.667 request/s
+worker 3:       ⠦ avg: 4.667 request/s
+worker 4:       ⠦ avg: 4.667 request/s
+worker 5:       ⠦ avg: 4.667 request/s
 ```
 
 :::tip
