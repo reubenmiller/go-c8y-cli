@@ -6,3 +6,42 @@ tests:
     command: |
       ./manual/binaries/get/tests.sh
     exit-code: 0
+
+  It shows the requests of each worker:
+    command: |
+      printf '1\n2\n3\n' | c8y template execute --template "{id: input.value}" --workers 2 --progress --select id -o csv | sort
+    exit-code: 0
+    stdout:
+      line-count: 3
+    stderr:
+      contains:
+        - "(started: "
+        - "total requests sent:  3"
+        - "worker 2:"
+        - " request/s"
+
+  It logs the error when the progress is shown:
+    command: |
+      c8y binaries create --file does-not-exist.bin --progress </dev/null
+    exit-code: 101
+    stderr:
+      contains:
+        - "total requests sent:  0"
+        - "does-not-exist.bin: no such file or directory"
+
+  It logs the number of errors when the progress is shown:
+    command: |
+      printf 'unknown01\nunknown02\n' | c8y devices get --progress
+    exit-code: 104
+    stderr:
+      contains:
+        - "jobs completed with 2 errors"
+
+  # without a terminal the bar has no width, and is shown as an ellipsis
+  It shows the upload of a file:
+    command: |
+      C8Y_FORCE_STDERR_TTY=true c8y binaries create --file ./manual/binaries/get/tests.sh </dev/null | c8y binaries delete
+    exit-code: 0
+    stderr:
+      contains:
+        - "…"

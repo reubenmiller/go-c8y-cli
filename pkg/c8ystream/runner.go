@@ -29,6 +29,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mapbuilder"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/progressbar"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/stream"
 )
 
@@ -80,10 +81,11 @@ type Runner struct {
 	inputChosen     bool              // the command said how it reads its input (Input, InputFlag, ...)
 	query           *flags.QueryTemplate
 	body            *mapbuilder.MapBuilder
-	runCtx          context.Context // set in Run; exposed to Build via Resolver.Context
-	submission      *submission     // confirmation + delays; nil when neither applies
-	assert          *assertion      // set by Assert; nil for other commands
-	filters         []string        // filters of the command itself (see Filter)
+	runCtx          context.Context          // set in Run; exposed to Build via Resolver.Context
+	submission      *submission              // confirmation + delays; nil when neither applies
+	progress        *progressbar.ProgressBar // see newProgress; nil when it is not shown
+	assert          *assertion               // set by Assert; nil for other commands
+	filters         []string                 // filters of the command itself (see Filter)
 
 	userErrorPath     string             // see UserErrorRequests
 	lookupStyled      bool               // see LookupFailureStyle
@@ -94,6 +96,7 @@ type Runner struct {
 	noDefaultPageSize bool               // see NoDefaultPageSize
 	noConfirm         bool               // see NoConfirm
 	noDelay           bool
+	noUploadProgress  bool // see NoUploadProgress
 	ignoreEmptyList   bool // see IgnoreEmptyList
 	getPageSize       int  // page size of the GET requests of a call (0: none), see defaultPageSizeHook
 
@@ -173,6 +176,12 @@ func checkTenantFlag(cmd *cobra.Command) error {
 		return missingParameter(name)
 	}
 	return nil
+}
+
+// NoUploadProgress shows no progress for the upload of the --file flag: the
+// command shows its own.
+func (r *Runner) NoUploadProgress() {
+	r.noUploadProgress = true
 }
 
 // NoConfirm is for the create commands which sent their requests without
@@ -650,7 +659,7 @@ func (r *Runner) run(newProducer func() Producer) error {
 	ctx = WithExtraRequestOptions(ctx, cfg)
 	ctx = withBoolQueryFlags(ctx, r.Cmd)
 	if progress := r.Factory.IOStreams.ProgressIndicator(); progress.IsEnabled() {
-		// show a progress bar for the download of a binary
+		// show a progress bar for the download of a binary (uploads: see producer)
 		ctx = apiv2.WithResponseBodyWrapper(ctx, c8ybinary.DownloadProgress(progress))
 	}
 
@@ -785,7 +794,8 @@ func (r *Runner) run(newProducer func() Producer) error {
 	received := func() bool {
 		return r.fileReceived.Load() && !r.bodyWritten.Load() && len(collector.Errors) == 0
 	}
-	renderer, err := newRenderer(r.Cmd.OutOrStdout(), cfg, cols, received)
+	r.progress = r.newProgress()
+	renderer, err := newRenderer(r.stdout(), cfg, cols, received)
 	if err != nil {
 		return err
 	}
@@ -799,21 +809,19 @@ func (r *Runner) run(newProducer func() Producer) error {
 		r.consoleRenderer.defaults = r.defaultColumns
 	}
 
-	// --progress: count items as they flow to the renderer (stages run on the
-	// single consuming goroutine, so the bar needs no locking).
-	progress := newProgress(r.Factory.IOStreams.ErrOut, cfg.ShowProgress())
 	pipeline := []output.Stage{collector.Stage()}
-	if progress != nil {
-		pipeline = append(pipeline, progress.stage())
-	}
 	pipeline = append(pipeline, stages...)
 	// v2.59.0 printed "<", ">" and "&" as the characters, not as their \u escapes
 	pipeline = append(pipeline, unescapeHTMLStage())
 
-	err = output.Render(ctx, Stream(ctx, cfg.GetWorkers(), r.logJobs(newProducer())), renderer, pipeline...)
-	if progress != nil {
-		progress.done()
+	producer := newProducer()
+	stopProgress := func() {}
+	if r.progress != nil {
+		producer = r.trackJobs(producer)
+		stopProgress = r.startProgress()
 	}
+	err = output.Render(ctx, Stream(ctx, cfg.GetWorkers(), r.logJobs(producer)), renderer, pipeline...)
+	stopProgress()
 	if err != nil {
 		// A stream-level abort (e.g. --abortOnErrors reached, exit 103) — the item
 		// errors themselves were already reported by collector.Log; run the abort
@@ -892,6 +900,7 @@ func (r *Runner) jobLimitError(err error, jobErrors int) error {
 // finish runs the command's final error through the post-command handling.
 func (r *Runner) finish(err error) error {
 	err = r.Factory.CheckPostCommandError(err)
+	r.logFinalError(err)
 	if r.assert != nil {
 		return r.assert.exitCode(err)
 	}
@@ -968,7 +977,12 @@ func (r *Runner) producer(build Build) Producer {
 				callCtx = apiv2.WithRequestHook(callCtx, dropNoPageSizeHook())
 			}
 			callCtx = withCustomQueryParams(callCtx, r.Config, r.Cmd)
+			if progress := r.Factory.IOStreams.ProgressIndicator(); progress.IsEnabled() && !r.noUploadProgress && !apiv2.IsDryRun(callCtx) {
+				callCtx = apiv2.WithRequestHook(callCtx, c8ybinary.AddProgress(r.Cmd, "file", progress))
+			}
 			result := call(callCtx)
+			// an upload is shown until here: the output comes after it
+			r.Factory.IOStreams.FinishProgressIndicator()
 			if isBinaryResult(result) {
 				// a download writes --outputFileRaw itself (see binary)
 				markRawFileHandled(ctx)

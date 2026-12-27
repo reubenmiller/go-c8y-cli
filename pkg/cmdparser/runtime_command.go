@@ -427,7 +427,7 @@ func (n *RuntimeCmd) newRequestTemplate(cmd *cobra.Command, r *c8ystream.Runner)
 		req.progress = c8ybinary.AddProgress(
 			cmd,
 			source,
-			cfg.GetProgressBar(n.factory.IOStreams.ErrOut, n.factory.IOStreams.IsStderrTTY()),
+			n.factory.IOStreams.ProgressIndicator(),
 		)
 	}
 	return req, nil

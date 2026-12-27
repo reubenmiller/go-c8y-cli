@@ -91,15 +91,3 @@ func (c *ErrorCollector) Err() error {
 		return fmt.Errorf("batch completed with %d errors, first error: %w", len(c.Errors), c.Errors[0])
 	}
 }
-
-// Tap returns a stage that passes every document through unchanged while
-// also handing it to fn — teeing the stream at that point (e.g. writing a
-// backup of processed items while they continue to the terminal renderer).
-func Tap(fn func(jsondoc.JSONDoc) error) output.Stage {
-	return output.Map(func(doc jsondoc.JSONDoc) (jsondoc.JSONDoc, error) {
-		if err := fn(doc); err != nil {
-			return doc, err
-		}
-		return doc, nil
-	})
-}

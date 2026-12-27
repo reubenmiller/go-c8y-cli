@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/url"
 	"os"
 	"path"
@@ -33,7 +32,6 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
-	"github.com/vbauerster/mpb/v6"
 )
 
 var (
@@ -1453,16 +1451,6 @@ func (c *Config) ShowProgress() bool {
 
 func (c *Config) ForceTTY() bool {
 	return c.viper.GetBool(SettingsForceTTY)
-}
-
-func (c *Config) GetProgressBar(w io.Writer, enable bool) (progress *mpb.Progress) {
-	if enable && !c.DisableProgress() {
-		progress = mpb.New(
-			mpb.WithOutput(w),
-			mpb.WithRefreshRate(180*time.Millisecond),
-		)
-	}
-	return
 }
 
 // DisableProgress don't print progress bar

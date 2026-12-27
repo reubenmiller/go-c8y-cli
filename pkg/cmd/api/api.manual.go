@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
@@ -284,9 +283,6 @@ func (n *CmdAPI) RunE(cmd *cobra.Command, args []string) error {
 		paging = pagingParameters(common)
 	}
 
-	progressBar := cfg.GetProgressBar(n.factory.IOStreams.ErrOut, n.factory.IOStreams.IsStderrTTY())
-	addProgress := c8ybinary.AddProgress(cmd, "file", progressBar)
-
 	client, err := r.Client()
 	if err != nil {
 		return err
@@ -352,7 +348,6 @@ func (n *CmdAPI) RunE(cmd *cobra.Command, args []string) error {
 				return nil, cmderrors.NewUserError(err)
 			}
 			opts.FormData = c8ystream.FormParts(formData)
-			opts.PrepareRequest = addProgress
 		}
 		return r.RequestCall(client, opts), nil
 	})

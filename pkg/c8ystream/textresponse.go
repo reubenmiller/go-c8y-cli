@@ -120,7 +120,7 @@ func (r *Runner) wrapTextResponseJob(job Job) Job {
 				return
 			}
 			r.Factory.IOStreams.WaitForProgressIndicator()
-			stdout := r.Cmd.OutOrStdout()
+			stdout := r.stdout()
 			if r.Config.IsResponseOutput() {
 				// already printed, see serverResponse
 				stdout = io.Discard

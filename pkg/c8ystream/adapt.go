@@ -293,7 +293,7 @@ func (r *Runner) binary(res op.Result[core.BinaryResponse], item string) output.
 		}
 		resp := res.Data
 		defer resp.Close()
-		if err := r.writeBody(r.Cmd.OutOrStdout(), resp.Reader(), map[string]string{"id": item, "filename": resp.FileName()}); err != nil {
+		if err := r.writeBody(r.stdout(), resp.Reader(), map[string]string{"id": item, "filename": resp.FileName()}); err != nil {
 			yield(jsondoc.Empty(), err)
 			return
 		}
