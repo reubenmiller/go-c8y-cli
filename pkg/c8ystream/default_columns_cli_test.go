@@ -23,7 +23,9 @@ func TestDefaultColumns(t *testing.T) {
 			t.Fatalf("exit code %d: %s", code, message)
 		}
 		line, _, _ := strings.Cut(out, "\n")
-		if got := strings.Join(strings.Fields(strings.ReplaceAll(line, "|", " ")), ","); got != want {
+		// a narrow terminal, or none, leaves out the last columns
+		got := strings.Join(strings.Fields(strings.ReplaceAll(line, "|", " ")), ",")
+		if !strings.HasPrefix(want+",", got+",") || strings.Count(got, ",") == 0 {
 			t.Errorf("%v: columns = %s, want %s", args, got, want)
 		}
 	}
