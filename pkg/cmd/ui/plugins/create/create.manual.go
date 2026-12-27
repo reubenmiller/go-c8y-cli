@@ -245,6 +245,12 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 	})
 }
 
+// The ids which a dry run shows for what would be created, as the SDK does
+const (
+	dryRunID       = "{id}"
+	dryRunBinaryID = "{binaryId}"
+)
+
 // uploadPlan is everything which is needed to upload the plugin
 type uploadPlan struct {
 	file     string
@@ -363,12 +369,10 @@ func (p *uploadPlan) upload(ctx context.Context, client *apiv2.Client, progress 
 				fail(created.Err)
 				return
 			}
-			if created.DryRun {
-				// dry run: the plugin was not created, so there is no version to
-				// upload (the id of the dry-run value is only a placeholder)
-				return
-			}
 			appID = created.Data.ID()
+			if created.DryRun {
+				appID = dryRunID
+			}
 		} else if p.plugin.Availability != "" {
 			// Update the existing plugin
 			updated := client.UIPlugins.Update(ctx, appID, plugins.UpdateOptions{Body: map[string]any{"availability": p.plugin.Availability}})
@@ -409,7 +413,11 @@ func (p *uploadPlan) upload(ctx context.Context, client *apiv2.Client, progress 
 		}
 
 		// Activate the version
-		if binaryID := version.Data.BinaryID(); p.activate && binaryID != "" {
+		binaryID := version.Data.BinaryID()
+		if version.DryRun {
+			binaryID = dryRunBinaryID
+		}
+		if p.activate && binaryID != "" {
 			if activated := client.UIPlugins.Activate(ctx, appID, binaryID, plugins.ActivateOptions{}); activated.Err != nil {
 				fail(activated.Err)
 				return
