@@ -123,3 +123,35 @@ func TestNeedsTemplateCommands(t *testing.T) {
 		assert.False(t, smartrestCmd.NeedsTemplateCommands(args), args)
 	}
 }
+
+// The examples of the groups show the order of the commands, so they have to use
+// all of them, with commands and flags which exist.
+func TestExamplesOfTheGroups(t *testing.T) {
+	root := tree(t)
+	for _, name := range []string{"smartrest", "mqtt"} {
+		group := find(t, root, name)
+		used := map[*cobra.Command]bool{}
+		for line := range strings.Lines(group.Example) {
+			line, ok := strings.CutPrefix(line, "$ ")
+			if !ok {
+				continue
+			}
+			for part := range strings.SplitSeq(line, " | ") {
+				args, err := shlex.Split(part)
+				require.NoError(t, err, line)
+				require.Equal(t, "c8y", args[0], line)
+				cmd, rest, err := root.Find(args[1:])
+				require.NoError(t, err, line)
+				require.True(t, cmd.Runnable(), line)
+				require.NoError(t, cmd.ParseFlags(rest), line)
+				require.NoError(t, cmd.ValidateArgs(cmd.Flags().Args()), line)
+				for ; cmd != nil; cmd = cmd.Parent() {
+					used[cmd] = true
+				}
+			}
+		}
+		for _, sub := range group.Commands() {
+			assert.True(t, sub.Hidden || used[sub], "the example of %q does not use %q", group.CommandPath(), sub.Name())
+		}
+	}
+}
