@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/fileguard"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iostreams"
@@ -71,32 +72,55 @@ func NewUploadProgress(progress progressBarAdder, filename string) (core.Progres
 	return func(read, _ int64) { bar.SetCurrent(read) }, func() { bar.Abort(false) }, nil
 }
 
-// AddProgress returns a request hook (for apiv2.RequestOptions.PrepareRequest)
-// which shows the progress of the request body (the upload of the file given
-// by the fileFlag flag) in the progress indicator. It does nothing when no file
-// is given.
-func AddProgress(cmd *cobra.Command, fileFlag string, progress *mpb.Progress) func(r *http.Request) error {
+// AddProgress returns a request hook (see apiv2.WithRequestHook) which shows the
+// upload of the file given by the fileFlag flag in the progress indicator. It
+// does nothing when no file is given, for a request which does not send the file
+// (its body is JSON, or smaller than the file), and when the upload is shown
+// already.
+func AddProgress(cmd *cobra.Command, fileFlag string, progress *iostreams.Progress) func(r *http.Request) error {
 	return func(r *http.Request) error {
-		if r.Body == nil || r.Body == http.NoBody || progress == nil {
+		if r.Body == nil || r.Body == http.NoBody || !progress.IsEnabled() {
+			return nil
+		}
+		if _, ok := r.Body.(*uploadBody); ok {
+			return nil
+		}
+		if strings.Contains(r.Header.Get("Content-Type"), "json") {
 			return nil
 		}
 		filename, err := cmd.Flags().GetString(fileFlag)
-		if err != nil {
-			// Don't return error here, as if the user does not provide a file, then ignore the progress
+		if err != nil || filename == "" {
+			// the command has no such flag, or the user does not provide a file
+			return nil
+		}
+		file, err := os.Stat(filename)
+		if err != nil || !file.Mode().IsRegular() || file.Size() == 0 {
+			return nil
+		}
+		if r.ContentLength > 0 && r.ContentLength < file.Size() {
 			return nil
 		}
 
-		if filename == "" {
-			return nil
-		}
-
-		fn, _, err := NewUploadProgress(progress, filename)
+		fn, done, err := NewUploadProgress(progress, filename)
 		if err != nil {
 			return err
 		}
-		r.Body = core.NewProgressReader(r.Body, r.ContentLength, fn)
+		r.Body = &uploadBody{ReadCloser: core.NewProgressReader(r.Body, r.ContentLength, fn), done: done}
 		return nil
 	}
+}
+
+// uploadBody is a request body which is shown in a progress bar. The bar ends
+// when the body is closed, also when the upload failed: waiting for the progress
+// indicator would block otherwise.
+type uploadBody struct {
+	io.ReadCloser
+	done func()
+}
+
+func (b *uploadBody) Close() error {
+	defer b.done()
+	return b.ReadCloser.Close()
 }
 
 // DownloadProgress returns a response body wrapper (see

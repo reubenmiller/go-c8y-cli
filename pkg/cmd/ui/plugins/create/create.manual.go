@@ -222,6 +222,8 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 	}
 	// v2.59.0 sent the requests of this command without a page size
 	r.NoDefaultPageSize()
+	// the uploaded file is not always the one of --file (e.g. a downloaded one)
+	r.NoUploadProgress()
 	client, err := r.Client()
 	if err != nil {
 		return err

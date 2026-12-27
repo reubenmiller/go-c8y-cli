@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/progressbar"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/prompt"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -39,6 +40,8 @@ type submission struct {
 	delayBefore    time.Duration
 	// logDeclined logs a request which the user did not confirm
 	logDeclined func(jobID int64, all bool, err error, path string)
+	// progress is shown while the command runs (--progress); nil when it is not
+	progress *progressbar.ProgressBar
 
 	mu          sync.Mutex
 	jobID       int64
@@ -119,6 +122,11 @@ func (s *submission) confirm(req *http.Request) (proceed bool, err error) {
 
 	s.jobID++
 	message := s.confirmMessage(s.operationText(), req)
+	if s.progress != nil {
+		// the progress would be drawn over the prompt
+		s.progress.Pause()
+		defer s.progress.Resume()
+	}
 	result, promptErr := prompt.Confirm(fmt.Sprintf("(job: %d)", s.jobID), message, s.targetInfo, prompt.ConfirmYes.String(), false)
 	switch result {
 	case prompt.ConfirmYesToAll:
