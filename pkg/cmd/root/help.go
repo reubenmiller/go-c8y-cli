@@ -238,6 +238,21 @@ func newHelpUsageFunc(f *cmdutil.Factory) func(*cobra.Command) error {
 	}
 }
 
+// newHelpFunc returns a help function which prints the examples of a group of
+// commands (e.g. "c8y mqtt --examples"). Cobra shows the help of a group without
+// running it, so --examples has to be handled here. A group without examples
+// shows its help.
+func newHelpFunc(help func(*cobra.Command, []string)) func(*cobra.Command, []string) {
+	return func(c *cobra.Command, args []string) {
+		examples, _ := c.Flags().GetBool("examples")
+		if examples && !c.Runnable() && c.HasExample() && !c.Flags().Changed("help") {
+			fmt.Fprintln(c.OutOrStdout(), c.Example)
+			return
+		}
+		help(c, args)
+	}
+}
+
 func writeUsage(w io.Writer, c *cobra.Command, sel helpSelection) error {
 	if sel.listCategories && !sel.local && !sel.allGlobal && len(sel.categories) == 0 {
 		writeHelpCategories(w, c)

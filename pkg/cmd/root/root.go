@@ -605,6 +605,7 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 	// Group the global flags in the help, and support help levels, i.e. --help local
 	annotateHelpCategories(cmd.PersistentFlags())
 	cmd.SetUsageFunc(newHelpUsageFunc(f))
+	cmd.SetHelpFunc(newHelpFunc(cmd.HelpFunc()))
 
 	ccmd.Command = cmd
 	return ccmd
