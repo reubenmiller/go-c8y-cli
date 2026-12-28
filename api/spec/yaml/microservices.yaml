@@ -365,7 +365,8 @@ commands:
   - name: enableMicroservice
     description: subscribe to microservice
     descriptionLong: |
-      Enabling (subscribing) a microservice will activate the application in the tenant
+      Enabling (subscribing) a microservice will activate the application in the tenant.
+      A microservice which the tenant has already is not an error.
     method: POST
     path: /tenant/tenants/{tenant}/applications
     accept: application/vnd.com.nsn.cumulocity.applicationReference+json

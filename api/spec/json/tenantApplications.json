@@ -9,7 +9,7 @@
     {
       "name": "enable",
       "description": "Subscribe application",
-      "descriptionLong": "Enable/subscribe an application to a tenant",
+      "descriptionLong": "Enable/subscribe an application to a tenant. An application which the tenant has already is not an error",
       "method": "POST",
       "path": "/tenant/tenants/{tenant}/applications",
       "accept": "application/vnd.com.nsn.cumulocity.applicationReference+json",
