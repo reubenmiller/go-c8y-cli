@@ -16,6 +16,11 @@ PS> New-DeviceCertificate -Name "MyCert" -File "./cert.pem"
 
 Upload a trusted device certificate
 
+.EXAMPLE
+PS> New-DeviceCertificate -File "./cert.pem"
+
+Upload a trusted device certificate and use its Common Name (CN) as the name
+
 
 #>
     [cmdletbinding(PositionalBinding=$true,
@@ -28,7 +33,7 @@ Upload a trusted device certificate
         [object]
         $Tenant,
 
-        # Certificate name
+        # Certificate name. Defaults to the Common Name (CN) of the certificate
         [Parameter(ValueFromPipeline=$true,
                    ValueFromPipelineByPropertyName=$true)]
         [object[]]

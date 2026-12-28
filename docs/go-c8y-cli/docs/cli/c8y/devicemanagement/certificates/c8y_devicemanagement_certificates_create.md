@@ -18,6 +18,9 @@ c8y devicemanagement certificates create [flags]
 $ c8y devicemanagement certificates create --name "MyCert" --file "trustedcert.pem"
 Upload a trusted device certificate
 
+$ c8y devicemanagement certificates create --file "trustedcert.pem"
+Upload a trusted device certificate and use its Common Name (CN) as the name
+
 $ c8y devicemanagement certificates list | c8y devicemanagement certificates create --template input.value --session c8y.Q.instance
 Copy device certificates from one Cumulocity tenant to another (tenants must not be hosted on the same instance!)
         
@@ -29,7 +32,7 @@ Copy device certificates from one Cumulocity tenant to another (tenants must not
       --autoRegistrationEnabled[=true|false]   Enable auto registration
   -d, --data stringArray                       static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --file string                            Certificate file (in PEM format with header/footer)
-      --name string                            Certificate name (accepts pipeline)
+      --name string                            Certificate name. Defaults to the Common Name (CN) of the certificate (accepts pipeline)
       --processingMode string                  Cumulocity processing mode
       --status string                          Status (default "ENABLED")
       --template string                        Body template

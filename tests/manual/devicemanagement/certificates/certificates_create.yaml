@@ -44,3 +44,51 @@ tests:
         body.name: MyCert
         method: POST
         path: /tenant/tenants/$C8Y_TENANT/trusted-certificates
+
+  Use the Common Name of the certificate when no name is given:
+    command: c8y devicemanagement certificates create --file "manual/devicemanagement/certificates/trustedcert.pem" --dry
+    exit-code: 0
+    stdout:
+      json:
+        body.certInPemFormat: r/.{256,}
+        body.name: tedge-ca
+        method: POST
+        path: /tenant/tenants/$C8Y_TENANT/trusted-certificates
+
+  Use the Common Name of a piped certificate without a name:
+    command: |
+      cat manual/devicemanagement/certificates/certificates_list.json |
+        c8y util show --select certInPemFormat |
+        c8y devicemanagement certificates create --template input.value --dry
+    exit-code: 0
+    stdout:
+      json:
+        body.name: tedge04
+        method: POST
+
+  Piped names are used instead of the Common Name:
+    command: |
+      printf 'cert01\ncert02\n' |
+        c8y devicemanagement certificates create --file "manual/devicemanagement/certificates/trustedcert.pem" --dry |
+        c8y util show --select body.name -o csv
+    exit-code: 0
+    stdout:
+      exactly: |-
+        cert01
+        cert02
+
+  A certificate without a Common Name needs a name:
+    command: |
+      DIR="$(mktemp -d)"
+      openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/O=example" -keyout "$DIR/key.pem" -out "$DIR/cert.pem" 2>/dev/null
+      c8y devicemanagement certificates create --file "$DIR/cert.pem" --dry
+      code=$?
+      rm -rf "$DIR"
+      exit $code
+    exit-code: 101
+    stdout:
+      line-count: 0
+    stderr:
+      contains:
+        - no Common Name (CN)
+        - use --name to set it
