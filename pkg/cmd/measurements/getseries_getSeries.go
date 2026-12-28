@@ -56,6 +56,7 @@ Get a list of series [app_Weather.temperature] and [app_Weather.barometer] for d
 		cmd,
 		completion.WithValidateSet("aggregationType", "DAILY", "HOURLY", "MINUTELY"),
 		completion.WithDevice("device", ccmd.factory.ClientV2),
+		completion.WithDeviceMeasurementSeries("series", "device", ccmd.factory.ClientV2),
 	)
 
 	flags.WithOptions(

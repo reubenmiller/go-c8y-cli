@@ -1,0 +1,883 @@
+c8y --dryFormat
+c8y --help
+c8y --output
+c8y --outputTemplate
+c8y --session
+c8y --sessionMode
+c8y --view
+c8y activitylog list --type
+c8y agents create --processingMode
+c8y agents create --template
+c8y agents create --templateVars
+c8y agents delete --id
+c8y agents delete --processingMode
+c8y agents get --id
+c8y agents list --availability
+c8y agents list --group
+c8y agents update --id
+c8y agents update --processingMode
+c8y agents update --template
+c8y agents update --templateVars
+c8y alarms assert count --device
+c8y alarms assert count --severity
+c8y alarms assert count --status
+c8y alarms count --device
+c8y alarms count --severity
+c8y alarms count --status
+c8y alarms create --device
+c8y alarms create --processingMode
+c8y alarms create --severity
+c8y alarms create --status
+c8y alarms create --template
+c8y alarms create --templateVars
+c8y alarms deleteCollection --device
+c8y alarms deleteCollection --processingMode
+c8y alarms deleteCollection --severity
+c8y alarms deleteCollection --status
+c8y alarms list --device
+c8y alarms list --severity
+c8y alarms list --status
+c8y alarms subscribe --actionTypes
+c8y alarms subscribe --device
+c8y alarms update --processingMode
+c8y alarms update --severity
+c8y alarms update --status
+c8y alarms update --template
+c8y alarms update --templateVars
+c8y alarms updateCollection --device
+c8y alarms updateCollection --newStatus
+c8y alarms updateCollection --processingMode
+c8y alarms updateCollection --severity
+c8y alarms updateCollection --status
+c8y alarms updateCollection --template
+c8y alarms updateCollection --templateVars
+c8y api --method
+c8y api --template
+c8y api --templateVars
+c8y applications copy --id
+c8y applications copy --processingMode
+c8y applications create --availability
+c8y applications create --processingMode
+c8y applications create --template
+c8y applications create --templateVars
+c8y applications create --type
+c8y applications createBinary --id
+c8y applications createBinary --processingMode
+c8y applications createHostedApplication --availability
+c8y applications createHostedApplication --template
+c8y applications createHostedApplication --templateVars
+c8y applications delete --id
+c8y applications delete --processingMode
+c8y applications deleteApplicationBinary --application
+c8y applications deleteApplicationBinary --processingMode
+c8y applications get --id
+c8y applications list --availability
+c8y applications list --name
+c8y applications list --owner
+c8y applications list --providedFor
+c8y applications list --subscriber
+c8y applications list --tenant
+c8y applications list --type
+c8y applications list --user
+c8y applications listApplicationBinaries --id
+c8y applications open --application
+c8y applications open --device
+c8y applications open --page
+c8y applications update --availability
+c8y applications update --id
+c8y applications update --processingMode
+c8y applications update --template
+c8y applications update --templateVars
+c8y applications versions create --application
+c8y applications versions create --processingMode
+c8y applications versions create --template
+c8y applications versions create --templateVars
+c8y applications versions delete --application
+c8y applications versions delete --processingMode
+c8y applications versions get --application
+c8y applications versions list --application
+c8y applications versions update --application
+c8y applications versions update --processingMode
+c8y applications versions update --template
+c8y applications versions update --templateVars
+c8y auditrecords create --processingMode
+c8y auditrecords create --severity
+c8y auditrecords create --template
+c8y auditrecords create --templateVars
+c8y auditrecords create --type
+c8y binaries create --processingMode
+c8y binaries create --template
+c8y binaries create --templateVars
+c8y binaries delete --processingMode
+c8y binaries list --childDeviceId
+c8y binaries update --processingMode
+c8y bulkoperations create --group
+c8y bulkoperations create --processingMode
+c8y bulkoperations create --template
+c8y bulkoperations create --templateVars
+c8y bulkoperations delete --processingMode
+c8y bulkoperations list --status
+c8y bulkoperations listOperations --status
+c8y bulkoperations update --processingMode
+c8y bulkoperations update --template
+c8y bulkoperations update --templateVars
+c8y cli install --shell
+c8y cli profile --shell
+c8y configuration create --processingMode
+c8y configuration create --template
+c8y configuration create --templateVars
+c8y configuration delete --id
+c8y configuration delete --processingMode
+c8y configuration get --id
+c8y configuration send --configuration
+c8y configuration send --device
+c8y configuration send --processingMode
+c8y configuration send --template
+c8y configuration send --templateVars
+c8y configuration update --id
+c8y configuration update --processingMode
+c8y configuration update --template
+c8y configuration update --templateVars
+c8y currentapplication update --availability
+c8y currentapplication update --processingMode
+c8y currentapplication update --template
+c8y currentapplication update --templateVars
+c8y currentuser logout --processingMode
+c8y currentuser update --enabled
+c8y currentuser update --processingMode
+c8y databroker update --processingMode
+c8y databroker update --status
+c8y databroker update --template
+c8y databroker update --templateVars
+c8y datahub jobs cancel --processingMode
+c8y datahub jobs create --processingMode
+c8y datahub jobs create --template
+c8y datahub jobs create --templateVars
+c8y datahub query --format
+c8y datahub query --processingMode
+c8y datahub query --template
+c8y datahub query --templateVars
+c8y devicegroups assignDevice --group
+c8y devicegroups assignDevice --newChildDevice
+c8y devicegroups assignDevice --processingMode
+c8y devicegroups assignGroup --group
+c8y devicegroups assignGroup --newChildGroup
+c8y devicegroups assignGroup --processingMode
+c8y devicegroups children assign --childType
+c8y devicegroups children assign --id
+c8y devicegroups children assign --processingMode
+c8y devicegroups children create --childType
+c8y devicegroups children create --id
+c8y devicegroups children create --processingMode
+c8y devicegroups children create --template
+c8y devicegroups children create --templateVars
+c8y devicegroups children get --child
+c8y devicegroups children get --childType
+c8y devicegroups children get --id
+c8y devicegroups children list --childType
+c8y devicegroups children list --id
+c8y devicegroups children unassign --childType
+c8y devicegroups children unassign --id
+c8y devicegroups children unassign --processingMode
+c8y devicegroups create --processingMode
+c8y devicegroups create --template
+c8y devicegroups create --templateVars
+c8y devicegroups create --type
+c8y devicegroups delete --id
+c8y devicegroups delete --processingMode
+c8y devicegroups get --id
+c8y devicegroups list --group
+c8y devicegroups listAssets --id
+c8y devicegroups unassignDevice --childDevice
+c8y devicegroups unassignDevice --group
+c8y devicegroups unassignDevice --processingMode
+c8y devicegroups unassignGroup --child
+c8y devicegroups unassignGroup --id
+c8y devicegroups unassignGroup --processingMode
+c8y devicegroups update --id
+c8y devicegroups update --processingMode
+c8y devicegroups update --template
+c8y devicegroups update --templateVars
+c8y devicemanagement certificate-authority create --processingMode
+c8y devicemanagement certificate-authority create --status
+c8y devicemanagement certificate-authority create --template
+c8y devicemanagement certificate-authority create --templateVars
+c8y devicemanagement certificate-authority update --processingMode
+c8y devicemanagement certificate-authority update --status
+c8y devicemanagement certificate-authority update --template
+c8y devicemanagement certificate-authority update --templateVars
+c8y devicemanagement certificates create --processingMode
+c8y devicemanagement certificates create --status
+c8y devicemanagement certificates create --template
+c8y devicemanagement certificates create --templateVars
+c8y devicemanagement certificates create --tenant
+c8y devicemanagement certificates delete --id
+c8y devicemanagement certificates delete --processingMode
+c8y devicemanagement certificates delete --tenant
+c8y devicemanagement certificates get --id
+c8y devicemanagement certificates get --tenant
+c8y devicemanagement certificates list --tenant
+c8y devicemanagement certificates update --id
+c8y devicemanagement certificates update --processingMode
+c8y devicemanagement certificates update --status
+c8y devicemanagement certificates update --template
+c8y devicemanagement certificates update --templateVars
+c8y devicemanagement certificates update --tenant
+c8y deviceprofiles create --processingMode
+c8y deviceprofiles create --template
+c8y deviceprofiles create --templateVars
+c8y deviceprofiles delete --id
+c8y deviceprofiles delete --processingMode
+c8y deviceprofiles get --id
+c8y deviceprofiles update --id
+c8y deviceprofiles update --processingMode
+c8y deviceprofiles update --template
+c8y deviceprofiles update --templateVars
+c8y deviceregistration approve --id
+c8y deviceregistration approve --processingMode
+c8y deviceregistration approve --status
+c8y deviceregistration approve --template
+c8y deviceregistration approve --templateVars
+c8y deviceregistration delete --id
+c8y deviceregistration delete --processingMode
+c8y deviceregistration get --id
+c8y deviceregistration getCredentials --id
+c8y deviceregistration getCredentials --processingMode
+c8y deviceregistration getCredentials --template
+c8y deviceregistration getCredentials --templateVars
+c8y deviceregistration register --group
+c8y deviceregistration register --processingMode
+c8y deviceregistration register --template
+c8y deviceregistration register --templateVars
+c8y deviceregistration register-basic --group
+c8y deviceregistration register-basic --processingMode
+c8y deviceregistration register-basic --template
+c8y deviceregistration register-basic --templateVars
+c8y deviceregistration register-ca --group
+c8y deviceregistration register-ca --processingMode
+c8y deviceregistration register-ca --template
+c8y deviceregistration register-ca --templateVars
+c8y deviceregistration register-external-ca --group
+c8y deviceregistration register-external-ca --processingMode
+c8y deviceregistration register-external-ca --template
+c8y deviceregistration register-external-ca --templateVars
+c8y devices assert exists --device
+c8y devices assert fragments --device
+c8y devices assignChild --device
+c8y devices assignChild --newChild
+c8y devices assignChild --processingMode
+c8y devices availability get --id
+c8y devices availability set --id
+c8y devices availability set --processingMode
+c8y devices children assign --childType
+c8y devices children assign --id
+c8y devices children assign --processingMode
+c8y devices children create --childType
+c8y devices children create --id
+c8y devices children create --processingMode
+c8y devices children create --template
+c8y devices children create --templateVars
+c8y devices children get --child
+c8y devices children get --childType
+c8y devices children get --id
+c8y devices children list --childType
+c8y devices children list --id
+c8y devices children unassign --childType
+c8y devices children unassign --id
+c8y devices children unassign --processingMode
+c8y devices create --processingMode
+c8y devices create --template
+c8y devices create --templateVars
+c8y devices delete --id
+c8y devices delete --processingMode
+c8y devices enroll --mode
+c8y devices enroll --processingMode
+c8y devices enroll --template
+c8y devices enroll --templateVars
+c8y devices get --id
+c8y devices getChild --device
+c8y devices getChild --reference
+c8y devices getSupportedMeasurements --device
+c8y devices getSupportedSeries --device
+c8y devices list --availability
+c8y devices list --group
+c8y devices listAssets --id
+c8y devices listChildren --device
+c8y devices services create --device
+c8y devices services create --processingMode
+c8y devices services create --status
+c8y devices services create --template
+c8y devices services create --templateVars
+c8y devices services delete --device
+c8y devices services delete --id
+c8y devices services delete --processingMode
+c8y devices services find --status
+c8y devices services get --device
+c8y devices services get --id
+c8y devices services list --device
+c8y devices services list --status
+c8y devices services update --device
+c8y devices services update --id
+c8y devices services update --processingMode
+c8y devices services update --status
+c8y devices services update --template
+c8y devices services update --templateVars
+c8y devices statistics list --device
+c8y devices statistics list --tenant
+c8y devices statistics list --type
+c8y devices unassignChild --childDevice
+c8y devices unassignChild --device
+c8y devices unassignChild --processingMode
+c8y devices update --id
+c8y devices update --processingMode
+c8y devices update --template
+c8y devices update --templateVars
+c8y devices user get --id
+c8y devices user update --id
+c8y devices user update --processingMode
+c8y events assert count --device
+c8y events create --device
+c8y events create --processingMode
+c8y events create --template
+c8y events create --templateVars
+c8y events createBinary --processingMode
+c8y events delete --processingMode
+c8y events deleteBinary --processingMode
+c8y events deleteCollection --device
+c8y events deleteCollection --processingMode
+c8y events list --device
+c8y events subscribe --actionTypes
+c8y events subscribe --device
+c8y events update --processingMode
+c8y events update --template
+c8y events update --templateVars
+c8y events updateBinary --processingMode
+c8y extensions create --precompiled
+c8y features delete --key
+c8y features delete --processingMode
+c8y features disable --key
+c8y features disable --processingMode
+c8y features disable --template
+c8y features disable --templateVars
+c8y features enable --key
+c8y features enable --processingMode
+c8y features enable --template
+c8y features enable --templateVars
+c8y features get --key
+c8y features tenants delete --key
+c8y features tenants delete --processingMode
+c8y features tenants delete --tenant
+c8y features tenants disable --key
+c8y features tenants disable --processingMode
+c8y features tenants disable --template
+c8y features tenants disable --templateVars
+c8y features tenants disable --tenant
+c8y features tenants enable --key
+c8y features tenants enable --processingMode
+c8y features tenants enable --template
+c8y features tenants enable --templateVars
+c8y features tenants enable --tenant
+c8y features tenants list --key
+c8y features tenants update --key
+c8y features tenants update --processingMode
+c8y features tenants update --template
+c8y features tenants update --templateVars
+c8y features tenants update --tenant
+c8y features update --key
+c8y features update --processingMode
+c8y features update --template
+c8y features update --templateVars
+c8y firmware create --processingMode
+c8y firmware create --template
+c8y firmware create --templateVars
+c8y firmware delete --id
+c8y firmware delete --processingMode
+c8y firmware get --id
+c8y firmware patches create --dependencyVersion
+c8y firmware patches create --firmware
+c8y firmware patches create --processingMode
+c8y firmware patches create --template
+c8y firmware patches create --templateVars
+c8y firmware patches delete --firmware
+c8y firmware patches delete --id
+c8y firmware patches delete --processingMode
+c8y firmware patches get --firmware
+c8y firmware patches get --id
+c8y firmware patches list --firmware
+c8y firmware update --id
+c8y firmware update --processingMode
+c8y firmware update --template
+c8y firmware update --templateVars
+c8y firmware versions create --firmware
+c8y firmware versions create --processingMode
+c8y firmware versions create --template
+c8y firmware versions create --templateVars
+c8y firmware versions delete --firmware
+c8y firmware versions delete --id
+c8y firmware versions delete --processingMode
+c8y firmware versions get --firmware
+c8y firmware versions get --id
+c8y firmware versions install --device
+c8y firmware versions install --firmware
+c8y firmware versions install --processingMode
+c8y firmware versions install --template
+c8y firmware versions install --templateVars
+c8y firmware versions install --version
+c8y firmware versions list --firmware
+c8y identity create --device
+c8y identity create --processingMode
+c8y identity create --template
+c8y identity create --templateVars
+c8y identity delete --processingMode
+c8y identity list --device
+c8y inventory additions assign --processingMode
+c8y inventory additions create --processingMode
+c8y inventory additions create --template
+c8y inventory additions create --templateVars
+c8y inventory additions unassign --processingMode
+c8y inventory assets assign --childDevice
+c8y inventory assets assign --childGroup
+c8y inventory assets assign --processingMode
+c8y inventory assets unassign --processingMode
+c8y inventory children assign --childType
+c8y inventory children assign --processingMode
+c8y inventory children create --childType
+c8y inventory children create --processingMode
+c8y inventory children create --template
+c8y inventory children create --templateVars
+c8y inventory children get --childType
+c8y inventory children list --childType
+c8y inventory children unassign --childType
+c8y inventory children unassign --processingMode
+c8y inventory count --childDeviceId
+c8y inventory create --processingMode
+c8y inventory create --template
+c8y inventory create --templateVars
+c8y inventory delete --processingMode
+c8y inventory find --availability
+c8y inventory find --group
+c8y inventory list --childDeviceId
+c8y inventory parents get --type
+c8y inventory subscribe --actionTypes
+c8y inventory subscribe --device
+c8y inventory update --processingMode
+c8y inventory update --template
+c8y inventory update --templateVars
+c8y mcp serve --approval
+c8y mcp serve --mode
+c8y mcp serve --sessionProvider
+c8y measurements assert count --device
+c8y measurements assert count --valueFragmentSeries
+c8y measurements assert count --valueFragmentType
+c8y measurements create --device
+c8y measurements create --processingMode
+c8y measurements create --template
+c8y measurements create --templateVars
+c8y measurements createBulk --device
+c8y measurements createBulk --processingMode
+c8y measurements createBulk --template
+c8y measurements createBulk --templateVars
+c8y measurements delete --processingMode
+c8y measurements deleteCollection --device
+c8y measurements deleteCollection --processingMode
+c8y measurements getSeries --aggregationType
+c8y measurements getSeries --device
+c8y measurements getSeries --series
+c8y measurements list --device
+c8y measurements list --unit
+c8y measurements list --valueFragmentSeries
+c8y measurements list --valueFragmentType
+c8y measurements subscribe --actionTypes
+c8y measurements subscribe --device
+c8y microservices create --processingMode
+c8y microservices create --template
+c8y microservices create --templateVars
+c8y microservices createBinary --id
+c8y microservices createBinary --processingMode
+c8y microservices delete --id
+c8y microservices delete --processingMode
+c8y microservices disable --id
+c8y microservices disable --processingMode
+c8y microservices disable --tenant
+c8y microservices enable --id
+c8y microservices enable --processingMode
+c8y microservices enable --template
+c8y microservices enable --templateVars
+c8y microservices enable --tenant
+c8y microservices get --id
+c8y microservices getBootstrapUser --id
+c8y microservices getStatus --id
+c8y microservices list --name
+c8y microservices list --owner
+c8y microservices list --providedFor
+c8y microservices list --subscriber
+c8y microservices list --type
+c8y microservices list --user
+c8y microservices loglevels delete --loggerName
+c8y microservices loglevels delete --name
+c8y microservices loglevels delete --processingMode
+c8y microservices loglevels get --loggerName
+c8y microservices loglevels get --name
+c8y microservices loglevels list --name
+c8y microservices loglevels set --logLevel
+c8y microservices loglevels set --loggerName
+c8y microservices loglevels set --name
+c8y microservices loglevels set --processingMode
+c8y microservices serviceusers get --id
+c8y microservices update --availability
+c8y microservices update --id
+c8y microservices update --processingMode
+c8y microservices update --template
+c8y microservices update --templateVars
+c8y notification2 subscriptions create --apiFilter
+c8y notification2 subscriptions create --context
+c8y notification2 subscriptions create --device
+c8y notification2 subscriptions create --name
+c8y notification2 subscriptions create --processingMode
+c8y notification2 subscriptions create --template
+c8y notification2 subscriptions create --templateVars
+c8y notification2 subscriptions delete --id
+c8y notification2 subscriptions delete --processingMode
+c8y notification2 subscriptions deleteBySource --context
+c8y notification2 subscriptions deleteBySource --device
+c8y notification2 subscriptions deleteBySource --processingMode
+c8y notification2 subscriptions get --id
+c8y notification2 subscriptions list --context
+c8y notification2 subscriptions list --device
+c8y notification2 subscriptions subscribe --actionTypes
+c8y notification2 subscriptions subscribe --name
+c8y notification2 tokens create --name
+c8y notification2 tokens create --processingMode
+c8y notification2 tokens create --template
+c8y notification2 tokens create --templateVars
+c8y notification2 tokens create --type
+c8y notification2 tokens unsubscribe --processingMode
+c8y operations assert count --device
+c8y operations assert count --status
+c8y operations cancel --processingMode
+c8y operations cancel --template
+c8y operations cancel --templateVars
+c8y operations create --agent
+c8y operations create --device
+c8y operations create --processingMode
+c8y operations create --template
+c8y operations create --templateVars
+c8y operations deleteCollection --agent
+c8y operations deleteCollection --device
+c8y operations deleteCollection --processingMode
+c8y operations deleteCollection --status
+c8y operations list --agent
+c8y operations list --device
+c8y operations list --status
+c8y operations subscribe --actionTypes
+c8y operations subscribe --device
+c8y operations update --agent
+c8y operations update --processingMode
+c8y operations update --status
+c8y operations update --template
+c8y operations update --templateVars
+c8y operations wait --status
+c8y realtime subscribe --actionTypes
+c8y realtime subscribe --channel
+c8y realtime subscribeAll --actionTypes
+c8y realtime subscribeAll --device
+c8y remoteaccess configurations create-passthrough --device
+c8y remoteaccess configurations create-passthrough --processingMode
+c8y remoteaccess configurations create-passthrough --protocol
+c8y remoteaccess configurations create-telnet --device
+c8y remoteaccess configurations create-telnet --processingMode
+c8y remoteaccess configurations create-telnet --protocol
+c8y remoteaccess configurations create-vnc --device
+c8y remoteaccess configurations create-vnc --processingMode
+c8y remoteaccess configurations create-vnc --protocol
+c8y remoteaccess configurations create-webssh --credentialsType
+c8y remoteaccess configurations create-webssh --device
+c8y remoteaccess configurations create-webssh --processingMode
+c8y remoteaccess configurations create-webssh --protocol
+c8y remoteaccess configurations delete --device
+c8y remoteaccess configurations delete --id
+c8y remoteaccess configurations delete --processingMode
+c8y remoteaccess configurations get --device
+c8y remoteaccess configurations get --id
+c8y remoteaccess configurations list --device
+c8y remoteaccess configurations update --device
+c8y remoteaccess configurations update --id
+c8y remoteaccess configurations update --processingMode
+c8y remoteaccess connect run --configuration
+c8y remoteaccess connect run --device
+c8y remoteaccess connect ssh --configuration
+c8y remoteaccess connect ssh --device
+c8y remoteaccess connect ssh --fallback-user
+c8y remoteaccess connect ssh --preferred-auth
+c8y remoteaccess server --configuration
+c8y remoteaccess server --device
+c8y remoteaccess server --scheme
+c8y retentionrules create --dataType
+c8y retentionrules create --processingMode
+c8y retentionrules create --template
+c8y retentionrules create --templateVars
+c8y retentionrules delete --processingMode
+c8y retentionrules update --dataType
+c8y retentionrules update --processingMode
+c8y retentionrules update --template
+c8y retentionrules update --templateVars
+c8y sessions clear --shell
+c8y sessions clone --fileType
+c8y sessions clone --mode
+c8y sessions clone --type
+c8y sessions create --loginType
+c8y sessions create --mode
+c8y sessions create --type
+c8y sessions list --from-extension
+c8y sessions login --format
+c8y sessions login --from-extension
+c8y sessions login --loginType
+c8y sessions login --mode
+c8y sessions login --output-format
+c8y sessions login --provider
+c8y sessions login --shell
+c8y sessions set --loginType
+c8y sessions set --shell
+c8y settings update --shell
+c8y smartgroups create --processingMode
+c8y smartgroups create --template
+c8y smartgroups create --templateVars
+c8y smartgroups delete --id
+c8y smartgroups delete --processingMode
+c8y smartgroups get --id
+c8y smartgroups update --id
+c8y smartgroups update --processingMode
+c8y smartgroups update --template
+c8y smartgroups update --templateVars
+c8y software create --processingMode
+c8y software create --template
+c8y software create --templateVars
+c8y software delete --id
+c8y software delete --processingMode
+c8y software get --id
+c8y software update --id
+c8y software update --processingMode
+c8y software update --template
+c8y software update --templateVars
+c8y software versions create --processingMode
+c8y software versions create --software
+c8y software versions create --template
+c8y software versions create --templateVars
+c8y software versions delete --id
+c8y software versions delete --processingMode
+c8y software versions delete --software
+c8y software versions get --id
+c8y software versions get --software
+c8y software versions install --action
+c8y software versions install --device
+c8y software versions install --processingMode
+c8y software versions install --software
+c8y software versions install --template
+c8y software versions install --templateVars
+c8y software versions install --version
+c8y software versions list --software
+c8y software versions uninstall --action
+c8y software versions uninstall --device
+c8y software versions uninstall --processingMode
+c8y software versions uninstall --software
+c8y software versions uninstall --template
+c8y software versions uninstall --templateVars
+c8y software versions uninstall --version
+c8y systemoptions get --category
+c8y systemoptions get --key
+c8y template execute --template
+c8y template execute --templateVars
+c8y tenantoptions create --category
+c8y tenantoptions create --key
+c8y tenantoptions create --processingMode
+c8y tenantoptions create --template
+c8y tenantoptions create --templateVars
+c8y tenantoptions delete --category
+c8y tenantoptions delete --key
+c8y tenantoptions delete --processingMode
+c8y tenantoptions get --category
+c8y tenantoptions get --key
+c8y tenantoptions getForCategory --category
+c8y tenantoptions update --category
+c8y tenantoptions update --key
+c8y tenantoptions update --processingMode
+c8y tenantoptions update --template
+c8y tenantoptions update --templateVars
+c8y tenantoptions updateBulk --category
+c8y tenantoptions updateBulk --processingMode
+c8y tenantoptions updateBulk --template
+c8y tenantoptions updateBulk --templateVars
+c8y tenantoptions updateEdit --category
+c8y tenantoptions updateEdit --editable
+c8y tenantoptions updateEdit --key
+c8y tenantoptions updateEdit --processingMode
+c8y tenants applications disable --application
+c8y tenants applications disable --processingMode
+c8y tenants applications disable --tenant
+c8y tenants applications enable --application
+c8y tenants applications enable --processingMode
+c8y tenants applications enable --tenant
+c8y tenants applications list --tenant
+c8y tenants assert exists --tenant
+c8y tenants create --processingMode
+c8y tenants create --template
+c8y tenants create --templateVars
+c8y tenants delete --id
+c8y tenants delete --processingMode
+c8y tenants disable --id
+c8y tenants disable --processingMode
+c8y tenants disable --template
+c8y tenants disable --templateVars
+c8y tenants disableApplication --application
+c8y tenants disableApplication --processingMode
+c8y tenants disableApplication --tenant
+c8y tenants enable --id
+c8y tenants enable --processingMode
+c8y tenants enable --template
+c8y tenants enable --templateVars
+c8y tenants enableApplication --application
+c8y tenants enableApplication --processingMode
+c8y tenants enableApplication --tenant
+c8y tenants get --id
+c8y tenants list --parent
+c8y tenants listReferences --tenant
+c8y tenants tfa get --tenant
+c8y tenants tfa update --processingMode
+c8y tenants tfa update --strategy
+c8y tenants tfa update --template
+c8y tenants tfa update --templateVars
+c8y tenants tfa update --tenant
+c8y tenants update --id
+c8y tenants update --processingMode
+c8y tenants update --template
+c8y tenants update --templateVars
+c8y ui applications plugins delete --application
+c8y ui applications plugins delete --plugin
+c8y ui applications plugins delete --processingMode
+c8y ui applications plugins delete --template
+c8y ui applications plugins delete --templateVars
+c8y ui applications plugins install --application
+c8y ui applications plugins install --plugin
+c8y ui applications plugins install --processingMode
+c8y ui applications plugins install --template
+c8y ui applications plugins install --templateVars
+c8y ui applications plugins list --application
+c8y ui applications plugins list --processingMode
+c8y ui applications plugins list --template
+c8y ui applications plugins list --templateVars
+c8y ui applications plugins replace --application
+c8y ui applications plugins replace --plugin
+c8y ui applications plugins replace --processingMode
+c8y ui applications plugins replace --template
+c8y ui applications plugins replace --templateVars
+c8y ui applications plugins update --application
+c8y ui applications plugins update --plugin
+c8y ui applications plugins update --processingMode
+c8y ui applications plugins update --template
+c8y ui applications plugins update --templateVars
+c8y ui plugins create --availability
+c8y ui plugins create --processingMode
+c8y ui plugins create --template
+c8y ui plugins create --templateVars
+c8y ui plugins delete --id
+c8y ui plugins delete --processingMode
+c8y ui plugins get --id
+c8y ui plugins list --availability
+c8y ui plugins list --name
+c8y ui plugins list --owner
+c8y ui plugins list --providedFor
+c8y ui plugins list --subscriber
+c8y ui plugins list --tenant
+c8y ui plugins list --user
+c8y ui plugins update --availability
+c8y ui plugins update --id
+c8y ui plugins update --processingMode
+c8y ui plugins update --template
+c8y ui plugins update --templateVars
+c8y ui plugins versions create --plugin
+c8y ui plugins versions create --processingMode
+c8y ui plugins versions create --template
+c8y ui plugins versions create --templateVars
+c8y ui plugins versions delete --plugin
+c8y ui plugins versions delete --processingMode
+c8y ui plugins versions delete --version
+c8y ui plugins versions get --plugin
+c8y ui plugins versions get --version
+c8y ui plugins versions list --plugin
+c8y ui plugins versions update --plugin
+c8y ui plugins versions update --processingMode
+c8y ui plugins versions update --template
+c8y ui plugins versions update --templateVars
+c8y ui plugins versions update --version
+c8y usergroups create --processingMode
+c8y usergroups create --template
+c8y usergroups create --templateVars
+c8y usergroups create --tenant
+c8y usergroups delete --id
+c8y usergroups delete --processingMode
+c8y usergroups delete --tenant
+c8y usergroups get --id
+c8y usergroups get --tenant
+c8y usergroups getByName --tenant
+c8y usergroups list --tenant
+c8y usergroups update --id
+c8y usergroups update --processingMode
+c8y usergroups update --template
+c8y usergroups update --templateVars
+c8y usergroups update --tenant
+c8y userreferences addUserToGroup --group
+c8y userreferences addUserToGroup --processingMode
+c8y userreferences addUserToGroup --tenant
+c8y userreferences addUserToGroup --user
+c8y userreferences deleteUserFromGroup --group
+c8y userreferences deleteUserFromGroup --processingMode
+c8y userreferences deleteUserFromGroup --tenant
+c8y userreferences deleteUserFromGroup --user
+c8y userreferences listGroupMembership --id
+c8y userreferences listGroupMembership --tenant
+c8y userroles addRoleToGroup --group
+c8y userroles addRoleToGroup --processingMode
+c8y userroles addRoleToGroup --role
+c8y userroles addRoleToGroup --tenant
+c8y userroles addRoleToUser --processingMode
+c8y userroles addRoleToUser --role
+c8y userroles addRoleToUser --tenant
+c8y userroles addRoleToUser --user
+c8y userroles deleteRoleFromGroup --group
+c8y userroles deleteRoleFromGroup --processingMode
+c8y userroles deleteRoleFromGroup --role
+c8y userroles deleteRoleFromGroup --tenant
+c8y userroles deleteRoleFromUser --processingMode
+c8y userroles deleteRoleFromUser --role
+c8y userroles deleteRoleFromUser --tenant
+c8y userroles deleteRoleFromUser --user
+c8y userroles getRoleReferenceCollectionFromGroup --group
+c8y userroles getRoleReferenceCollectionFromGroup --tenant
+c8y userroles getRoleReferenceCollectionFromUser --tenant
+c8y userroles getRoleReferenceCollectionFromUser --user
+c8y users create --processingMode
+c8y users create --sendPasswordResetEmail
+c8y users create --template
+c8y users create --templateVars
+c8y users create --tenant
+c8y users delete --id
+c8y users delete --processingMode
+c8y users delete --tenant
+c8y users get --id
+c8y users get --tenant
+c8y users getUserByName --tenant
+c8y users list --tenant
+c8y users listUserMembership --id
+c8y users listUserMembership --tenant
+c8y users resetUserPassword --id
+c8y users resetUserPassword --processingMode
+c8y users resetUserPassword --tenant
+c8y users revokeTOTPSecret --id
+c8y users revokeTOTPSecret --processingMode
+c8y users revokeTOTPSecret --tenant
+c8y users update --id
+c8y users update --processingMode
+c8y users update --sendPasswordResetEmail
+c8y users update --template
+c8y users update --templateVars
+c8y users update --tenant

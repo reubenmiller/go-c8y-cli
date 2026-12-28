@@ -16,6 +16,10 @@ import (
 // command tree of the tag v2.60.0.
 const releasedSurface = "testdata/surface_v2.60.0.txt"
 
+// The stored list of v2.60.0 is the output of clisurface.CompletedFlags for the
+// command tree of the tag v2.60.0.
+const releasedCompletions = "testdata/completions_v2.60.0.txt"
+
 // The reasons of the allowed differences.
 const (
 	// A list on a command which only reads: every value of a repeated flag is
@@ -201,5 +205,31 @@ func TestSurfaceMatchesReleasedVersion(t *testing.T) {
 
 	for key, reason := range allowed {
 		assert.Contains(t, differences, key, "no longer differs, remove it from allowedDifferences (%s)", reason)
+	}
+}
+
+// TestCompletionsOfReleasedVersion checks that every flag which could be
+// completed in v2.60.0 still can be: a missing one fails nowhere else.
+func TestCompletionsOfReleasedVersion(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("C8Y_SESSION_HOME", home)
+
+	data, err := os.ReadFile(releasedCompletions)
+	require.NoError(t, err)
+	released := strings.Split(strings.TrimSpace(strings.ReplaceAll(string(data), "\r\n", "\n")), "\n")
+	require.Greater(t, len(released), 800)
+
+	root, err := clibuild.NewRootCommand()
+	require.NoError(t, err)
+	current := map[string]bool{}
+	for _, line := range clisurface.CompletedFlags(root.Command) {
+		current[line] = true
+	}
+	for _, line := range released {
+		if !current[line] {
+			t.Errorf("the value of %s is not completed anymore", line)
+		}
 	}
 }
