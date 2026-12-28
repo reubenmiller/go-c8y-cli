@@ -171,10 +171,12 @@ func TestInputReferencesAreResolved(t *testing.T) {
 // What a reference does when the input has no usable value. A filter is never
 // left out of a request because of it.
 func TestInputReferenceEdgeCases(t *testing.T) {
-	const devices = "GET /inventory/managedObjects?pageSize=20&q="
-	const firmware = "GET /inventory/managedObjects?pageSize=20&query="
+	const devices = "GET /inventory/managedObjects?q="
+	const firmware = "GET /inventory/managedObjects?query="
 	const filter = "$filter="
 	c := newCLI(t)
+	// else the settings of an installed c8y (e.g. from Homebrew) add a page size
+	t.Setenv("C8Y_SETTINGS_DEFAULTS_PAGESIZE", "0")
 	for name, tc := range map[string]struct {
 		stdin string
 		args  string
