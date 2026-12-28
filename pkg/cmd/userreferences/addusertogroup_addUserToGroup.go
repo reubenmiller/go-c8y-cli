@@ -2,9 +2,9 @@
 // collection or pass --user), and each user is added to the user group via
 // UserGroups.Users.Upsert, so a member is a success. The membership body is { user: { self } }; the
 // user's self link is taken from a piped user's self/id or built from the user
-// name (cmdparser.UserSelfLink); the SDK writes it over the body. A group name
-// reference is resolved to its id via
-// c8ystream.UserGroupID (under ResolveContext so it works under --dry).
+// name (cmdparser.UserSelfLink); the SDK writes it over the body. The names of
+// the groups are resolved to ids via Resolver.UserGroups (under ResolveContext
+// so it works under --dry), and the user is added to each group.
 
 package userreferences
 
@@ -49,6 +49,9 @@ func NewAddUserToGroupCmd(f *cmdutil.Factory) *AddUserToGroupCmd {
 $ c8y userreferences addUserToGroup --group 1 --user peterpi@example.com
 Add a user to a user group
 
+$ c8y userreferences addUserToGroup --group business,admins --user peterpi@example.com
+Add a user to several user groups
+
 $ c8y users list | c8y userreferences addUserToGroup --group admins
 Add a list of users to admins group (using pipeline)
 
@@ -63,7 +66,7 @@ Add a list of users to business and admins group (using pipeline)
 
 	cmd.SilenceUsage = true
 
-	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group ID (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group ID or name, or a comma-separated list of them (required)")
 	cmd.Flags().String("tenant", "", "Tenant")
 	cmd.Flags().StringSlice("user", []string{""}, "User id (required) (accepts pipeline)")
 
@@ -122,12 +125,12 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.FirstString("group"))
+		groups, err := in.UserGroups(client, tenant, "group")
 		if err != nil {
 			return nil, err
 		}
@@ -163,7 +166,7 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		if member == "" {
 			member = gjson.GetBytes(body, "user.self").String()
 		}
-		return func(ctx context.Context) any {
+		return c8ystream.EachUserGroup(cmdparser.UserID(member), groups, func(ctx context.Context, groupID string) any {
 			// a reference which is not a self link cannot be looked up
 			if !strings.Contains(member, "/users/") {
 				return client.UserGroups.Users.AssignUser(ctx, groupID, userSelf, opt)
@@ -173,6 +176,6 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 				return c8ystream.UpsertResult(ctx, r, res)
 			}
 			return res
-		}, nil
+		}), nil
 	})
 }

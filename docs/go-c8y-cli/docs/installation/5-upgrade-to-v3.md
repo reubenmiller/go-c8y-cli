@@ -113,6 +113,8 @@ Version 3 also reads these values in another way:
 
 Commands which only read, such as `applications get --id` or `tenants get --id`, use every value of a repeated flag. Version 2 used the last one. A value with a comma, such as `--id "a,b"`, is two values.
 
+`userreferences addUserToGroup` and `deleteUserFromGroup` use every group of `--group a,b`. Version 2 used the first one and ignored the others.
+
 ## New in version 3
 
 - An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.

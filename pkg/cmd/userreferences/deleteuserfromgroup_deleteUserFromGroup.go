@@ -1,7 +1,8 @@
 // v2-based delete-user-from-group: the user flag drives iteration (pipe users
 // or pass --user), and each user is removed from the user group via
-// UserGroups.Users.UnassignUser. A group name reference is resolved to its id
-// with c8ystream.UserGroupID (under ResolveContext so it works under --dry);
+// UserGroups.Users.UnassignUser, from each of the given groups. The names of the
+// groups are resolved to ids with Resolver.UserGroups (under ResolveContext so it
+// works under --dry);
 // the user id is the user name (used as-is in the path). Success yields no output.
 
 package userreferences
@@ -40,6 +41,9 @@ func NewDeleteUserFromGroupCmd(f *cmdutil.Factory) *DeleteUserFromGroupCmd {
 $ c8y userreferences deleteUserFromGroup --group 1 --user peterpi@example.com
 Delete a user from a user group
 
+$ c8y userreferences deleteUserFromGroup --group business,admins --user peterpi@example.com
+Delete a user from several user groups
+
 $ c8y users get --id peterpi@example.com | c8y userreferences deleteUserFromGroup --group 1
 Delete a user from a user group (using pipeline)
         `),
@@ -52,7 +56,7 @@ Delete a user from a user group (using pipeline)
 	cmd.SilenceUsage = true
 
 	cmd.Flags().StringSlice("user", []string{""}, "User id/username (required) (accepts pipeline)")
-	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group ID (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group ID or name, or a comma-separated list of them (required)")
 	cmd.Flags().String("tenant", "", "Tenant")
 
 	completion.WithOptions(
@@ -95,12 +99,12 @@ func (n *DeleteUserFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.FirstString("group"))
+		groups, err := in.UserGroups(client, tenant, "group")
 		if err != nil {
 			return nil, err
 		}
@@ -111,8 +115,8 @@ func (n *DeleteUserFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := groupusers.UnassignUserOptions{Tenant: tenant}
 		userID := cmdparser.UserID(userName)
-		return func(ctx context.Context) any {
+		return c8ystream.EachUserGroup(userID, groups, func(ctx context.Context, groupID string) any {
 			return client.UserGroups.Users.UnassignUser(ctx, groupID, userID, opt)
-		}, nil
+		}), nil
 	})
 }

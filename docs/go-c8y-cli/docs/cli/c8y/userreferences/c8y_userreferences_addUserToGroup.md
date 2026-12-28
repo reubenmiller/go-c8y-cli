@@ -18,6 +18,9 @@ c8y userreferences addUserToGroup [flags]
 $ c8y userreferences addUserToGroup --group 1 --user peterpi@example.com
 Add a user to a user group
 
+$ c8y userreferences addUserToGroup --group business,admins --user peterpi@example.com
+Add a user to several user groups
+
 $ c8y users list | c8y userreferences addUserToGroup --group admins
 Add a list of users to admins group (using pipeline)
 
@@ -30,7 +33,7 @@ Add a list of users to business and admins group (using pipeline)
 
 ```
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
-      --group strings              Group ID (required)
+      --group strings              Group ID or name, or a comma-separated list of them (required)
       --processingMode string      Cumulocity processing mode
       --template string            Body template
       --templateVars stringArray   Body template variables
