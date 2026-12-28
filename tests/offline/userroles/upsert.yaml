@@ -14,3 +14,12 @@ tests:
         ROLE_ALARM_READ
         ROLE_ALARM_READ
         ROLE_ALARM_READ
+
+  It names a user group which does not exist and reports it once:
+    command: |
+      c8y userroles upsert --group doesnotexist --role ROLE_ALARM_READ --role ROLE_EVENT_READ --force 2>&1 | cut -f3
+      c8y userroles upsert --group doesnotexist --role ROLE_ALARM_READ --role ROLE_EVENT_READ --force 2>/dev/null
+    exit-code: 4
+    stdout:
+      exactly: |
+        commandError: --group "doesnotexist": user group not found
