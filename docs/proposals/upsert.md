@@ -174,7 +174,7 @@ c8y tenants upsert --domain mycompany.cumulocity.com --contactName "Jane Doe"
 
 ```bash
 c8y userroles upsert --group operators --role ROLE_ALARM_READ
-c8y userroles upsert --user jdoe --role ROLE_ALARM_READ,ROLE_EVENT_READ
+c8y userroles upsert --user jdoe,asmith --role ROLE_ALARM_READ,ROLE_EVENT_READ
 ```
 
 - The platform defines the roles, so there is no create command which this one could be the upsert of. It is the upsert of the assignment: a user or a user group gets the role unless it has it. It exists because users look for `upsert` in each command group.

@@ -21,6 +21,13 @@ func TestUserRolesUpsert(t *testing.T) {
 		{name: "a new role of a group by its name", args: "--group|operators|--role|ROLE_B", sent: []string{"/user/t12345/groups/2/roles ROLE_B"}, out: "ROLE_B"},
 		{name: "a role which the group has", args: "--group|2|--role|ROLE_A", out: "ROLE_A"},
 		{name: "piped roles and role references", stdin: `{"id":"ROLE_B"}` + "\n" + `{"self":"s","role":{"id":"ROLE_A"}}` + "\n", args: "--user|jdoe", sent: []string{"/user/t12345/users/jdoe/roles ROLE_B"}, out: "ROLE_B\nROLE_A"},
+		{name: "several users", args: "--user|jdoe,asmith|--role|ROLE_A,ROLE_B", sent: []string{
+			"/user/t12345/users/asmith/roles ROLE_A", "/user/t12345/users/jdoe/roles ROLE_B", "/user/t12345/users/asmith/roles ROLE_B",
+		}, out: "ROLE_A\nROLE_A\nROLE_B\nROLE_B"},
+		{name: "several groups", args: "--group|operators,3|--role|ROLE_A", sent: []string{"/user/t12345/groups/3/roles ROLE_A"}, out: "ROLE_A\nROLE_A"},
+		{name: "an unknown group after a known one", args: "--group|3,nothing|--role|ROLE_A", fails: "no matches found"},
+		{name: "a wildcard in the second user", args: "--user|asmith,j*|--role|ROLE_A", fails: "wildcards are not allowed"},
+		{name: "a comma after the last user", args: "--user|asmith,|--role|ROLE_A", sent: []string{"/user/t12345/users/asmith/roles ROLE_A"}, out: "ROLE_A"},
 		{name: "a dry run sends nothing", args: "--user|jdoe|--role|ROLE_A|--dry"},
 		{name: "a piped item without a role", stdin: "{}\n", args: "--user|jdoe", fails: "--role is empty"},
 		{name: "a wildcard in the role", args: "--user|jdoe|--role|ROLE_*", fails: "wildcards are not allowed"},
@@ -47,6 +54,10 @@ func TestUserRolesUpsert(t *testing.T) {
 					_, _ = io.WriteString(w, `{"self":"s","role":{"id":"`+role+`"}}`)
 				case p == "/user/t12345/users/jdoe/roles" || p == "/user/t12345/groups/2/roles":
 					_, _ = io.WriteString(w, `{"references":[{"self":"s","role":{"id":"ROLE_A"}}]}`)
+				case p == "/user/t12345/users/asmith/roles" || p == "/user/t12345/groups/3/roles":
+					_, _ = io.WriteString(w, `{"references":[]}`)
+				case p == "/user/t12345/groups/3":
+					_, _ = io.WriteString(w, `{"id":3,"name":"supervisors"}`)
 				case p == "/user/t12345/groups":
 					_, _ = io.WriteString(w, `{"groups":[{"id":2,"name":"operators"}]}`)
 				case p == "/user/t12345/groups/2":

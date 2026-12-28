@@ -57,6 +57,9 @@ Give a role to a user group, or do nothing when the group has it
 $ c8y userroles upsert --user "peterpi@example.com" --role ROLE_ALARM_READ,ROLE_EVENT_READ
 Give two roles to a user
 
+$ c8y userroles upsert --group operators,supervisors --role ROLE_ALARM_READ
+Give a role to two user groups
+
 $ c8y userroles getRoleReferenceCollectionFromGroup --group operators | c8y userroles upsert --group supervisors
 Give a user group all roles of another one
         `),
@@ -69,8 +72,8 @@ Give a user group all roles of another one
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant")
-	cmd.Flags().String("user", "", "User who gets the role")
-	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "User group which gets the role")
+	cmd.Flags().StringSlice("user", []string{""}, "User who gets the role, or a comma-separated list of users")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "User group which gets the role, or a comma-separated list of groups")
 	cmd.Flags().StringSlice("role", []string{""}, "User role id (required) (accepts pipeline)")
 	cmd.MarkFlagsMutuallyExclusive("user", "group")
 	cmd.MarkFlagsOneRequired("user", "group")
@@ -112,7 +115,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
@@ -127,39 +130,58 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		if cmd.Flags().Changed("user") {
-			user, err := exactName("user", in.String("user"))
+			if err := exactNames("user", in.StringSlice("user")); err != nil {
+				return nil, err
+			}
+			users, err := in.Users(client, tenant, "user")
 			if err != nil {
 				return nil, err
 			}
-			return func(ctx context.Context) any {
-				return assignMissing(apiv2.WithTenant(ctx, tenant), r, role, "user="+user,
+			return c8ystream.EachOf(users, func(user string) string {
+				return fmt.Sprintf("role=%s, user=%s", role, user)
+			}, func(ctx context.Context, user string) any {
+				return assignMissing(apiv2.WithTenant(ctx, tenant), r, role,
 					func(ctx context.Context) *pagination.Iterator[jsonmodels.RoleReference] {
 						return client.UserRoles.Users.ListAll(ctx, user, roleusers.ListOptions{Tenant: tenant, PaginationOptions: c8ystream.LookupPages()})
 					},
 					func(ctx context.Context) op.Result[jsonmodels.RoleReference] {
 						return client.UserRoles.Users.AssignRole(ctx, user, role, roleusers.AssignRoleOptions{Tenant: tenant})
 					})
-			}, nil
+			}), nil
 		}
 
-		group, err := exactName("group", in.FirstString("group"))
+		if err := exactNames("group", in.StringSlice("group")); err != nil {
+			return nil, err
+		}
+		groups, err := in.UserGroups(client, tenant, "group")
 		if err != nil {
 			return nil, err
 		}
-		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, group)
-		if err != nil {
-			return nil, err
-		}
-		return func(ctx context.Context) any {
-			return assignMissing(apiv2.WithTenant(ctx, tenant), r, role, "group="+groupID,
+		return c8ystream.EachOf(groups, func(group c8ystream.UserGroup) string {
+			return fmt.Sprintf("role=%s, group=%s", role, group)
+		}, func(ctx context.Context, group c8ystream.UserGroup) any {
+			return assignMissing(apiv2.WithTenant(ctx, tenant), r, role,
 				func(ctx context.Context) *pagination.Iterator[jsonmodels.RoleReference] {
-					return client.UserRoles.Groups.ListAll(ctx, groupID, rolegroups.ListOptions{Tenant: tenant, PaginationOptions: c8ystream.LookupPages()})
+					return client.UserRoles.Groups.ListAll(ctx, group.ID, rolegroups.ListOptions{Tenant: tenant, PaginationOptions: c8ystream.LookupPages()})
 				},
 				func(ctx context.Context) op.Result[jsonmodels.RoleReference] {
-					return client.UserRoles.Groups.AssignRole(ctx, groupID, role, rolegroups.AssignRoleOptions{Tenant: tenant})
+					return client.UserRoles.Groups.AssignRole(ctx, group.ID, role, rolegroups.AssignRoleOptions{Tenant: tenant})
 				})
-		}, nil
+		}), nil
 	})
+}
+
+// exactNames checks the values of a list flag, see exactName
+func exactNames(flag string, values []string) error {
+	if len(values) == 0 {
+		values = []string{""}
+	}
+	for _, value := range values {
+		if _, err := exactName(flag, value); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // exactName returns the value of a flag which names one object. A wildcard would
@@ -179,7 +201,7 @@ func exactName(flag, value string) (string, error) {
 func assignMissing(
 	ctx context.Context,
 	r *c8ystream.Runner,
-	role, target string,
+	role string,
 	list func(context.Context) *pagination.Iterator[jsonmodels.RoleReference],
 	assign func(context.Context) op.Result[jsonmodels.RoleReference],
 ) any {
@@ -194,7 +216,6 @@ func assignMissing(
 			return c8ystream.UpsertResult(ctx, r, found)
 		}
 	}
-	ctx = c8ystream.WithConfirmTarget(ctx, func(*http.Request) string { return "role=" + role + ", " + target })
 	res := assign(ctx)
 	if res.Err == nil && !res.DryRun {
 		res.Status = op.StatusCreated
