@@ -1,114 +1,32 @@
-// v2-based group membership list: the id flag drives iteration (pipe groups or
-// --id), and each group's member users are listed (paginated) via
-// UserGroups.Users.ListAll. A group name reference is resolved to its id with
-// c8ystream.UserGroupID (under ResolveContext so it works under --dry). Output is
-// the member users (the reference collection is unwrapped to references.#.user),
-// matching v1.
-
 package userreferences
 
 import (
-	"context"
-
 	"github.com/MakeNowJust/heredoc/v2"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
 	"github.com/spf13/cobra"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups/users"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 )
 
-// ListGroupMembershipCmd command
-type ListGroupMembershipCmd struct {
-	*subcommand.SubCommand
-
-	factory *cmdutil.Factory
-}
-
-// NewListGroupMembershipCmd creates a command to Get users in group
-func NewListGroupMembershipCmd(f *cmdutil.Factory) *ListGroupMembershipCmd {
-	ccmd := &ListGroupMembershipCmd{
-		factory: f,
-	}
-	cmd := &cobra.Command{
-		Use:   "listGroupMembership",
-		Short: "Get users in group",
-		Long:  `Get all users in a user group`,
-		Example: heredoc.Doc(`
+// NewListGroupMembershipCmd creates the deprecated name of `c8y usergroups users list`
+func NewListGroupMembershipCmd(f *cmdutil.Factory) *cobra.Command {
+	ccmd := users.NewListCmdWithFlag(f, "id")
+	cmd := ccmd.GetCommand()
+	cmd.Use = "listGroupMembership"
+	cmd.Hidden = true
+	cmd.Short = "Get users in group"
+	cmd.Long = `Get all users in a user group`
+	cmd.Example = heredoc.Doc(`
 $ c8y userreferences listGroupMembership --id 1
 List the users within a user group
 
 $ c8y usergroups list | c8y userreferences listGroupMembership
 List users in user groups (using pipeline)
-        `),
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return nil
-		},
-		RunE: ccmd.RunE,
-	}
-
-	cmd.SilenceUsage = true
-
-	c8ystream.ReferenceFlag(cmd.Flags(), "id", []string{""}, "Group ID (required) (accepts pipeline)")
-	cmd.Flags().String("tenant", "", "Tenant")
-
-	completion.WithOptions(
+        `)
+	return flags.WithOptions(
 		cmd,
-		completion.WithUserGroup("id", ccmd.factory.ClientV2),
-		completion.WithTenantID("tenant", ccmd.factory.ClientV2),
-	)
-
-	flags.WithOptions(
-		cmd,
-		flags.WithExtendedPipelineSupport("id", "id", true),
-		flags.WithPipelineAliases("id", "id"),
-		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
-		flags.WithCollectionProperty("references.#.user"),
+		flags.WithDeprecationNotice("please use 'c8y usergroups users list' instead"),
 		flags.WithPowershellName("Get-UserGroupMembershipCollection"),
-		flags.WithOutputType("application/vnd.com.nsn.cumulocity.userReferenceCollection+json", "application/vnd.com.nsn.cumulocity.user+json"),
 	)
-
-	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
-
-	return ccmd
-}
-
-// RunE executes the command
-func (n *ListGroupMembershipCmd) RunE(cmd *cobra.Command, args []string) error {
-	r, err := c8ystream.NewRunner(cmd, n.factory)
-	if err != nil {
-		return err
-	}
-
-	if err := r.InputFlag("id"); err != nil {
-		return err
-	}
-
-	client, err := r.Client()
-	if err != nil {
-		return err
-	}
-
-	paging, err := r.Pagination()
-	if err != nil {
-		return err
-	}
-
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		tenant := in.String("tenant")
-		if tenant == "" {
-			tenant = n.factory.GetTenant()
-		}
-		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.String("id"))
-		if err != nil {
-			return nil, err
-		}
-		opt := groupusers.ListOptions{Tenant: tenant}
-		opt.PaginationOptions = paging
-		return func(ctx context.Context) any {
-			return client.UserGroups.Users.ListAll(ctx, groupID, opt)
-		}, nil
-	})
 }

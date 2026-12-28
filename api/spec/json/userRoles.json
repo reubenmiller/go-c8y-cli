@@ -2,7 +2,7 @@
   "group": {
     "name": "userRoles",
     "description": "Cumulocity user roles",
-    "descriptionLong": "List the user roles, and assign them to users and user groups.\n\nThe roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.\nA global role of the Administration application is a user group: see \"c8y usergroups create\" and \"c8y usergroups upsert\".\n\"c8y userroles upsert\" gives a role to a user or a user group, and changes nothing when it has the role already.\n",
+    "descriptionLong": "List the user roles.\n\nTo assign them, use \"c8y users roles\" for users, and \"c8y usergroups roles\" for user groups.\n\nThe roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.\nA global role of the Administration application is a user group: see \"c8y usergroups create\" and \"c8y usergroups upsert\".\n\"c8y userroles upsert\" gives a role to a user or a user group, and changes nothing when it has the role already.\n",
     "link": "https://cumulocity.com/guides/reference/users/#group-reference-collection"
   },
   "commands": [
@@ -36,6 +36,9 @@
     },
     {
       "name": "addRoleToUser",
+      "hidden": true,
+      "deprecated": "please use 'c8y users roles assign' instead",
+      "deprecatedAt": "2026-12-28",
       "description": "Add Role to user",
       "descriptionLong": "Add a role to an existing user. A role which the user has already is not an error",
       "method": "POST",
@@ -117,6 +120,7 @@
           "property": "role.self",
           "description": "User role id",
           "pipelineAliases": [
+            "role.id",
             "self",
             "id"
           ]
@@ -125,6 +129,9 @@
     },
     {
       "name": "deleteRoleFromUser",
+      "hidden": true,
+      "deprecated": "please use 'c8y users roles unassign' instead",
+      "deprecatedAt": "2026-12-28",
       "description": "Unassign role from user",
       "descriptionLong": "Unassign/delete role from a user",
       "method": "DELETE",
@@ -183,6 +190,9 @@
     },
     {
       "name": "addRoleToGroup",
+      "hidden": true,
+      "deprecated": "please use 'c8y usergroups roles assign' instead",
+      "deprecatedAt": "2026-12-28",
       "description": "Add role to user group",
       "descriptionLong": "Add a role to an existing user group. A role which the group has already is not an error",
       "method": "POST",
@@ -257,6 +267,7 @@
           "property": "role.self",
           "description": "User role id",
           "pipelineAliases": [
+            "role.id",
             "self",
             "id"
           ]
@@ -265,6 +276,9 @@
     },
     {
       "name": "deleteRoleFromGroup",
+      "hidden": true,
+      "deprecated": "please use 'c8y usergroups roles unassign' instead",
+      "deprecatedAt": "2026-12-28",
       "description": "Unassign role from group",
       "descriptionLong": "Unassign/delete role from a group",
       "method": "DELETE",
@@ -323,6 +337,9 @@
     },
     {
       "name": "getRoleReferenceCollectionFromUser",
+      "hidden": true,
+      "deprecated": "please use 'c8y users roles list' instead",
+      "deprecatedAt": "2026-12-28",
       "description": "Get role references from user",
       "descriptionLong": "Get collection of user role references from a user",
       "method": "GET",
@@ -373,6 +390,9 @@
     },
     {
       "name": "getRoleReferenceCollectionFromGroup",
+      "hidden": true,
+      "deprecated": "please use 'c8y usergroups roles list' instead",
+      "deprecatedAt": "2026-12-28",
       "description": "Get role references from user group",
       "descriptionLong": "Get collection of user role references from a group",
       "method": "GET",

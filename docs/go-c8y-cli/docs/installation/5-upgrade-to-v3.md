@@ -68,7 +68,7 @@ The same applies to a name which starts with `id`, `name`, `ext` or `query` and 
 
 Version 2 failed with status 409 when what was asked for was there already. Version 3 checks that it is there, prints it and exits with 0:
 
-- `userreferences addUserToGroup` for a user who is in the group
+- `userreferences addUserToGroup` (now `users groups assign`) for a user who is in the group
 - `microservices enable` and `tenants applications enable` for an application which the tenant has
 
 A script which used the error to find this out needs another check.
@@ -128,6 +128,28 @@ These commands use every given value too. Version 2 used the first one and ignor
 - `userroles addRoleToGroup` and `deleteRoleFromGroup` with several groups
 
 `tenants applications enable` and `disable` use every application of `--application a,b`. Version 2 used one of them and ignored the others.
+
+## New names of the user group and role commands
+
+The commands for the groups and roles of users have new names. The old ones still work in version 3, but they are not shown in the help, and print a message on stderr that they are deprecated.
+
+| Old name | New name | Change your script |
+|---|---|---|
+| `userreferences addUserToGroup` | `users groups assign` | |
+| `userreferences deleteUserFromGroup` | `users groups unassign` | |
+| `userreferences listGroupMembership` | `usergroups users list` | `--id` is now `--group` |
+| `users listUserMembership` | `users groups list` | `--id` is now `--user` |
+| `userroles addRoleToUser` | `users roles assign` | add `--role -` if you pipe roles |
+| `userroles deleteRoleFromUser` | `users roles unassign` | add `--role -` if you pipe roles |
+| `userroles getRoleReferenceCollectionFromUser` | `users roles list` | |
+| `userroles addRoleToGroup` | `usergroups roles assign` | add `--role -` if you pipe roles |
+| `userroles deleteRoleFromGroup` | `usergroups roles unassign` | add `--role -` if you pipe roles |
+| `userroles getRoleReferenceCollectionFromGroup` | `usergroups roles list` | |
+
+- With `--user a,b --group -`, the new commands use every piped group for every user. The old ones use the first group for the first user, the second group for the second user, and so on.
+- With a name pattern, `unassign` removes everything which the user or group has and which matches. `--role "*"` removes all its roles, and `--group "*"` removes the user from all its groups. `deleteUserFromGroup --group "a*"` uses the first group of the tenant which matches, and `deleteRoleFromUser` does not support patterns.
+- The PowerShell cmdlets, such as `Add-UserToGroup`, are the same. They use the old commands, so they print the message too.
+- If you restrict the [MCP server](../concepts/ai-agents.md): a `--deny` pattern for an old name also denies the new one. `--allow users` and `--allow usergroups` now also allow the agent to assign roles and groups. Add `--deny "users roles"`, `--deny "users groups"` and `--deny "usergroups roles"` to prevent it.
 
 ## New in version 3
 

@@ -4,11 +4,14 @@
 group:
   name: userreferences
   description: Cumulocity user references
-  descriptionLong: 'REST endpoint to interact with Cumulocity user references'
+  descriptionLong: 'Deprecated: use "c8y users groups" and "c8y usergroups users" instead'
   link: https://cumulocity.com/guides/reference/users/#user-reference-collection
 
 commands:
   - name: addUserToGroup
+    hidden: true
+    deprecated: "please use 'c8y users groups assign' instead"
+    deprecatedAt: "2026-12-28"
     description: Add user to group
     descriptionLong: Add an existing user to a group. A user who is in the group already is not an error
     method: POST
@@ -75,6 +78,9 @@ commands:
 
 
   - name: deleteUserFromGroup
+    hidden: true
+    deprecated: "please use 'c8y users groups unassign' instead"
+    deprecatedAt: "2026-12-28"
     description: Delete user from group
     descriptionLong: Delete an existing user from a user group
     method: DELETE
@@ -124,6 +130,9 @@ commands:
         description: Tenant
 
   - name: getUsersInGroup
+    hidden: true
+    deprecated: "please use 'c8y usergroups users list' instead"
+    deprecatedAt: "2026-12-28"
     description: Get users in group
     descriptionLong: Get all users in a user group
     method: GET

@@ -1,7 +1,7 @@
 // Package userreferences wires the `c8y userreferences` command group: user
 // group membership — adding a user to a group, removing a user from a group, and
-// listing the users in a group. Every subcommand is a hand-written v2 c8ystream
-// command backed by the typed go-c8y v2 UserGroups.Users service.
+// listing the users in a group. The commands are deprecated names of
+// `c8y users groups` and `c8y usergroups users`.
 package userreferences
 
 import (
@@ -18,15 +18,16 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdUserreferences {
 	ccmd := &SubCmdUserreferences{}
 
 	cmd := &cobra.Command{
-		Use:   "userreferences",
-		Short: "Cumulocity user references",
-		Long:  `REST endpoint to interact with Cumulocity user references`,
+		Use:    "userreferences",
+		Hidden: true, // all commands are deprecated
+		Short:  "Cumulocity user references",
+		Long:   `Deprecated: use "c8y users groups" and "c8y usergroups users" instead`,
 	}
 
 	// Subcommands
-	cmd.AddCommand(NewAddUserToGroupCmd(f).GetCommand())
-	cmd.AddCommand(NewDeleteUserFromGroupCmd(f).GetCommand())
-	cmd.AddCommand(NewListGroupMembershipCmd(f).GetCommand())
+	cmd.AddCommand(NewAddUserToGroupCmd(f))
+	cmd.AddCommand(NewDeleteUserFromGroupCmd(f))
+	cmd.AddCommand(NewListGroupMembershipCmd(f))
 
 	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
 

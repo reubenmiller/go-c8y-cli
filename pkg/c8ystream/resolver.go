@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
@@ -352,6 +354,38 @@ func (in *Resolver) StringSlice(flag string) []string {
 		out[i] = item
 	}
 	return out
+}
+
+// InputValues returns the values for the item of the flag which drives the
+// command (InputFlag). It is one value, as the values are used one after the
+// other. When the piped input is for another flag, e.g. "--user a,b --group -",
+// it is all values of the flag, so that each item is used for each of them.
+func (in *Resolver) InputValues() []string {
+	name := in.r.primaryName
+	if in.r.pipeOverride && in.r.Cmd.Flags().Changed(name) {
+		values := slices.DeleteFunc(in.StringSlice(name), func(v string) bool { return v == "" })
+		if len(values) > 0 {
+			return objectIDs(values)
+		}
+	}
+	return []string{in.InputID()}
+}
+
+// InputID returns the value for the item of the flag which drives the command.
+// It is the id when "-" reads an object, e.g. "--user -" the user of a user
+// reference: {"user":{"id":"jdoe"}}.
+func (in *Resolver) InputID() string {
+	return objectIDs([]string{in.String(in.r.primaryName)})[0]
+}
+
+// objectIDs replaces each value which is a JSON object with its id.
+func objectIDs(values []string) []string {
+	for i, value := range values {
+		if strings.HasPrefix(value, "{") && gjson.Valid(value) {
+			values[i] = gjson.Get(value, "id").String()
+		}
+	}
+	return values
 }
 
 // StringList is StringSlice for a flag with plain values, e.g. the roles of a

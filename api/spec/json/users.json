@@ -647,6 +647,9 @@
     },
     {
       "name": "getUserMembershipCollection",
+      "hidden": true,
+      "deprecated": "please use 'c8y users groups list' instead",
+      "deprecatedAt": "2026-12-28",
       "description": "get user membership collection",
       "descriptionLong": "Get information about all groups that a user is a member of",
       "method": "GET",

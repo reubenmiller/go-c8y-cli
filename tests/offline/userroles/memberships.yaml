@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+# It changes the groups and roles of users, so it only runs against the fake server
+tests:
+  It copies the roles of a user group:
+    command: |
+      c8y usergroups create --name copyfrom --force > /dev/null
+      c8y usergroups create --name copyto --force > /dev/null
+      c8y usergroups roles assign --group copyfrom --role ROLE_ALARM_READ,ROLE_EVENT_READ --force > /dev/null
+      c8y usergroups roles list --group copyfrom | c8y usergroups roles assign --group copyto --role - --force > /dev/null
+      c8y usergroups roles list --group copyto --select role.id --output csv
+      echo "--"
+      c8y usergroups roles list --group copyto | c8y usergroups roles unassign --group copyto --role - --force
+      c8y usergroups roles list --group copyto --select role.id --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        ROLE_ALARM_READ
+        ROLE_EVENT_READ
+        --
+
+  It copies the groups and roles of a user:
+    command: |
+      c8y users create --userName copyuser1 --force > /dev/null
+      c8y users create --userName copyuser2 --force > /dev/null
+      c8y usergroups create --name copygroup --force > /dev/null
+      c8y users groups assign --user copyuser1 --group copygroup --force > /dev/null
+      c8y users groups list --user copyuser1 | c8y users groups assign --user copyuser2 --group - --force > /dev/null
+      c8y usergroups users list --group copygroup --select id --output csv
+      echo "--"
+      c8y users groups unassign --user copyuser1,copyuser2 --group copygroup --force
+      c8y usergroups users list --group copygroup --select id --output csv
+      c8y users roles assign --user copyuser1 --role ROLE_ALARM_READ --force > /dev/null
+      c8y users roles list --user copyuser1 | c8y users roles assign --user copyuser2 --role - --force > /dev/null
+      c8y users roles list --user copyuser2 --select role.id --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        copyuser1
+        copyuser2
+        --
+        ROLE_ALARM_READ
+
+  It unassigns everything which matches a pattern:
+    command: |
+      c8y users create --userName patternuser --force > /dev/null
+      c8y usergroups create --name patterngroup1 --force > /dev/null
+      c8y usergroups create --name patterngroup2 --force > /dev/null
+      c8y users roles assign --user patternuser --role ROLE_ALARM_READ,ROLE_ALARM_ADMIN,ROLE_EVENT_READ --force > /dev/null
+      c8y users roles unassign --user patternuser --role "ROLE_ALARM_*" --force
+      c8y users roles list --user patternuser --select role.id --output csv
+      c8y users roles unassign --user patternuser --role "*" --force
+      c8y users roles list --user patternuser --select role.id --output csv
+      echo "--"
+      c8y users groups assign --user patternuser --group patterngroup1,patterngroup2 --force > /dev/null
+      c8y users groups unassign --user patternuser --group "*" --force
+      c8y users groups list --user patternuser --select name --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        ROLE_EVENT_READ
+        --
+
+  It keeps the output of a former command and prints a notice on stderr:
+    command: |
+      c8y usergroups create --name formername --force > /dev/null
+      c8y userroles addRoleToGroup --group formername --role ROLE_ALARM_READ --force --select role.id --output csv
+    exit-code: 0
+    stdout:
+      exactly: ROLE_ALARM_READ
+    stderr:
+      contains:
+        - "please use 'c8y usergroups roles assign' instead"

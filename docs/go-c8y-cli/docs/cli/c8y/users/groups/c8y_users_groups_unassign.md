@@ -1,12 +1,45 @@
 ---
-category: userreferences
-title: c8y userreferences
+category: groups
+title: c8y users groups unassign
 ---
-Cumulocity user references
+Unassign users from user groups
 
 ### Synopsis
 
-REST endpoint to interact with Cumulocity user references
+Unassign users from user groups. The users and the groups are not deleted.
+
+A group name with a wildcard is each group of the user which matches, so --group "*"
+removes the user from all of them. Each group is confirmed on its own.
+
+The piped input is used for --user. Use "--group -" to pipe the groups instead.
+
+
+```
+c8y users groups unassign [flags]
+```
+
+### Examples
+
+```
+$ c8y users groups unassign --user jdoe --group operators
+Unassign a user from a user group
+
+$ c8y users groups unassign --user jdoe,asmith --group operators,readers
+Unassign several users from several user groups
+
+$ c8y users groups unassign --user jdoe --group "*"
+Unassign a user from all of its groups
+        
+```
+
+### Options
+
+```
+      --group strings           Group ID or name, or a comma-separated list of them. A name with * is each matching group of the user (required)
+      --processingMode string   Cumulocity processing mode
+      --tenant string           Tenant
+      --user strings            User id, or a comma-separated list of them (required) (accepts pipeline)
+```
 
 ### Options inherited from parent commands
 

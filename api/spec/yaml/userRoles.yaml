@@ -5,7 +5,9 @@ group:
   name: userRoles
   description: Cumulocity user roles
   descriptionLong: |
-    List the user roles, and assign them to users and user groups.
+    List the user roles.
+
+    To assign them, use "c8y users roles" for users, and "c8y usergroups roles" for user groups.
 
     The roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.
     A global role of the Administration application is a user group: see "c8y usergroups create" and "c8y usergroups upsert".
@@ -33,6 +35,9 @@ commands:
           command: c8y userroles list --pageSize 100
 
   - name: addRoleToUser
+    hidden: true
+    deprecated: "please use 'c8y users roles assign' instead"
+    deprecatedAt: "2026-12-28"
     description: Add Role to user
     descriptionLong: Add a role to an existing user. A role which the user has already is not an error
     method: POST
@@ -91,10 +96,14 @@ commands:
         property: role.self
         description: User role id
         pipelineAliases:
+          - role.id
           - self
           - id
 
   - name: deleteRoleFromUser
+    hidden: true
+    deprecated: "please use 'c8y users roles unassign' instead"
+    deprecatedAt: "2026-12-28"
     description: Unassign role from user
     descriptionLong: Unassign/delete role from a user
     method: DELETE
@@ -136,6 +145,9 @@ commands:
         description: Tenant
 
   - name: addRoleToGroup
+    hidden: true
+    deprecated: "please use 'c8y usergroups roles assign' instead"
+    deprecatedAt: "2026-12-28"
     description: Add role to user group
     descriptionLong: Add a role to an existing user group. A role which the group has already is not an error
     method: POST
@@ -191,10 +203,14 @@ commands:
         property: role.self
         description: User role id
         pipelineAliases:
+          - role.id
           - self
           - id
 
   - name: deleteRoleFromGroup
+    hidden: true
+    deprecated: "please use 'c8y usergroups roles unassign' instead"
+    deprecatedAt: "2026-12-28"
     description: Unassign role from group
     descriptionLong: Unassign/delete role from a group
     method: DELETE
@@ -237,6 +253,9 @@ commands:
 
 
   - name: getRoleReferenceCollectionFromUser
+    hidden: true
+    deprecated: "please use 'c8y users roles list' instead"
+    deprecatedAt: "2026-12-28"
     description: Get role references from user
     descriptionLong: Get collection of user role references from a user
     method: GET
@@ -272,6 +291,9 @@ commands:
         description: User
 
   - name: getRoleReferenceCollectionFromGroup
+    hidden: true
+    deprecated: "please use 'c8y usergroups roles list' instead"
+    deprecatedAt: "2026-12-28"
     description: Get role references from user group
     descriptionLong: Get collection of user role references from a group
     method: GET
