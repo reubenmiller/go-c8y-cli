@@ -88,6 +88,13 @@ New-DeviceCertificate -Name "MyCert" -File "./cert.pem"
 
 Upload a trusted device certificate
 
+### EXAMPLE 2
+```
+New-DeviceCertificate -File "./cert.pem"
+```
+
+Upload a trusted device certificate and use its Common Name (CN) as the name
+
 ## PARAMETERS
 
 ### -Tenant
@@ -106,7 +113,8 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Certificate name
+Certificate name.
+Defaults to the Common Name (CN) of the certificate
 
 ```yaml
 Type: Object[]

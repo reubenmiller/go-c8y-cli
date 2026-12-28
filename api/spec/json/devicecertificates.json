@@ -262,12 +262,22 @@
             "description": "Upload a trusted device certificate",
             "command": "New-DeviceCertificate -Name \"MyCert\" -File \"./cert.pem\"",
             "skipTest": true
+          },
+          {
+            "description": "Upload a trusted device certificate and use its Common Name (CN) as the name",
+            "command": "New-DeviceCertificate -File \"./cert.pem\"",
+            "skipTest": true
           }
         ],
         "go": [
           {
             "description": "Upload a trusted device certificate",
             "command": "c8y devicemanagement certificates create --name \"MyCert\" --file \"trustedcert.pem\"",
+            "skipTest": true
+          },
+          {
+            "description": "Upload a trusted device certificate and use its Common Name (CN) as the name",
+            "command": "c8y devicemanagement certificates create --file \"trustedcert.pem\"",
             "skipTest": true
           },
           {
@@ -292,7 +302,7 @@
           "type": "string",
           "pipeline": true,
           "required": false,
-          "description": "Certificate name",
+          "description": "Certificate name. Defaults to the Common Name (CN) of the certificate",
           "pipelineAliases": [
             "name"
           ]
@@ -327,7 +337,6 @@
         }
       ],
       "bodyRequiredKeys": [
-        "name",
         "certInPemFormat",
         "status"
       ]
