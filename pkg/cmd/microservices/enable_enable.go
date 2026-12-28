@@ -38,7 +38,8 @@ func NewEnableCmd(f *cmdutil.Factory) *EnableCmd {
 	cmd := &cobra.Command{
 		Use:   "enable",
 		Short: "subscribe to microservice",
-		Long: `Enabling (subscribing) a microservice will activate the application in the tenant
+		Long: `Enabling (subscribing) a microservice will activate the application in the tenant.
+A microservice which the tenant has already is not an error.
 `,
 		Example: heredoc.Doc(`
 $ c8y microservices enable --id 12345
@@ -139,7 +140,8 @@ func (n *EnableCmd) RunE(cmd *cobra.Command, args []string) error {
 			tenant = n.factory.GetTenant()
 		}
 		return func(ctx context.Context) any {
-			return client.Microservices.Enable(ctx, tenant, microservices.EnableOptions{Body: body})
+			res := client.Microservices.Enable(ctx, tenant, microservices.EnableOptions{Body: body})
+			return c8ystream.Subscribed(ctx, r, client, tenant, appID, res)
 		}, nil
 	})
 }

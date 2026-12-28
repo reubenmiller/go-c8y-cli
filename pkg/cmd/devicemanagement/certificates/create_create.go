@@ -149,11 +149,20 @@ func withDefaultName(body json.RawMessage) (json.RawMessage, error) {
 	if gjson.GetBytes(body, "name").Exists() {
 		return body, nil
 	}
-	name, err := commonName(gjson.GetBytes(body, "certInPemFormat").String())
+	name, err := defaultName(body)
 	if err != nil {
-		return nil, cmderrors.NewUserError(fmt.Sprintf("could not get the name from the certificate, use --name to set it. %s", err))
+		return nil, err
 	}
 	return sjson.SetBytes(body, "name", name)
+}
+
+// defaultName returns the name of a certificate which has none.
+func defaultName(body json.RawMessage) (string, error) {
+	name, err := commonName(gjson.GetBytes(body, "certInPemFormat").String())
+	if err != nil {
+		return "", cmderrors.NewUserError(fmt.Sprintf("could not get the name from the certificate, use --name to set it. %s", err))
+	}
+	return name, nil
 }
 
 // commonName returns the Common Name of a certificate, given as base64 encoded

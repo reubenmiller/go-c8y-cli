@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It uploads a certificate once:
+    command: |
+      NAME="cli-upsert-cert-$$-$(date +%s)"
+      TMPDIR_CERT=$(mktemp -d)
+      openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$NAME" -keyout "$TMPDIR_CERT/key.pem" -out "$TMPDIR_CERT/cert.pem" 2> /dev/null
+      FINGERPRINT=$(openssl x509 -in "$TMPDIR_CERT/cert.pem" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
+      cleanup() { c8y devicemanagement certificates delete --id "$FINGERPRINT" --force > /dev/null; rm -rf "$TMPDIR_CERT"; }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y devicemanagement certificates upsert --file "$TMPDIR_CERT/cert.pem" --status DISABLED
+      m c8y devicemanagement certificates upsert --file "$TMPDIR_CERT/cert.pem"
+      m c8y devicemanagement certificates upsert --file "$TMPDIR_CERT/cert.pem" --name "$NAME-new"
+      m c8y devicemanagement certificates upsert --file "$TMPDIR_CERT/cert.pem" --name "$NAME-new" --status DISABLED
+      m c8y devicemanagement certificates upsert --file "$TMPDIR_CERT/cert.pem" --name "$NAME-other" --createOnly
+      c8y devicemanagement certificates get --id "$FINGERPRINT" --select name,status --output csv | grep -qx "$NAME-new,DISABLED" && echo "kept"
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        GET
+        kept

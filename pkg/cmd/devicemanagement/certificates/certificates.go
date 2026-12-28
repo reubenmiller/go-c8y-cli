@@ -29,6 +29,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdCertificates {
 	cmd.AddCommand(NewUpdateCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateCmd(f).GetCommand())
+	cmd.AddCommand(NewUpsertCmd(f).GetCommand())
 
 	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
 

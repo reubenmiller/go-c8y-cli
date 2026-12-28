@@ -19,7 +19,8 @@ type UpsertKeys struct {
 	names []string
 }
 
-// UpsertKeys is called after Body.
+// UpsertKeys is called after Body. A name is a flag with the same name as its
+// property, or "<flag>=<property>".
 func (r *Runner) UpsertKeys(names ...string) (*UpsertKeys, error) {
 	// --data alone: a flag and the pipe win over it in the body, which would
 	// hide that it says something else
@@ -41,8 +42,12 @@ func (k *UpsertKeys) Check(in *Resolver, body []byte) error {
 		}
 	}
 	pipe, _ := flags.GetPipeOptionsFromAnnotation(k.r.Cmd)
-	for _, name := range k.names {
-		value := gjson.GetBytes(body, name).String()
+	for _, key := range k.names {
+		name, property, ok := strings.Cut(key, "=")
+		if !ok {
+			property = name
+		}
+		value := gjson.GetBytes(body, property).String()
 		wanted, from := "", ""
 		if k.r.Cmd.Flags().Changed(name) {
 			wanted, from = in.String(name), "--"+name
@@ -52,12 +57,12 @@ func (k *UpsertKeys) Check(in *Resolver, body []byte) error {
 		} else if pipe != nil && pipe.Name == name && len(in.Input()) > 0 {
 			wanted, from = pipeBoundValue(in.Input(), pipe), "the piped value"
 		}
-		given := gjson.GetBytes(data, name)
+		given := gjson.GetBytes(data, property)
 		switch {
 		case wanted != "" && value != wanted:
-			return cmderrors.NewUserError(fmt.Sprintf("the body has another %s (%s) than %s (%s)", name, value, from, wanted))
+			return cmderrors.NewUserError(fmt.Sprintf("the body has another %s (%s) than %s (%s)", property, value, from, wanted))
 		case given.Exists() && given.String() != value:
-			return cmderrors.NewUserError(fmt.Sprintf("--data has another %s (%s) than the one of the object (%s)", name, given.String(), value))
+			return cmderrors.NewUserError(fmt.Sprintf("--data has another %s (%s) than the one of the object (%s)", property, given.String(), value))
 		}
 	}
 	return nil

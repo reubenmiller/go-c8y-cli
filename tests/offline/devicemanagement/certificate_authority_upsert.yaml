@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+# Changes the certificate authority of the tenant, so it only runs against the
+# fake server.
+tests:
+  It creates the certificate authority once and keeps settings which are not given:
+    command: |
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+      ca() { c8y devicemanagement certificate-authority get --select status,autoRegistrationEnabled --output csv; }
+
+      c8y devicemanagement certificate-authority delete --force
+      m c8y devicemanagement certificate-authority upsert
+      ca
+      m c8y devicemanagement certificate-authority upsert
+      m c8y devicemanagement certificate-authority upsert --autoRegistrationEnabled=false --status DISABLED
+      m c8y devicemanagement certificate-authority upsert
+      ca
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        ENABLED,true
+        GET
+        PUT
+        GET
+        DISABLED,false

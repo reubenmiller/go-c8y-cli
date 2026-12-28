@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates an external id once and never moves it:
+    command: |
+      NAME="cli-upsert-identity-$$-$(date +%s)"
+      FIRST=$(c8y devices create --name "$NAME-1" --force --select id --output csv)
+      SECOND=$(c8y devices create --name "$NAME-2" --force --select id --output csv)
+      cleanup() { c8y devices delete --id "$FIRST" --force > /dev/null; c8y devices delete --id "$SECOND" --force > /dev/null; }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y identity upsert --device "$FIRST" --name "$NAME"
+      m c8y identity upsert --device "$FIRST" --type c8y_Serial --name "$NAME"
+      echo "$FIRST" | m c8y identity upsert --name "$NAME"
+      c8y identity upsert --device "$SECOND" --name "$NAME" --force 2> /dev/null
+      echo "exit $?"
+      c8y identity get --name "$NAME" --select managedObject.id --output csv | grep -qx "$FIRST" && echo "not moved"
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        GET
+        exit 9
+        not moved

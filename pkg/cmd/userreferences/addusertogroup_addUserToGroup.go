@@ -1,6 +1,6 @@
 // v2-based add-user-to-group: the user flag drives iteration (pipe a user
 // collection or pass --user), and each user is added to the user group via
-// UserGroups.Users.AssignUser. The membership body is { user: { self } }; the
+// UserGroups.Users.Upsert, so a member is a success. The membership body is { user: { self } }; the
 // user's self link is taken from a piped user's self/id or built from the user
 // name (cmdparser.UserSelfLink); the SDK writes it over the body. A group name
 // reference is resolved to its id via
@@ -18,6 +18,7 @@ import (
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -43,7 +44,7 @@ func NewAddUserToGroupCmd(f *cmdutil.Factory) *AddUserToGroupCmd {
 	cmd := &cobra.Command{
 		Use:   "addUserToGroup",
 		Short: "Add user to group",
-		Long:  `Add an existing user to a group`,
+		Long:  `Add an existing user to a group. A user who is in the group already is not an error`,
 		Example: heredoc.Doc(`
 $ c8y userreferences addUserToGroup --group 1 --user peterpi@example.com
 Add a user to a user group
@@ -157,8 +158,21 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 			Tenant: tenant,
 			Body:   body,
 		}
+		// the user can also be named by the body alone
+		member := userSelf
+		if member == "" {
+			member = gjson.GetBytes(body, "user.self").String()
+		}
 		return func(ctx context.Context) any {
-			return client.UserGroups.Users.AssignUser(ctx, groupID, userSelf, opt)
+			// a reference which is not a self link cannot be looked up
+			if !strings.Contains(member, "/users/") {
+				return client.UserGroups.Users.AssignUser(ctx, groupID, userSelf, opt)
+			}
+			res := client.UserGroups.Users.Upsert(ctx, groupID, member, groupusers.UpsertOptions(opt))
+			if res.Status == op.StatusSkipped {
+				return c8ystream.UpsertResult(ctx, r, res)
+			}
+			return res
 		}, nil
 	})
 }
