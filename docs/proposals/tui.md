@@ -1,6 +1,6 @@
 # Proposal: a terminal UI for power users
 
-Status: open. This is an assessment with a recommendation, nothing is implemented.
+Status: accepted on 2026-12-28. The answers to all questions are the recommended ones (column a). Nothing is implemented yet.
 
 ## Short answer
 
@@ -184,9 +184,9 @@ $ c8y admin
 
 Nothing here changes an existing script, except the fix of `--group a,b` (Q2).
 
-## Open questions
+## Decisions
 
-| | Question | a (recommended) | b |
+| | Question | a (chosen) | b |
 |---|---|---|---|
 | Q1 | How far do we go? | picker first, then the admin screen as a trial | only the picker, or the admin screen at once |
 | Q2 | `--group operators,readers` | add the user to every given group | an error which says that one group is allowed |
