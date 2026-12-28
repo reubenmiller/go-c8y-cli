@@ -115,10 +115,73 @@ func TestReferenceForms(t *testing.T) {
 		{noPipe, []string{"inventory", "assets", "unassign", "--id", "ext:c8y_Serial:group", "--child", "5"}, "DELETE " + mo + "22/childAssets/5"},
 	}
 	for _, tc := range cases {
-		_, code, message, requests := c.run(t, tc.input, append(tc.args, "--force")...)
-		if code != cmderrors.ExitOK || len(requests) == 0 || !strings.HasPrefix(requests[len(requests)-1], tc.want) {
-			t.Errorf("%q | %v: exit %d %s, requests %v; want %s", tc.input, tc.args, code, message, requests, tc.want)
+		for _, delimiter := range []string{":", "|"} {
+			input, args := withDelimiter(tc.input, delimiter), []string{}
+			for _, arg := range tc.args {
+				args = append(args, withDelimiter(arg, delimiter))
+			}
+			_, code, message, requests := c.run(t, input, append(args, "--force")...)
+			if code != cmderrors.ExitOK || len(requests) == 0 || !strings.HasPrefix(requests[len(requests)-1], tc.want) {
+				t.Errorf("%q | %v: exit %d %s, requests %v; want %s", input, args, code, message, requests, tc.want)
+			}
 		}
+	}
+}
+
+// withDelimiter writes a value which has one of the forms with another delimiter
+func withDelimiter(value, delimiter string) string {
+	scheme, rest, ok := strings.Cut(value, ":")
+	switch {
+	case !ok:
+		return value
+	case scheme == "ext":
+		return scheme + delimiter + strings.Replace(rest, ":", delimiter, 1)
+	case scheme == "id" || scheme == "name" || scheme == "query":
+		return scheme + delimiter + rest
+	}
+	return value
+}
+
+// Another delimiter allows a colon in the type of an external id
+func TestExternalIDTypeWithAColon(t *testing.T) {
+	c := newCLI(t)
+	var paths, bodies []string
+	c.serve(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			body, _ := io.ReadAll(r.Body)
+			bodies = append(bodies, r.URL.Path+" "+string(body))
+			w.WriteHeader(http.StatusCreated)
+			_, _ = io.WriteString(w, `{"id":"12"}`)
+			return
+		}
+		paths = append(paths, r.URL.Path)
+		switch r.URL.Path {
+		case "/identity/externalIds/my:type/a:b|c":
+			_, _ = io.WriteString(w, `{"externalId":"a:b|c","type":"my:type","managedObject":{"id":"11"}}`)
+		case "/inventory/managedObjects/11":
+			_, _ = io.WriteString(w, `{"id":"11","name":"dev","c8y_IsDevice":{}}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = io.WriteString(w, `{"error":"identity/Not Found","message":"gone"}`)
+		}
+	})
+	for _, args := range [][]string{
+		{"devices", "get", "--id", "ext|my:type|a:b|c"},
+		{"inventory", "get", "--id", "ext~my:type~a:b|c"},
+		{"alarms", "list", "--device", "ext#my:type#a:b|c"},
+	} {
+		paths = nil
+		c.run(t, noPipe, args...)
+		if len(paths) == 0 || paths[0] != "/identity/externalIds/my:type/a:b|c" {
+			t.Errorf("%v: requests %v", args, paths)
+		}
+	}
+	// a new object gets the external id as it was written
+	if _, code, message, _ := c.run(t, noPipe, "devices", "upsert", "--id", "ext|my:type|new:1", "--name", "n", "--force"); code != cmderrors.ExitOK {
+		t.Fatalf("exit %d %s", code, message)
+	}
+	if last := bodies[len(bodies)-1]; !strings.Contains(last, `"my:type"`) || !strings.Contains(last, `"new:1"`) {
+		t.Errorf("requests %v", bodies)
 	}
 }
 
@@ -132,6 +195,8 @@ func TestBadReferenceFormsChangeNothing(t *testing.T) {
 		"id:", "id: ", "name:", "name: ", "name:nothing",
 		"ext:", "ext:x", "ext:c8y_Serial:", "ext:c8y_Serial: ", "ext:c8y_Serial:nothing",
 		"query:", "query: ", "query:name eq 'nothing'", "query:name eq 'two'",
+		"id|", "id# ", "name|", "name~ ", "name|nothing", "ext|", "ext|x", "ext|c8y_Serial", "ext|c8y_Serial|", "ext|c8y_Serial| ",
+		"ext|c8y_Serial:dev", "ext|c8y_Serial|nothing", "query|", "query! ", "query;name eq 'two'",
 	}
 	commands := [][]string{
 		{"alarms", "deleteCollection", "--device"},

@@ -21,17 +21,17 @@ import (
 
 // The forms of a value which say what it is (see ObjectRef).
 const (
-	schemeID         = "id"
-	schemeName       = "name"
-	schemeExternalID = "ext"
-	schemeQuery      = "query"
+	schemeID         = c8ydata.SchemeID
+	schemeName       = c8ydata.SchemeName
+	schemeExternalID = c8ydata.SchemeExternalID
+	schemeQuery      = c8ydata.SchemeQuery
 )
 
-// explicitRef reads a value which starts with one of the schemes and a ":". The
-// form is one reference, also when it holds a comma. Only the first scheme
-// counts: "name:ext:x" is the name "ext:x".
+// explicitRef reads a value which starts with one of the schemes and a ":" or
+// another delimiter, see c8ydata.SplitReference. The form is one reference, also
+// when it holds a comma. The rest is the one of the ":" form.
 func explicitRef(value string, schemes ...string) (scheme, rest string, ok bool) {
-	scheme, rest, ok = strings.Cut(strings.TrimSpace(value), ":")
+	scheme, rest, ok = c8ydata.SplitReference(value)
 	return scheme, rest, ok && slices.Contains(schemes, scheme)
 }
 
