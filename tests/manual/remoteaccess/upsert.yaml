@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates each remote access configuration once:
+    command: |
+      NAME="cli-upsert-ra-$$-$(date +%s)"
+      ID=$(c8y devices create --name "$NAME" --force --select id --output csv)
+      cleanup() { c8y devices delete --id "$ID" --cascade --force > /dev/null; }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+      upsert() { protocol=$1; shift; m c8y remoteaccess configurations "upsert-$protocol" "$@"; }
+
+      upsert passthrough --device "$ID"
+      upsert passthrough --device "$ID"
+      upsert passthrough --device "$ID" --port 2222
+      echo "$NAME" | upsert passthrough
+      upsert passthrough --device "$ID" --port 22 --createOnly
+
+      upsert webssh --device "$ID" --username admin --password secret-one
+      upsert webssh --device "$ID"
+      upsert webssh --device "$ID" --username admin --password secret-two
+
+      upsert vnc --device "$ID"
+      upsert vnc --device "$ID" --password secret
+      upsert vnc --device "$ID"
+
+      upsert telnet --device "$ID" --hostname 192.168.1.2
+      upsert telnet --device "$ID"
+
+      c8y remoteaccess configurations get --device "$ID" --id passthrough --select port,credentials.type --output csv
+      c8y remoteaccess configurations get --device "$ID" --id webvnc --select port,credentials.type --output csv
+      c8y remoteaccess configurations get --device "$ID" --id telnet --select hostname,port --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        GET
+        POST
+        GET
+        PUT
+        POST
+        PUT
+        GET
+        POST
+        GET
+        2222,NONE
+        5900,PASS_ONLY
+        192.168.1.2,23

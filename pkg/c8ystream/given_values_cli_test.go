@@ -191,6 +191,10 @@ func (r *wireRecorder) handle(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	case req.Method == http.MethodGet && req.URL.Path == "/inventory/managedObjects":
 		_, _ = io.WriteString(w, `{"managedObjects":[]}`)
+	case req.Method == http.MethodGet && strings.HasSuffix(req.URL.Path, "/"+missingName):
+		// the user or group of an upsert does not exist yet
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(w, `{"error":"user/Not Found","message":"gone"}`)
 	case strings.HasSuffix(req.URL.Path, "/trusted-certificates") && req.URL.Query().Get("certificateAuthority") == "true":
 		_, _ = io.WriteString(w, `{"certificates":[{"fingerprint":"11","manifest":{"version":"1.0.0","package":"plugin","exports":[{"name":"a","module":"a"}]},"applicationVersions":[{"version":"1.0.0","tags":["latest"]}],"contextPath":"obj","name":"ca","certificateAuthority":true}]}`)
 	case req.URL.Path == "/tenant/currentTenant":
@@ -344,6 +348,9 @@ func writeZip(t *testing.T, path, name, content string) {
 		t.Fatal(err)
 	}
 }
+
+// missingName is the name of a user or group which the fake server does not have.
+const missingName = "upsert-missing"
 
 // sharedFlags are the flags which every command reads with the same code.
 var sharedFlags = []string{"data", "processingMode", "template", "templateVars"}

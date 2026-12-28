@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates a user group once:
+    command: |
+      NAME="cli-upsert-group-$$-$(date +%s)"
+      cleanup() {
+        ID=$(c8y usergroups getByName --name "$NAME" --select id --output csv)
+        [ -n "$ID" ] && c8y usergroups delete --id "$ID" --force > /dev/null
+      }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y usergroups upsert --name "$NAME" --description one
+      m c8y usergroups upsert --name "$NAME" --description one
+      m c8y usergroups upsert --name "$NAME" --description two
+      echo "$NAME" | m c8y usergroups upsert
+      m c8y usergroups upsert --name "$NAME" --description three --createOnly
+      c8y usergroups getByName --name "$NAME" --select description --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        GET
+        two

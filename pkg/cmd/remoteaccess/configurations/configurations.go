@@ -1,6 +1,6 @@
 // Package configurations groups the remote access configuration subcommands
 // (list/get/update/delete and the create-passthrough/webssh/vnc/telnet
-// variants), all hand-written v2 c8ystream commands backed by the go-c8y v2
+// and upsert variants), all hand-written v2 c8ystream commands backed by the go-c8y v2
 // RemoteAccess.Configurations service.
 package configurations
 
@@ -54,6 +54,9 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdConfigurations {
 	cmd.AddCommand(NewCreateWebsshCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateVncCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateTelnetCmd(f).GetCommand())
+	for _, spec := range []upsertSpec{passthroughSpec, websshSpec, vncSpec, telnetSpec} {
+		cmd.AddCommand(NewUpsertCmd(f, spec).GetCommand())
+	}
 
 	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
 

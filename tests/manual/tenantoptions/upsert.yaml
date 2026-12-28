@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates a tenant option once:
+    command: |
+      CATEGORY="cli_upsert_$$_$(date +%s)"
+      cleanup() {
+        c8y tenantoptions delete --category "$CATEGORY" --key plain --force > /dev/null
+        c8y tenantoptions delete --category "$CATEGORY" --key credentials.secret --force > /dev/null
+      }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y tenantoptions upsert --category "$CATEGORY" --key plain --value 1
+      m c8y tenantoptions upsert --category "$CATEGORY" --key plain --value 1
+      m c8y tenantoptions upsert --category "$CATEGORY" --key plain --value 2
+      echo plain | m c8y tenantoptions upsert --category "$CATEGORY" --value 2
+      m c8y tenantoptions upsert --category "$CATEGORY" --key plain --value 3 --createOnly
+      c8y tenantoptions get --category "$CATEGORY" --key plain --select value --output csv
+      m c8y tenantoptions upsert --category "$CATEGORY" --key credentials.secret --value a
+      m c8y tenantoptions upsert --category "$CATEGORY" --key credentials.secret --value a
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        GET
+        2
+        POST
+        PUT

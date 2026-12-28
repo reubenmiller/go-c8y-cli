@@ -145,6 +145,23 @@ func allowedDifferences() map[string]string {
 			add(newCommand, command+" --"+flag)
 		}
 	}
+	for command, flags := range map[string][]string{
+		"applications upsert":                            {"name", "key", "type", "availability", "contextPath", "resourcesUrl", "resourcesUsername", "resourcesPassword", "externalUrl"},
+		"deviceprofiles upsert":                          {"id", "name", "deviceType"},
+		"remoteaccess configurations upsert-passthrough": {"device", "name", "hostname", "port", "protocol"},
+		"remoteaccess configurations upsert-telnet":      {"device", "name", "hostname", "port", "protocol", "credentialsType"},
+		"remoteaccess configurations upsert-vnc":         {"device", "name", "hostname", "port", "protocol", "password"},
+		"remoteaccess configurations upsert-webssh":      {"device", "name", "hostname", "port", "protocol", "credentialsType", "privateKey", "publicKey", "username", "password"},
+		"retentionrules upsert":                          {"dataType", "fragmentType", "type", "source", "maximumAge", "editable"},
+		"tenantoptions upsert":                           {"category", "key", "value"},
+		"usergroups upsert":                              {"tenant", "name", "description", "deviceProperties"},
+		"users upsert":                                   {"tenant", "userName", "displayName", "firstName", "lastName", "phone", "email", "enabled", "password", "shouldResetPassword", "sendPasswordResetEmail", "newsletter", "customProperties"},
+	} {
+		add(newCommand, command)
+		for _, flag := range append(flags, "createOnly", "data", "template", "templateVars", "processingMode") {
+			add(newCommand, command+" --"+flag)
+		}
+	}
 	for _, flag := range []string{"device", "severity", "status", "text", "time"} {
 		add(newCommand, "alarms upsert --"+flag)
 	}

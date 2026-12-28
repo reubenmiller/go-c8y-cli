@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates a user once:
+    command: |
+      NAME="cli-upsert-user-$$-$(date +%s)"
+      PASS="Aa1!$(head -c 32 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c 20)"
+      cleanup() { c8y users delete --id "$NAME" --force > /dev/null; }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y users upsert --userName "$NAME" --email "$NAME@example.com" --password "$PASS" --enabled=false --firstName one
+      m c8y users upsert --userName "$NAME" --email "$NAME@example.com" --password "$PASS" --enabled=false --firstName one
+      m c8y users upsert --userName "$NAME" --firstName two
+      echo "$NAME" | m c8y users upsert --firstName two
+      m c8y users upsert --userName "$NAME" --firstName three --createOnly
+      c8y users get --id "$NAME" --select firstName,enabled --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        GET
+        two,false

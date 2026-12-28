@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates a device profile once:
+    command: |
+      NAME="cli-upsert-profile-$$-$(date +%s)"
+      cleanup() {
+        for id in $(c8y inventory find --query "name eq '$NAME'" --select id --output csv); do
+          c8y inventory delete --id "$id" --force > /dev/null
+        done
+      }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y deviceprofiles upsert --name "$NAME" --deviceType one
+      m c8y deviceprofiles upsert --name "$NAME" --deviceType one
+      m c8y deviceprofiles upsert --name "$NAME" --deviceType two
+      echo "$NAME" | m c8y deviceprofiles upsert
+      m c8y deviceprofiles upsert --name "$NAME" --deviceType three --createOnly
+      c8y inventory find --query "name eq '$NAME'" --select type,c8y_Filter.type --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        GET
+        c8y_Profile,two

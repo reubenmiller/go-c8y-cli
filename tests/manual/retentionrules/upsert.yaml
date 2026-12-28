@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates a retention rule once:
+    command: |
+      TYPE="cli_upsert_rule_$$_$(date +%s)"
+      ID=
+      cleanup() { [ -n "$ID" ] && c8y retentionrules delete --id "$ID" --force > /dev/null; }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      ID=$(c8y retentionrules upsert --dataType EVENT --type "$TYPE" --force --select id --output csv)
+      m c8y retentionrules upsert --dataType EVENT --type "$TYPE"
+      c8y retentionrules get --id "$ID" --select maximumAge --output csv
+      m c8y retentionrules upsert --dataType event --type "$TYPE" --maximumAge 10
+      m c8y retentionrules upsert --dataType EVENT --type "$TYPE" --maximumAge 10
+      m c8y retentionrules upsert --dataType EVENT --type "$TYPE"
+      m c8y retentionrules upsert --dataType EVENT --type "$TYPE" --maximumAge 20 --createOnly
+      c8y retentionrules get --id "$ID" --select maximumAge,type --output csv | sed "s/$TYPE/type/"
+    exit-code: 0
+    stdout:
+      exactly: |
+        GET
+        365
+        PUT
+        GET
+        GET
+        GET
+        10,type

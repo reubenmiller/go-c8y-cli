@@ -28,6 +28,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdUsers {
 	cmd.AddCommand(NewGetInventoryRoleCmd(f).GetCommand())
 	cmd.AddCommand(NewListCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateCmd(f).GetCommand())
+	cmd.AddCommand(NewUpsertCmd(f).GetCommand())
 	cmd.AddCommand(NewGetCmd(f).GetCommand())
 	cmd.AddCommand(NewGetUserByNameCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteCmd(f).GetCommand())

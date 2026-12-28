@@ -26,6 +26,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdUsergroups {
 	// Subcommands
 	cmd.AddCommand(NewListCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateCmd(f).GetCommand())
+	cmd.AddCommand(NewUpsertCmd(f).GetCommand())
 	cmd.AddCommand(NewGetCmd(f).GetCommand())
 	cmd.AddCommand(NewGetByNameCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteCmd(f).GetCommand())

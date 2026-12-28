@@ -153,11 +153,7 @@ func UpsertResult[T jsondoc.Unwrapper](ctx context.Context, r *Runner, res op.Re
 	}
 	dry := r.Config.ShouldUseDryRun(r.Cmd.CommandPath())
 	if dry || r.showsSuccessMessage() {
-		doc := res.Data.GetJSONDoc()
-		text += " " + doc.Get("id").String()
-		if name := doc.Get("name").String(); name != "" {
-			text += " (" + name + ")"
-		}
+		text += " " + objectLabel(res.Data.GetJSONDoc())
 		fmt.Fprintln(r.Factory.IOStreams.ErrOut, text)
 	}
 	if dry {
@@ -165,4 +161,21 @@ func UpsertResult[T jsondoc.Unwrapper](ctx context.Context, r *Runner, res op.Re
 		return emptySeq
 	}
 	return res
+}
+
+// objectLabel names an object in a message: its id and name. A tenant option has
+// neither, and a retention rule has no name.
+func objectLabel(doc jsondoc.JSONDoc) string {
+	if category, key := doc.Get("category").String(), doc.Get("key").String(); category != "" && key != "" && !doc.Get("id").Exists() {
+		return category + "/" + key
+	}
+	label := doc.Get("id").String()
+	name := doc.Get("name").String()
+	if dataType := doc.Get("dataType").String(); name == "" && dataType != "" {
+		name = strings.TrimSpace(dataType + " " + doc.Get("type").String())
+	}
+	if name != "" {
+		label += " (" + name + ")"
+	}
+	return label
 }
