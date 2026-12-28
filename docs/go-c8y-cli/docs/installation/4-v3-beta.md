@@ -4,7 +4,7 @@ title: Version 3 (beta)
 
 Version 3 of %%c8y%% is available as a beta. You can install it next to version 2 and decide in each terminal which one to use. The `c8y` command of your existing installation is not changed.
 
-Betas are published as [GitHub pre-releases](https://github.com/reubenmiller/go-c8y-cli/releases), for example `v3.0.0-beta.1`. The apt, rpm and apk repositories, the PowerShell Gallery and the `latest` Docker images stay on version 2.
+Betas are published as [GitHub pre-releases](https://github.com/reubenmiller/go-c8y-cli/releases), for example `v3.0.0-beta.10`. The apt, rpm and apk repositories, the PowerShell Gallery and the `latest` Docker images stay on version 2.
 
 Before you switch scripts to version 3, read [what changes when you upgrade](./5-upgrade-to-v3.md).
 
@@ -54,10 +54,10 @@ The `deb`, `rpm` and `apk` packages of the pre-release have the same package nam
 
 ## Docker
 
-Use the tag of the beta:
+Use the tag of the [newest beta](https://github.com/reubenmiller/go-c8y-cli/releases), for example:
 
 ```bash
-docker run -it -v $HOME/.cumulocity:/sessions --rm ghcr.io/reubenmiller/c8y-shell:v3.0.0-beta.1
+docker run -it -v $HOME/.cumulocity:/sessions --rm ghcr.io/reubenmiller/c8y-shell:v3.0.0-beta.10
 ```
 
 ## New commands
@@ -66,6 +66,8 @@ docker run -it -v $HOME/.cumulocity:/sessions --rm ghcr.io/reubenmiller/c8y-shel
 |----------|--------------|
 | `c8y mqtt` | Connect as a device over Core MQTT or the MQTT Service, and answer operations with a test agent. See [Try a device with MQTT](../tutorials/mqtt-device.md) |
 | `c8y smartrest` | Send SmartREST messages by name, and encode or decode them |
+| `upsert`, for example `c8y devices upsert` | Create an object, or update it when it exists |
+| `c8y measurements series list` | List and aggregate the values of measurement series |
 
 An extension or alias with the name `mqtt` or `smartrest` is hidden by the built-in command. Install the extension under another name to keep it.
 
