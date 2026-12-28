@@ -10,7 +10,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/gjson"
-	"github.com/tidwall/sjson"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -149,7 +148,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		upsert := c8ystream.KeyedUpsert[jsonmodels.FirmwarePatch]{
-			Find: c8ystream.FindByVersion(ref, patches.ResolveID, func(ctx context.Context, id string) op.Result[jsonmodels.FirmwarePatch] {
+			Find: c8ystream.FindByVersion(ref, input.Version, patches.ResolveID, func(ctx context.Context, id string) op.Result[jsonmodels.FirmwarePatch] {
 				return patches.Get(ctx, id, firmwarepatches.GetOptions{})
 			}),
 			Create: func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
@@ -158,51 +157,17 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 				}
 				return patches.Create(ctx, fwID, createOpt)
 			},
-			Update: func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
-				current := existing.Data.Bytes()
-				oldDependency := gjson.GetBytes(current, "c8y_Patch.dependency").String()
-				// --url wins over --file, as with create
-				upload := input.File != "" && input.URL == ""
-				newURL := input.URL != "" && input.URL != gjson.GetBytes(current, "c8y_Firmware.url").String()
-				newDependency := dependency != "" && dependency != oldDependency
-				switch {
-				case upload || newURL:
-					// the SDK uploads, writes and removes the replaced binary. It
-					// always writes the dependency, so it gets the current one
-					// when none is given.
-					opt := firmwarepatches.CreatePatchOptions{
-						FirmwareID:        fwID,
-						Version:           input.Version,
-						DependencyVersion: dependency,
-						URL:               input.URL,
-					}
-					if opt.DependencyVersion == "" {
-						opt.DependencyVersion = oldDependency
-					}
-					if upload {
-						opt.File = createOpt.File
-					}
-					return patches.Upsert(ctx, ref, opt)
-				case newDependency:
-					// only the fragment of the dependency: the SDK would write
-					// c8y_Firmware without its url
-					fragment := []byte(gjson.GetBytes(current, "c8y_Patch").Raw)
-					if len(fragment) == 0 {
-						fragment = []byte("{}")
-					}
-					var value any = dependency
-					if dependencyValue != nil {
-						value = dependencyValue
-					}
-					fragment, err := sjson.SetBytes(fragment, "dependency", value)
-					if err != nil {
-						return op.Failed[jsonmodels.FirmwarePatch](err, false)
-					}
-					return patches.Update(ctx, existing.Data.ID(), firmwarepatches.UpdateOptions{
-						Body: map[string]any{"c8y_Patch": json.RawMessage(fragment)},
-					})
-				}
-				return c8ystream.Unchanged(existing)
+			Update: func(ctx context.Context, _ op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
+				// the SDK keeps what is not given, uploads the file and removes
+				// the replaced binary
+				return patches.Upsert(ctx, ref, firmwarepatches.CreatePatchOptions{
+					FirmwareID:        fwID,
+					Version:           input.Version,
+					DependencyVersion: dependency,
+					Dependency:        dependencyValue,
+					URL:               input.URL,
+					File:              createOpt.File,
+				})
 			},
 			KeepExisting: in.Bool(c8ystream.FlagCreateOnly),
 		}

@@ -102,9 +102,14 @@ func ChangedProperties(body, current []byte, skip ...string) (map[string]any, er
 }
 
 // FindByVersion is the Find of a version or a patch: the reference is resolved
-// to an id, and get reads the object.
-func FindByVersion[T jsondoc.Unwrapper](
-	ref string,
+// to an id, and get reads the object. An object with another version, e.g. in
+// another case, is an error.
+func FindByVersion[T interface {
+	jsondoc.Unwrapper
+	Bytes() []byte
+	Version() string
+}](
+	ref, version string,
 	resolve func(ctx context.Context, ref string, meta map[string]any) (string, error),
 	get func(ctx context.Context, id string) op.Result[T],
 ) func(context.Context) op.Result[T] {
@@ -113,6 +118,10 @@ func FindByVersion[T jsondoc.Unwrapper](
 		if err != nil {
 			return op.Failed[T](err, false)
 		}
-		return get(ctx, id)
+		found := get(ctx, id)
+		if found.Err == nil && found.Data.Version() != version {
+			return op.Failed[T](fmt.Errorf("the lookup of the version %q returned %q", version, found.Data.Version()), false)
+		}
+		return found
 	}
 }

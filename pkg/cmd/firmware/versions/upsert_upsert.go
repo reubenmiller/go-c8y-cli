@@ -137,7 +137,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		upsert := c8ystream.KeyedUpsert[jsonmodels.FirmwareVersion]{
-			Find: c8ystream.FindByVersion(ref, versions.ResolveID, func(ctx context.Context, id string) op.Result[jsonmodels.FirmwareVersion] {
+			Find: c8ystream.FindByVersion(ref, input.Version, versions.ResolveID, func(ctx context.Context, id string) op.Result[jsonmodels.FirmwareVersion] {
 				return versions.Get(ctx, id, firmwareversions.GetOptions{})
 			}),
 			Create: func(ctx context.Context) op.Result[jsonmodels.FirmwareVersion] {

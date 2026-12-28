@@ -123,7 +123,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		if gjson.GetBytes(input.Body, "c8y_Patch").Exists() {
-			return nil, cmderrors.NewUserError("a version cannot have c8y_Patch. Use: software patches upsert")
+			return nil, cmderrors.NewUserError("a version cannot have c8y_Patch")
 		}
 
 		ref := softwareversions.ByVersion(input.Version, itemID)
@@ -137,7 +137,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		upsert := c8ystream.KeyedUpsert[jsonmodels.SoftwareVersion]{
-			Find: c8ystream.FindByVersion(ref, versions.ResolveID, func(ctx context.Context, id string) op.Result[jsonmodels.SoftwareVersion] {
+			Find: c8ystream.FindByVersion(ref, input.Version, versions.ResolveID, func(ctx context.Context, id string) op.Result[jsonmodels.SoftwareVersion] {
 				return versions.Get(ctx, id, softwareversions.GetOptions{})
 			}),
 			Create: func(ctx context.Context) op.Result[jsonmodels.SoftwareVersion] {

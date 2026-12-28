@@ -195,9 +195,9 @@ func TestKeyedUpsertCommands(t *testing.T) {
 		{name: "unchanged patch", args: fp + "1.0.1|--dependencyVersion|1.0.0|--url|https://x/p", out: "63"},
 		{name: "patch without values", args: fp + "1.0.1", out: "63"},
 		{name: "new dependency keeps the url", args: fp + "1.0.1|--dependencyVersion|0.9",
-			sent: []string{`PUT /inventory/managedObjects/63 {"c8y_Patch":{"dependency":"0.9","other":1}}`}, out: "63"},
+			sent: []string{`PUT /inventory/managedObjects/63 {"c8y_Firmware":{"url":"https://x/p","version":"1.0.1"},"c8y_Patch":{"dependency":"0.9","other":1}}`}, out: "63"},
 		{name: "new url keeps the dependency", args: fp + "1.0.1|--url|u",
-			sent: []string{`PUT /inventory/managedObjects/63 {"c8y_Firmware":{"url":"u","version":"1.0.1"},"c8y_Patch":{"dependency":"1.0.0"}}`}, out: "63"},
+			sent: []string{`PUT /inventory/managedObjects/63 {"c8y_Firmware":{"url":"u","version":"1.0.1"}}`}, out: "63"},
 		{name: "two patches", args: fp + "twice|--dependencyVersion|1", fails: true},
 
 		{name: "new service", args: svc + "cron|--serviceType|systemd|--status|up",

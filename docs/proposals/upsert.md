@@ -117,7 +117,7 @@ c8y devices services upsert --device 12345 --name ntp --serviceType systemd --st
 - They follow the rules above: one match, or nothing is sent. They have `--createOnly`.
 - A version with a quote or a `*` is refused, as it could not be found again.
 - With `--file` an existing version or patch is always updated, as the file is uploaded again. `--url` wins over `--file`.
-- A new file or url replaces the old one, and the binary which was uploaded for the old url is deleted. `request.method` of the output template is then `DELETE`.
+- A new file or url replaces the old one, and the binary which was uploaded for the old url is deleted.
 - A patch only gets the given dependency and url. A new patch needs `--dependencyVersion`.
 
 ## Try it without a tenant
