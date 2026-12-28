@@ -19,10 +19,11 @@ var spinnerFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "�
 // ProgressBar shows the overall progress of a command, and one line for each of
 // its workers:
 //
-//	elapsed 00:12   (started: 2026-12-27T23:25:37+01:00)   ⠋ total requests sent:  20
-//	worker 1:       ⠋ avg: 0.583 request/s
-//	worker 2:         avg: 0.500 request/s
+//	elapsed 00:12   (started: 2026-12-27T23:25:37+01:00)        ⠋ total requests sent:  20
+//	worker 1:       ⠋                                             avg: 0.583 request/s
+//	worker 2:                                                     avg: 0.500 request/s
 //
+// The lines use the full width of the terminal, with the numbers on the right.
 // The spinner of a worker is shown while it runs a job. The average is the
 // number of requests of the worker divided by the time since the start, without
 // the time the progress was paused.
@@ -235,13 +236,20 @@ func (p *ProgressBar) lines(width, height int, running bool) []string {
 	for _, w := range p.workers {
 		total += w.requests
 	}
+	// fill puts the end of a line at the right edge of the terminal. The last
+	// column stays empty, as some terminals wrap a line which uses it.
+	fill := func(start, end string) string {
+		gap := width - 1 - runewidth.StringWidth(start) - runewidth.StringWidth(end)
+		return start + strings.Repeat(" ", max(gap, 0)) + end
+	}
+
 	start := "elapsed " + formatElapsed(elapsed)
 	end := fmt.Sprintf("   %s total requests sent:  %d", spinner(true), total)
-	overview := start + "   (started: " + p.started.Format(time.RFC3339) + ")" + end
-	if width > 0 && runewidth.StringWidth(overview) >= width {
-		overview = start + end
+	withDate := start + "   (started: " + p.started.Format(time.RFC3339) + ")"
+	if width == 0 || runewidth.StringWidth(withDate+end) < width {
+		start = withDate
 	}
-	lines := []string{overview}
+	lines := []string{fill(start, end)}
 
 	shown := len(p.workers)
 	// the empty line at the end is the one with the cursor
@@ -255,7 +263,10 @@ func (p *ProgressBar) lines(width, height int, running bool) []string {
 			avg = float64(w.requests) / active
 		}
 		label := fmt.Sprintf("worker %d:", i+1)
-		lines = append(lines, fmt.Sprintf("%-*s  %s avg: %.3f request/s", max(labelWidth, 14), label, spinner(w.jobs > 0), avg))
+		lines = append(lines, fill(
+			fmt.Sprintf("%-*s  %s", max(labelWidth, 14), label, spinner(w.jobs > 0)),
+			fmt.Sprintf(" avg: %.3f request/s", avg),
+		))
 	}
 	if hidden := len(p.workers) - shown; hidden > 0 && height > 2 {
 		lines = append(lines, fmt.Sprintf("... and %d more workers", hidden))

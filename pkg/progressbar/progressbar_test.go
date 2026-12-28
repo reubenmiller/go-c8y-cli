@@ -51,6 +51,31 @@ worker 3:         avg: 0.000 request/s`
 	}
 }
 
+func TestLinesUseTheWidthOfTheTerminal(t *testing.T) {
+	p, advance := newTestProgress(io.Discard, 10, 90, 24)
+	p.StartJob(1)
+	for range 12 {
+		p.RequestSent(1)
+	}
+	advance(time.Second)
+
+	got := strings.Split(lines(p, true), "\n")
+	for i, want := range map[int]string{
+		0:  "elapsed 00:01   (started: 2026-12-27T23:25:37Z)" + strings.Repeat(" ", 16) + "⠋ total requests sent:  12",
+		1:  "worker 1:       ⠋" + strings.Repeat(" ", 51) + "avg: 12.000 request/s",
+		10: "worker 10:       " + strings.Repeat(" ", 52) + "avg: 0.000 request/s",
+	} {
+		if got[i] != want {
+			t.Errorf("line %d: got\n%s\nwant\n%s", i, got[i], want)
+		}
+	}
+	for _, line := range append(got, strings.Split(lines(p, false), "\n")...) {
+		if w := runewidth.StringWidth(line); w != 89 {
+			t.Errorf("width %d, want 89: %q", w, line)
+		}
+	}
+}
+
 func TestLinesFitTheTerminal(t *testing.T) {
 	cases := []struct {
 		width, height, workers int
