@@ -1,13 +1,14 @@
 // v2-based delete-role-from-group: the role flag drives iteration (pipe role
 // names/ids or pass --role), and each role is unassigned from the user group via
 // UserRoles.Groups.UnassignRole. A group name reference is resolved to its id via
-// c8ystream.UserGroupID (under ResolveContext so it works under --dry); the
+// Resolver.UserGroups (under ResolveContext so it works under --dry); the
 // role id is the role name (used as-is in the path). Success yields no output.
 
 package userroles
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -39,6 +40,9 @@ func NewDeleteRoleFromGroupCmd(f *cmdutil.Factory) *DeleteRoleFromGroupCmd {
 		Example: heredoc.Doc(`
 $ c8y userroles deleteRoleFromGroup --group 12345 --role "ROLE_MEASUREMENT_READ"
 Remove a role from the given user group
+
+$ c8y userroles deleteRoleFromGroup --group business,admins --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+Remove several roles from several user groups
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return f.DeleteModeEnabled(cmd)
@@ -49,7 +53,7 @@ Remove a role from the given user group
 	cmd.SilenceUsage = true
 
 	cmd.Flags().StringSlice("role", []string{""}, "Role name, e.g. ROLE_TENANT_MANAGEMENT_ADMIN (required) (accepts pipeline)")
-	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group id (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group ID or name, or a comma-separated list of them (required)")
 	cmd.Flags().String("tenant", "", "Tenant")
 
 	completion.WithOptions(
@@ -93,19 +97,21 @@ func (n *DeleteRoleFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.FirstString("group"))
+		groups, err := in.UserGroups(client, tenant, "group")
 		if err != nil {
 			return nil, err
 		}
 		opt := rolegroups.UnassignRoleOptions{Tenant: tenant}
 		roleID := cmdparser.RoleID(in.String("role"))
-		return func(ctx context.Context) any {
-			return client.UserRoles.Groups.UnassignRole(ctx, groupID, roleID, opt)
-		}, nil
+		return c8ystream.EachOf(groups, func(group c8ystream.UserGroup) string {
+			return fmt.Sprintf("role=%s, group=%s", roleID, group)
+		}, func(ctx context.Context, group c8ystream.UserGroup) any {
+			return client.UserRoles.Groups.UnassignRole(ctx, group.ID, roleID, opt)
+		}), nil
 	})
 }

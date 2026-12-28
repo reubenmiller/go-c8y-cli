@@ -113,7 +113,10 @@ Version 3 also reads these values in another way:
 
 Commands which only read, such as `applications get --id` or `tenants get --id`, use every value of a repeated flag. Version 2 used the last one. A value with a comma, such as `--id "a,b"`, is two values.
 
-`userreferences addUserToGroup` and `deleteUserFromGroup` use every group of `--group a,b`. Version 2 used the first one and ignored the others.
+These commands use every user or group of `--user a,b` and `--group a,b`. Version 2 used the first one and ignored the others.
+
+- `userreferences addUserToGroup` and `deleteUserFromGroup`
+- `userroles addRoleToUser`, `addRoleToGroup`, `deleteRoleFromUser` and `deleteRoleFromGroup`
 
 ## New in version 3
 

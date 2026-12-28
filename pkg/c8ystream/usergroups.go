@@ -1,10 +1,9 @@
 package c8ystream
 
 import (
-	"context"
 	"fmt"
-	"net/http"
 	"slices"
+	"strings"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 )
@@ -45,16 +44,23 @@ func (in *Resolver) UserGroups(client *apiv2.Client, tenant, flag string) ([]Use
 	return groups, nil
 }
 
-// EachUserGroup returns a call for each of the groups. Its confirmation names
-// the user and the group.
-func EachUserGroup(user string, groups []UserGroup, call func(ctx context.Context, groupID string) any) []Call {
-	calls := make([]Call, len(groups))
-	for i, group := range groups {
-		calls[i] = func(ctx context.Context) any {
-			return call(WithConfirmTarget(ctx, func(*http.Request) string {
-				return fmt.Sprintf("user=%s, group=%s", user, group)
-			}), group.ID)
+// Users returns the users of a list flag of the current item, each one once. It
+// is empty when the flag has no value. A name with a wildcard is looked up here
+// (see UserWithWildcards), so one without a match is an error before the first
+// request which changes something.
+func (in *Resolver) Users(client *apiv2.Client, tenant, flag string) ([]string, error) {
+	var users []string
+	for _, value := range in.StringSlice(flag) {
+		if value = strings.TrimSpace(value); value == "" {
+			continue
+		}
+		user, err := UserWithWildcards(apiv2.WithTenant(in.ResolveContext(), tenant), client, value)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(users, user) {
+			users = append(users, user)
 		}
 	}
-	return calls
+	return users, nil
 }

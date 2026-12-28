@@ -10,6 +10,7 @@ package userreferences
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -166,12 +167,14 @@ func (n *AddUserToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		if member == "" {
 			member = gjson.GetBytes(body, "user.self").String()
 		}
-		return c8ystream.EachUserGroup(cmdparser.UserID(member), groups, func(ctx context.Context, groupID string) any {
+		return c8ystream.EachOf(groups, func(group c8ystream.UserGroup) string {
+			return fmt.Sprintf("user=%s, group=%s", cmdparser.UserID(member), group)
+		}, func(ctx context.Context, group c8ystream.UserGroup) any {
 			// a reference which is not a self link cannot be looked up
 			if !strings.Contains(member, "/users/") {
-				return client.UserGroups.Users.AssignUser(ctx, groupID, userSelf, opt)
+				return client.UserGroups.Users.AssignUser(ctx, group.ID, userSelf, opt)
 			}
-			res := client.UserGroups.Users.Upsert(ctx, groupID, member, groupusers.UpsertOptions(opt))
+			res := client.UserGroups.Users.Upsert(ctx, group.ID, member, groupusers.UpsertOptions(opt))
 			if res.Status == op.StatusSkipped {
 				return c8ystream.UpsertResult(ctx, r, res)
 			}

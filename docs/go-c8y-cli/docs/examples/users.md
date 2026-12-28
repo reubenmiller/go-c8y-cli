@@ -64,6 +64,18 @@ c8y userreferences deleteUserFromGroup --group business,readers --user jdoe,bkim
 
 </CodeExample>
 
+### Give roles to several groups or users
+
+Every role is given to every group. Use `addRoleToUser --user` for users.
+
+<CodeExample>
+
+```bash
+c8y userroles addRoleToGroup --group business,readers --role ROLE_ALARM_READ,ROLE_EVENT_READ
+```
+
+</CodeExample>
+
 ### Copy the groups of a user to another user
 
 <CodeExample>

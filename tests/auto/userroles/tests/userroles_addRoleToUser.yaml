@@ -7,3 +7,13 @@ tests:
                 body.role.self: r/.*ROLE_ALARM_READ$
                 method: POST
                 path: /user/$C8Y_TENANT/users/peterpi@example.com/roles
+    userRoles_addRoleToUser_Add several roles to several users:
+        command: c8y userroles addRoleToUser --user "peterpi@example.com,jdoe" --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+        exit-code: 0
+        skip: true
+        stdout:
+            json:
+                ..#(body.role.self="ROLE_ALARM_READ").body.role.self: ROLE_ALARM_READ
+                ..#(body.role.self="ROLE_EVENT_READ").body.role.self: ROLE_EVENT_READ
+                method: POST
+                path: /user/$C8Y_TENANT/users/peterpi@example.com,jdoe/roles

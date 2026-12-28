@@ -3,6 +3,7 @@ package c8ystream
 import (
 	"context"
 	"io"
+	"net/http"
 )
 
 // BuildEach is Build for an item which needs several calls, e.g. one for each
@@ -31,6 +32,18 @@ func (r *Runner) RunEach(build BuildEach) error {
 		}
 		return call, nil
 	})
+}
+
+// EachOf returns a call for each of the values. target names what the request of
+// a value changes, for its confirmation.
+func EachOf[T any](values []T, target func(T) string, call func(ctx context.Context, value T) any) []Call {
+	calls := make([]Call, len(values))
+	for i, value := range values {
+		calls[i] = func(ctx context.Context) any {
+			return call(WithConfirmTarget(ctx, func(*http.Request) string { return target(value) }), value)
+		}
+	}
+	return calls
 }
 
 // once runs the producer of a command without input: one job, or the jobs of

@@ -13,8 +13,8 @@ import (
 func TestUserGroupConfirmation(t *testing.T) {
 	var got []string
 	groups := []UserGroup{{ID: "2", Given: "2"}, {ID: "3", Given: "three"}}
-	for _, call := range EachUserGroup("jdoe", groups, func(ctx context.Context, groupID string) any {
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://localhost/user/t1/groups/"+groupID+"/users", nil)
+	for _, call := range EachOf(groups, func(g UserGroup) string { return "user=jdoe, group=" + g.String() }, func(ctx context.Context, g UserGroup) any {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://localhost/user/t1/groups/"+g.ID+"/users", nil)
 		if err != nil {
 			t.Fatal(err)
 		}

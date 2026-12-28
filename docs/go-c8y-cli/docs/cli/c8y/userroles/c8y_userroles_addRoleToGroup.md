@@ -17,6 +17,9 @@ c8y userroles addRoleToGroup [flags]
 ```
 $ c8y userroles addRoleToGroup --group "12345" --role "*ALARM*"
 Add a role to the admin group
+
+$ c8y userroles addRoleToGroup --group business,admins --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+Add several roles to several user groups
         
 ```
 
@@ -24,7 +27,7 @@ Add a role to the admin group
 
 ```
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
-      --group strings              Group ID (required)
+      --group strings              Group ID or name, or a comma-separated list of them (required)
       --processingMode string      Cumulocity processing mode
       --role strings               User role id (required) (accepts pipeline)
       --template string            Body template

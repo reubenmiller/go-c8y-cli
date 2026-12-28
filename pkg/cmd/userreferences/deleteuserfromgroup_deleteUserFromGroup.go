@@ -9,6 +9,7 @@ package userreferences
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -115,8 +116,10 @@ func (n *DeleteUserFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := groupusers.UnassignUserOptions{Tenant: tenant}
 		userID := cmdparser.UserID(userName)
-		return c8ystream.EachUserGroup(userID, groups, func(ctx context.Context, groupID string) any {
-			return client.UserGroups.Users.UnassignUser(ctx, groupID, userID, opt)
+		return c8ystream.EachOf(groups, func(group c8ystream.UserGroup) string {
+			return fmt.Sprintf("user=%s, group=%s", userID, group)
+		}, func(ctx context.Context, group c8ystream.UserGroup) any {
+			return client.UserGroups.Users.UnassignUser(ctx, group.ID, userID, opt)
 		}), nil
 	})
 }
