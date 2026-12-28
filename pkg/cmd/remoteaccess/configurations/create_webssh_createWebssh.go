@@ -16,6 +16,8 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	racfg "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
 	"github.com/spf13/cobra"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 // CreateWebsshCmd command
@@ -55,11 +57,11 @@ Create a webssh configuration with a custom hostname and port (with ssh key auth
 	cmd.Flags().String("name", "webssh", "Connection name")
 	cmd.Flags().String("hostname", "127.0.0.1", "Hostname")
 	cmd.Flags().Int("port", 22, "Port")
-	cmd.Flags().String("credentialsType", "USER_PASS", "Credentials type")
+	cmd.Flags().String("credentialsType", "USER_PASS", "Credentials type. Defaults to KEY_PAIR when --privateKey is given without --password")
 	cmd.Flags().String("privateKey", "", "Private ssh key")
 	cmd.Flags().String("publicKey", "", "Public ssh key")
 	cmd.Flags().String("username", "", "Username")
-	cmd.Flags().String("password", "", "Username")
+	cmd.Flags().String("password", "", "Password")
 	cmd.Flags().String("protocol", "SSH", "Protocol")
 
 	completion.WithOptions(
@@ -128,8 +130,23 @@ func (n *CreateWebsshCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		if !cmd.Flags().Changed("credentialsType") {
+			if body, err = withKeyPair(body); err != nil {
+				return nil, err
+			}
+		}
 		return func(ctx context.Context) any {
 			return client.RemoteAccess.Configurations.Create(ctx, deviceID, racfg.CreateOptions{Body: body})
 		}, nil
 	})
+}
+
+// withKeyPair replaces the default credentials type when the body has a private
+// key and no password: the platform refuses USER_PASS without a password.
+func withKeyPair(body []byte) ([]byte, error) {
+	value := func(name string) string { return gjson.GetBytes(body, name).String() }
+	if value("privateKey") == "" || value("password") != "" || value("credentialsType") != "USER_PASS" {
+		return body, nil
+	}
+	return sjson.SetBytes(body, "credentialsType", "KEY_PAIR")
 }

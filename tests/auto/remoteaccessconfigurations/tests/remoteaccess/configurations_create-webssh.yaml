@@ -5,6 +5,7 @@ tests:
         exit-code: 0
         stdout:
             json:
+                body.credentialsType: USER_PASS
                 body.password: 3Xz7cEj%oAmt#dnUMP*N
                 body.username: admin
                 method: POST
@@ -14,6 +15,7 @@ tests:
         exit-code: 0
         stdout:
             json:
+                body.credentialsType: KEY_PAIR
                 body.hostname: 127.0.0.1
                 body.port: "2222"
                 body.privateKey: xxxx

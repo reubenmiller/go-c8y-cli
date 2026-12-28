@@ -28,12 +28,12 @@ Create a webssh configuration with a custom hostname and port (with ssh key auth
 ### Options
 
 ```
-      --credentialsType string     Credentials type (default "USER_PASS")
+      --credentialsType string     Credentials type. Defaults to KEY_PAIR when --privateKey is given without --password (default "USER_PASS")
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --device strings             Device (accepts pipeline)
       --hostname string            Hostname (default "127.0.0.1")
       --name string                Connection name (default "webssh")
-      --password string            Username
+      --password string            Password
       --port int                   Port (default 22)
       --privateKey string          Private ssh key
       --processingMode string      Cumulocity processing mode

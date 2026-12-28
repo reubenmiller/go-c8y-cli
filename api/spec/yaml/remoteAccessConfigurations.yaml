@@ -297,7 +297,7 @@ commands:
 
       - name: password
         type: string
-        description: Username
+        description: Password
 
       - name: protocol
         type: string
