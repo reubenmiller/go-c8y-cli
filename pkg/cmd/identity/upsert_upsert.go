@@ -124,7 +124,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err := json.Unmarshal(body, &opts); err != nil {
 			return nil, err
 		}
-		deviceID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(in.String("device")), nil)
+		deviceID, err := client.ManagedObjects.ResolveID(c8ystream.StrictNames(in.ResolveContext()), c8ystream.DeviceRef(in.String("device")), nil)
 		if err != nil {
 			return nil, err
 		}

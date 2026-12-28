@@ -70,6 +70,8 @@ func (f limitedFake) serve(t *testing.T, c *cli) *[]string {
 		switch {
 		case p == "/tenant/currentTenant":
 			reply(`{"name":"t12345","domainName":"localhost"}`)
+		case p == "/inventory/managedObjects":
+			reply(`{"managedObjects":[{"id":"11","name":"dev"},{"id":"12","name":"dev"}]}`)
 		case p == "/inventory/managedObjects/11" || p == "/inventory/managedObjects/12":
 			reply(`{"id":"` + path.Base(p) + `","name":"dev","c8y_IsDevice":{}}`)
 		case p == "/identity/externalIds/c8y_Serial/abc":
@@ -158,6 +160,7 @@ func TestIdentityUpsert(t *testing.T) {
 		{name: "unchanged", args: up + "11|--name|abc", out: "abc"},
 		{name: "piped device", stdin: `{"id":"11"}`, args: "identity|upsert|--name|abc", out: "abc"},
 		{name: "of another device", args: up + "12|--name|abc", fails: "bound to the managed object 11 and not to 12"},
+		{name: "two devices of a name", args: up + "dev|--name|new", fails: "dev"},
 		{name: "no name", args: "identity|upsert|--device|11", fails: "externalId"},
 		{name: "an empty name", args: up + "11|--name|", fails: "externalId"},
 		{name: "an empty type", args: up + "11|--name|abc|--type|", fails: "type is empty"},
@@ -201,7 +204,9 @@ func TestCertificateUpsert(t *testing.T) {
 	}
 	existing := limitedFake{cert: fingerprint}
 	up := "devicemanagement|certificates|upsert|--file|" + file
-	post := func(body string) []string { return []string{"POST /tenant/tenants/t12345/trusted-certificates " + body} }
+	post := func(body string) []string {
+		return []string{"POST /tenant/tenants/t12345/trusted-certificates " + body}
+	}
 	put := func(body string) []string {
 		return []string{"PUT /tenant/tenants/t12345/trusted-certificates/" + fingerprint + " " + body}
 	}
@@ -310,10 +315,10 @@ func TestSubscribeAgain(t *testing.T) {
 
 func TestLimitedUpsertDryRun(t *testing.T) {
 	for args, want := range map[string][]string{
-		"identity|upsert|--device|11|--name|new":                                               {"POST"},
-		"devicemanagement|certificate-authority|upsert":                                        {"POST"},
-		"tenants|upsert|--domain|a.example.com|--name|two":                                     {"PUT"},
-		"notification2|subscriptions|upsert|--name|sub|--context|mo|--device|11|--apiFilter|x": nil,
+		"identity|upsert|--device|11|--name|new":                                                              {"POST"},
+		"devicemanagement|certificate-authority|upsert":                                                       {"POST"},
+		"tenants|upsert|--domain|a.example.com|--name|two":                                                    {"PUT"},
+		"notification2|subscriptions|upsert|--name|sub|--context|mo|--device|11|--apiFilter|x":                nil,
 		"notification2|subscriptions|upsert|--name|sub|--context|mo|--device|11|--apiFilter|events|--replace": {"DELETE", "POST"},
 	} {
 		c := newCLI(t)
