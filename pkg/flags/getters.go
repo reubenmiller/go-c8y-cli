@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -26,6 +27,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonUtilities"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mapbuilder"
 	"github.com/spf13/cobra"
+	"github.com/tidwall/gjson"
 )
 
 type Action interface {
@@ -733,6 +735,9 @@ func WithStringSliceValues(opts ...string) GetOption {
 		if err != nil {
 			return dst, values, err
 		}
+		if iter, ok := inputIterators.inputRefList(cmd, src, values, format); ok {
+			return dst, iter, nil
+		}
 
 		nonEmptyValues := make([]string, 0)
 		if len(values) > 0 {
@@ -1164,6 +1169,13 @@ func WithDataValueAdvanced(stripCumulocityKeys bool, raw bool, opts ...string) G
 			return "", "", nil
 		}
 
+		if dst != "" && !raw && len(values) == 1 {
+			// a property of the body, e.g. --customProperties -.customProperties
+			if iter, ok := inputIterators.inputRefObject(cmd, src, values[0], stripCumulocityKeys); ok {
+				return dst, iter, nil
+			}
+		}
+
 		if raw {
 			v, err := resolveContents(values[0])
 			if err != nil {
@@ -1243,6 +1255,15 @@ func WithCumulocityQuery(queryOptions []GetOption, opts ...string) GetOption {
 
 		if templateValue, templateErr := cmd.Flags().GetString("queryTemplate"); templateErr == nil && templateValue != "" {
 			queryIterator.QueryTemplate = templateValue
+			if iter, ok := inputIterators.inputRefFunc(cmd, "queryTemplate", templateValue, func(v string) (string, error) {
+				if v == "" {
+					// the query would be left out
+					return "", cmderrors.ErrNoMatchesFound
+				}
+				return v, nil
+			}); ok {
+				queryIterator.QueryTemplateInput = iter
+			}
 		}
 
 		for _, currentOpt := range queryOptions {
@@ -1259,7 +1280,9 @@ func WithCumulocityQuery(queryOptions []GetOption, opts ...string) GetOption {
 		}
 
 		if v, err := cmd.Flags().GetString("orderBy"); err == nil {
-			if v != "" {
+			if iter, ok := inputIterators.InputRef(cmd, "orderBy", v, ""); ok {
+				queryIterator.OrderByInput = iter
+			} else if v != "" {
 				queryIterator.AddOrderPart(v)
 			}
 		}
@@ -1447,6 +1470,96 @@ func (r *RequestInputIterators) inputRefFunc(cmd *cobra.Command, name, value str
 			return "", err
 		}
 		return fn(v)
+	}), true
+}
+
+// inputRefList returns the iterator of a list flag of the body which refers to
+// the input (e.g. --tag -.tag), and false when it does not. A list of the input
+// gives all of its items. An item without a value is an error, as for the other
+// list flags.
+func (r *RequestInputIterators) inputRefList(cmd *cobra.Command, name string, values []string, format string) (iterator.Iterator, bool) {
+	if r == nil || r.InputCursor == nil || !slices.ContainsFunc(values, IsRuntimePipelineProperty) {
+		return nil, false
+	}
+	return iterator.NewInputJSONIterator(r.InputCursor, func() ([]byte, error) {
+		items := []string{}
+		for _, value := range values {
+			resolved, err := r.inputRefValues(cmd, name, value)
+			if err != nil {
+				return nil, err
+			}
+			for _, item := range resolved {
+				if item = applyFormatter(format, item); item != "" {
+					items = append(items, item)
+				}
+			}
+		}
+		return json.Marshal(items)
+	}), true
+}
+
+// inputRefValues returns the values which one value of a list flag stands for.
+func (r *RequestInputIterators) inputRefValues(cmd *cobra.Command, name, value string) ([]string, error) {
+	path, ok := iterator.InputReference(value)
+	if !ok || !r.InputCursor.HasInput() {
+		return []string{value}, nil
+	}
+	input, ok := iterator.InputValue(r.InputCursor.Raw(), ReferenceProperties(cmd, name, path))
+	if !ok {
+		return nil, cmderrors.ErrNoMatchesFound
+	}
+	items := InputList(input)
+	if len(items) == 0 {
+		return nil, cmderrors.ErrNoMatchesFound
+	}
+	return items, nil
+}
+
+// InputList returns the values which a value of the input has for a list flag:
+// the items of a JSON list, else the value itself. An empty value and null have
+// none.
+func InputList(value string) []string {
+	if value == "" || value == "null" {
+		return nil
+	}
+	list := gjson.Parse(value)
+	if !gjson.Valid(value) || !list.IsArray() {
+		return []string{value}
+	}
+	items := []string{}
+	for _, item := range list.Array() {
+		items = append(items, item.String())
+	}
+	return items
+}
+
+// inputRefObject returns the iterator of a flag with an object (e.g.
+// --customProperties) which refers to the input, and false when it does not. The
+// value of the input is an object, or the text which the flag takes ("a=1"). It
+// is never the path of a file, as it is not typed by the user.
+func (r *RequestInputIterators) inputRefObject(cmd *cobra.Command, name, reference string, stripCumulocityKeys bool) (iterator.Iterator, bool) {
+	if r == nil || r.InputCursor == nil {
+		return nil, false
+	}
+	path, ok := iterator.InputReference(reference)
+	if !ok {
+		return nil, false
+	}
+	return iterator.NewInputJSONIterator(r.InputCursor, func() ([]byte, error) {
+		value := reference
+		if r.InputCursor.HasInput() {
+			if value, ok = iterator.InputValue(r.InputCursor.Raw(), ReferenceProperties(cmd, name, path)); !ok {
+				return nil, iterator.ErrNoInputValue
+			}
+		}
+		data := make(map[string]interface{})
+		if err := jsonUtilities.ParseJSON(value, data); err != nil {
+			return nil, cmderrors.NewUserError(fmt.Sprintf("json error: %s parameter does not contain valid json or shorthand json. %s", name, err))
+		}
+		if stripCumulocityKeys {
+			c8ydata.RemoveCumulocityProperties(data, true)
+		}
+		return json.Marshal(data)
 	}), true
 }
 

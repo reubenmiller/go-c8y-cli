@@ -353,6 +353,12 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **v2.59.0 and v2.60.0**: a table cell is the JSON text of a value without the quotes around it. A quote inside stays escaped, and a value which ends with a quote loses it: `say "hi"` is shown as `say \"hi\`. v3 does the same. JSON and csv output are right.
 - **Proposed**: decode a string before it is written to a cell.
 
+### 34. An empty value of the piped input for a filter of a read command
+
+- **Today (as `v2.60.0`)**: `echo '{"type":""}' | c8y alarms list --type -.type` leaves the filter out and lists all alarms. The same holds for the other filters which are query parameters of a `list` command. Filters of an inventory query, and all filters of commands which delete or update a collection, are an error with exit code 4. A `null` in the input is used as the text `null`.
+- **Proposed**: exit code 4 for an empty value and for `null`, on every command.
+- **Breaks**: scripts which pipe an empty value on purpose, to list without the filter.
+
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.

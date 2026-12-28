@@ -120,7 +120,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		q.AddFilterEqStr("serviceType", in.FilterString("serviceType")).
 			AddFilterEqStr("name", in.FilterString("name")).
 			AddFilterEqStr("status", in.FilterString("status"))
-		q.AddOrderBy(orderBy)
+		q.AddOrderBy(in.Value("orderBy", orderBy))
 
 		opt := childadditions.ListOptions{Query: q.Build()}
 		opt.PaginationOptions = paging

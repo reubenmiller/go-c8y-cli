@@ -36,15 +36,7 @@ type CmdCreate struct {
 
 	factory *cmdutil.Factory
 
-	file         string
-	name         string
-	key          string
-	version      string
-	availability string
-	contextPath  string
-	resourceURL  string
-	activate     bool
-	tags         []string
+	tags []string // of --tag and --tags
 }
 
 func NewCmdCreate(f *cmdutil.Factory) *CmdCreate {
@@ -84,13 +76,13 @@ func NewCmdCreate(f *cmdutil.Factory) *CmdCreate {
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringVar(&ccmd.file, "file", "", "UI plugin file to be uploaded file")
-	cmd.Flags().StringVar(&ccmd.name, "name", "", "Name of application")
-	cmd.Flags().StringVar(&ccmd.key, "key", "", "Shared secret of application")
-	cmd.Flags().StringVar(&ccmd.version, "version", "", "Plugin version")
-	cmd.Flags().StringVar(&ccmd.availability, "availability", "", "Access level for other tenants. Possible values are : MARKET, SHARED, PRIVATE (default)")
-	cmd.Flags().StringVar(&ccmd.contextPath, "contextPath", "", "contextPath of the hosted application. Required when application type is HOSTED")
-	cmd.Flags().StringVar(&ccmd.resourceURL, "resourcesUrl", "", "URL to application base directory hosted on an external server. Required when application type is HOSTED")
+	cmd.Flags().String("file", "", "UI plugin file to be uploaded file")
+	cmd.Flags().String("name", "", "Name of application")
+	cmd.Flags().String("key", "", "Shared secret of application")
+	cmd.Flags().String("version", "", "Plugin version")
+	cmd.Flags().String("availability", "", "Access level for other tenants. Possible values are : MARKET, SHARED, PRIVATE (default)")
+	cmd.Flags().String("contextPath", "", "contextPath of the hosted application. Required when application type is HOSTED")
+	cmd.Flags().String("resourcesUrl", "", "URL to application base directory hosted on an external server. Required when application type is HOSTED")
 	cmd.Flags().StringSliceVar(&ccmd.tags, "tags", []string{}, "Tags. Include 'latest' to change the activeVersionId of the application")
 	cmd.Flags().StringSliceVar(&ccmd.tags, "tag", []string{}, "Tags. Include 'latest' to change the activeVersionId of the application")
 
@@ -115,7 +107,7 @@ func NewCmdCreate(f *cmdutil.Factory) *CmdCreate {
 // getApplicationDetails returns the details of the plugin and the version of
 // the given file, which are read from the manifest of the plugin (and can be
 // overridden by the flags)
-func (n *CmdCreate) getApplicationDetails(file string) (*plugins.Plugin, *plugins.ManifestFile, error) {
+func getApplicationDetails(in *c8ystream.Resolver, file string) (*plugins.Plugin, *plugins.ManifestFile, error) {
 
 	// set default name to the file name
 	appNameFromFile := artifact.ParseName(file)
@@ -157,26 +149,26 @@ func (n *CmdCreate) getApplicationDetails(file string) (*plugins.Plugin, *plugin
 		app.Name = appNameFromFile
 	}
 
-	if n.name != "" {
-		app.Name = n.name
+	if name := in.String("name"); name != "" {
+		app.Name = name
 	}
 
 	app.Key = app.Name + "-key"
-	if n.key != "" {
-		app.Key = n.key
+	if key := in.String("key"); key != "" {
+		app.Key = key
 	}
 
-	if n.availability != "" {
-		app.Availability = n.availability
+	if availability := in.String("availability"); availability != "" {
+		app.Availability = availability
 	}
 
 	app.ContextPath = app.Name
-	if n.contextPath != "" {
-		app.ContextPath = n.contextPath
+	if contextPath := in.String("contextPath"); contextPath != "" {
+		app.ContextPath = contextPath
 	}
 
-	if n.version != "" {
-		manifestFile.Version = n.version
+	if version := in.String("version"); version != "" {
+		manifestFile.Version = version
 	}
 
 	return app, manifestFile, nil
@@ -287,7 +279,7 @@ func fileError(err error) error {
 }
 
 func (n *CmdCreate) prepareFile(in *c8ystream.Resolver, client *apiv2.Client, log *logger.Logger, plan *uploadPlan) error {
-	file := n.file
+	file := in.String("file")
 
 	// Check if file is a url
 	if ShouldDownload(file) {
@@ -306,7 +298,7 @@ func (n *CmdCreate) prepareFile(in *c8ystream.Resolver, client *apiv2.Client, lo
 		return fileError(err)
 	}
 
-	application, manifest, err := n.getApplicationDetails(file)
+	application, manifest, err := getApplicationDetails(in, file)
 	if err != nil {
 		return fileError(err)
 	}
@@ -326,9 +318,13 @@ func (n *CmdCreate) prepareFile(in *c8ystream.Resolver, client *apiv2.Client, lo
 		file = tmpFile
 	}
 
-	// Activate the tag if a tag includes 'latest'
-	plan.activate = plugins.HasTag(n.tags, plugins.ApplicationTagLatest)
-	plan.tags = append([]string{}, n.tags...)
+	// --tag and --tags have the same list. Activate the version if it includes 'latest'
+	tagFlag := "tag"
+	if flagSet := n.GetCommand().Flags(); flagSet.Changed("tags") && !flagSet.Changed("tag") {
+		tagFlag = "tags"
+	}
+	plan.tags = in.StringList(tagFlag)
+	plan.activate = plugins.HasTag(plan.tags, plugins.ApplicationTagLatest)
 
 	// Only the plugins which are owned by the current tenant can be managed
 	matches, err := client.UIPlugins.List(in.ResolveContext(), plugins.ListOptions{

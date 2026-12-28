@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iterator"
@@ -20,6 +21,11 @@ type CumulocityQueryIterator struct {
 	FilterJoin    string
 	OrderBy       []string
 	QueryTemplate string
+
+	// QueryTemplateInput and OrderByInput give the template and the order of the
+	// current input item, for a flag which refers to it (--orderBy -.order)
+	QueryTemplateInput iterator.Iterator
+	OrderByInput       iterator.Iterator
 }
 
 func NewCumulocityQueryIterator() *CumulocityQueryIterator {
@@ -40,15 +46,33 @@ func UnescapeValue(format, value string) string {
 
 func (i *CumulocityQueryIterator) GetNext() (line []byte, input interface{}, err error) {
 
-	if len(i.Filter) == 0 && len(i.OrderBy) == 0 {
+	if len(i.Filter) == 0 && len(i.OrderBy) == 0 && i.OrderByInput == nil {
 		return []byte{}, "", nil
+	}
+
+	queryTemplate, orderBy := i.QueryTemplate, i.OrderBy
+	if i.QueryTemplateInput != nil {
+		value, _, err := i.QueryTemplateInput.GetNext()
+		if err != nil {
+			return nil, nil, err
+		}
+		queryTemplate = string(value)
+	}
+	if i.OrderByInput != nil {
+		value, _, err := i.OrderByInput.GetNext()
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(value) > 0 {
+			orderBy = append(slices.Clone(orderBy), string(value))
+		}
 	}
 
 	queryParts := make([]string, 0)
 	for _, part := range i.Filter {
 		format := "%s"
 		if part.Name == "query" {
-			format = i.QueryTemplate
+			format = queryTemplate
 		}
 
 		switch value := part.Value.(type) {
@@ -74,14 +98,17 @@ func (i *CumulocityQueryIterator) GetNext() (line []byte, input interface{}, err
 	parts := make([]string, 0)
 	parts = append(parts, "$filter="+url.QueryEscape(strings.Join(queryParts, i.FilterJoin)))
 
-	if len(i.OrderBy) > 0 {
-		parts = append(parts, "$orderby="+url.QueryEscape(strings.Join(i.OrderBy, " ")))
+	if len(orderBy) > 0 {
+		parts = append(parts, "$orderby="+url.QueryEscape(strings.Join(orderBy, " ")))
 	}
 
 	return []byte(strings.Join(parts, "+")), "", nil
 }
 
 func (i *CumulocityQueryIterator) IsBound() bool {
+	if i.QueryTemplateInput != nil || i.OrderByInput != nil {
+		return true
+	}
 	for _, part := range i.Filter {
 		if v, ok := part.Value.(iterator.Iterator); ok {
 			if v.IsBound() {

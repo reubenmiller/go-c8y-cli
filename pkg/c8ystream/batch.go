@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/output"
@@ -37,6 +38,7 @@ func (r *Runner) batchProducer(size int, item BatchItem, send BatchCall) Produce
 	produce := Producer(func() (Job, error) {
 		var values []json.RawMessage
 		var errs []error
+		mode := ""
 		for !done && len(values)+len(errs) < size {
 			in, err := r.nextItem()
 			if errors.Is(err, io.EOF) {
@@ -50,7 +52,11 @@ func (r *Runner) batchProducer(size int, item BatchItem, send BatchCall) Produce
 				// Without a driver the command runs once
 				done = true
 			}
+			itemMode := in.processingMode()
 			value, err := item(in)
+			if err == nil && len(values) > 0 && itemMode != mode {
+				err = cmderrors.NewUserError("the items of a batch need the same --processingMode. Use --batchSize 1")
+			}
 			err = in.check(err)
 			if in.end {
 				done = true
@@ -60,7 +66,7 @@ func (r *Runner) batchProducer(size int, item BatchItem, send BatchCall) Produce
 				errs = append(errs, err)
 				continue
 			}
-			values = append(values, value)
+			values, mode = append(values, value), itemMode
 		}
 		if len(values) == 0 && len(errs) == 0 {
 			return nil, io.EOF
@@ -81,7 +87,7 @@ func (r *Runner) batchProducer(size int, item BatchItem, send BatchCall) Produce
 					return
 				}
 				// One approval scope per batch: a batch is one request
-				for doc, err := range r.adaptItem(call(apiv2.WithApprovalScope(ctx, true)), "") {
+				for doc, err := range r.adaptItem(call(withProcessingMode(apiv2.WithApprovalScope(ctx, true), mode)), "") {
 					if !yield(doc, err) {
 						return
 					}

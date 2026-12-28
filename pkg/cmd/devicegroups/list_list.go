@@ -105,7 +105,6 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
 	includeAll := r.Config.IncludeAll()
@@ -125,6 +124,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	paging.Strategy = paginationStrategy
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		queryTemplate := in.String("queryTemplate")
 		q := model.NewInventoryQuery()
 
 		if raw := in.String("query"); raw != "" {
@@ -161,7 +161,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			q.ByGroupID(id)
 		}
 
-		q.AddOrderBy(orderByValue)
+		q.AddOrderBy(in.Value("orderBy", orderByValue))
 
 		opt := devicegroups.ListOptions{Query: q.Build()}
 		opt.SkipChildrenNames = in.Bool("skipChildrenNames")

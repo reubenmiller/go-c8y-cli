@@ -31,10 +31,14 @@ func WithProcessingMode(ctx context.Context, cmd *cobra.Command, cfg *config.Con
 	} else if cfg != nil {
 		mode = cfg.GetProcessingMode()
 	}
+	return withProcessingMode(ctx, mode)
+}
+
+func withProcessingMode(ctx context.Context, mode string) context.Context {
 	if mode == "" {
 		return ctx
 	}
-	return apiv2.WithProcessingMode(ctx, types.ProcessingMode(mode))
+	return apiv2.WithProcessingMode(ctx, types.ProcessingMode(strings.ToUpper(mode)))
 }
 
 // WithExtraRequestOptions applies the CLI's global custom headers (--header) to

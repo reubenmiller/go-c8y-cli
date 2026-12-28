@@ -120,3 +120,50 @@ tests:
         body.type: example
         body.text: foo
         body.severity: MAJOR
+
+  It reads several flags from the same piped object:
+    command: |
+        echo '{"name":"foo","type":"bar"}' |
+          c8y devices list --name -.name --type -.type --dry --dryFormat json |
+          c8y util show --select method,path,query -o json
+        echo '{"name":"foo","type":"bar"}' |
+          c8y devices list --name - --type - --dry --dryFormat json |
+          c8y util show --select method,path,query -o json
+    exit-code: 0
+    stdout:
+      exactly: |
+        {"method":"GET","path":"/inventory/managedObjects","query":"q=$filter=(name eq 'foo') and (type eq 'bar') $orderby=name"}
+        {"method":"GET","path":"/inventory/managedObjects","query":"q=$filter=(name eq 'foo') and (type eq 'bar') $orderby=name"}
+
+  It reads the query template and the order from the piped object:
+    command: |
+        c8y template execute --template "{value: 'bar', tmpl: \"type eq '%s'\", order: '_id desc'}" |
+          c8y devices list --query -.value --queryTemplate -.tmpl --orderBy -.order --dry --dryFormat json |
+          c8y util show --select method,path,query -o json
+    exit-code: 0
+    stdout:
+      exactly: |
+        {"method":"GET","path":"/inventory/managedObjects","query":"q=$filter=type eq 'bar' $orderby=_id desc"}
+
+  It reads several flags of a body from the same piped object:
+    command: |
+        echo '{"kind":"t1","message":"hello"}' |
+          c8y events create --device 12345 --type -.kind --text -.message --dry --dryFormat json
+    exit-code: 0
+    stdout:
+      json:
+        body.source.id: "12345"
+        body.type: t1
+        body.text: hello
+
+  It sends nothing when the piped object does not have the value of a filter:
+    command: |
+        echo '{"name":"foo"}' | c8y devices list --name -.name --type -.type --dry --dryFormat json
+    exit-code: 0
+    stdout:
+      exactly: ""
+
+  It fails when the value of a filter is empty:
+    command: |
+        echo '{"name":"foo","type":""}' | c8y events deleteCollection --device 12345 --type -.type --force --dry --dryFormat json
+    exit-code: 4

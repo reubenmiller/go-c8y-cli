@@ -141,7 +141,6 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
 	// A full walk (--includeAll) defaults to the SDK's _id keyset, which
@@ -152,6 +151,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	paginationStrategy := paging.Strategy
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		queryTemplate := in.String("queryTemplate")
 		// Per item: read each flag as a plain value (with -.path input refs) and
 		// assemble the Cumulocity inventory query via the SDK builder, which skips
 		// empty values, wraps each filter part in parentheses, joins them with
@@ -184,7 +184,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 				q.ByGroupID(id)
 			}
 		}
-		q.AddOrderBy(orderByValue)
+		q.AddOrderBy(in.Value("orderBy", orderByValue))
 
 		// The _id keyset cursor is now applied inside the SDK's ListAll (driven by
 		// the strategy below); the command only builds the filter and order.

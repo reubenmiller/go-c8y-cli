@@ -102,10 +102,10 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		queryTemplate := in.String("queryTemplate")
 		childType := in.String("childType")
 		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.ObjectRef(in.String("id")), nil)
 		if err != nil {
@@ -118,7 +118,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		} else if queryTemplate != "" {
 			q.AddFilterPart(queryTemplate)
 		}
-		q.AddOrderBy(orderBy)
+		q.AddOrderBy(in.Value("orderBy", orderBy))
 
 		opt := child.ListOptions{Query: q.Build()}
 		opt.WithChildren = in.Bool("withChildren")

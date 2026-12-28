@@ -124,6 +124,32 @@ func (in *Resolver) ResolveContextFor(flag string) context.Context {
 	return in.ResolveContext()
 }
 
+// Value resolves the value of a flag which the command read before the input,
+// e.g. to choose the pagination by --orderBy: a `-`/`-.path` reference gives the
+// value of the current input item, and any other value stays as it is.
+func (in *Resolver) Value(flag, value string) string {
+	if _, ok := iterator.InputReference(value); ok {
+		return in.refForFlag(flag, value)
+	}
+	return value
+}
+
+// processingMode returns the value of --processingMode when it refers to the
+// input, and "" when it does not. An empty value is an error, because the
+// request would be processed in the default mode.
+func (in *Resolver) processingMode() string {
+	const flag = flags.FlagProcessingModeName
+	if in.r.driver == nil || !in.r.flagRefersToInput(flag) {
+		return ""
+	}
+	value, _ := in.r.Cmd.Flags().GetString(flag)
+	mode := in.refForFlag(flag, value)
+	if mode == "" && !in.end {
+		in.err = cmderrors.ErrNoMatchesFound
+	}
+	return mode
+}
+
 // Input returns the raw current input item (the piped line), or nil.
 func (in *Resolver) Input() []byte { return in.input }
 
@@ -328,6 +354,27 @@ func (in *Resolver) StringSlice(flag string) []string {
 	return out
 }
 
+// StringList is StringSlice for a flag with plain values, e.g. the roles of a
+// service user (and not references, of which each is looked up): a list of the
+// input item gives all of its items.
+func (in *Resolver) StringList(flag string) []string {
+	in.lastFlag = flag
+	values, _ := flags.GetFlagStringValues(in.r.Cmd, flag)
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		if _, ok := iterator.InputReference(value); !ok {
+			out = append(out, value)
+			continue
+		}
+		items := flags.InputList(in.refForFlag(flag, value))
+		if len(items) == 0 {
+			in.err = cmderrors.ErrNoMatchesFound
+		}
+		out = append(out, items...)
+	}
+	return out
+}
+
 // Query evaluates the Cumulocity query expression configured with
 // Runner.Query for the current item. The result is decoded once, because the
 // flag formatters pre-encode for the v1 raw-query path while the v2 client
@@ -421,7 +468,7 @@ func (in *Resolver) refForFlag(flag, reference string) string {
 // the command would list every object, for example for "| c8y devices delete".
 func (r *Runner) filtersInventory(flag string) bool {
 	switch flag {
-	case "query", "queryTemplate", "orderBy":
+	case "query", "orderBy":
 		return false
 	}
 	return r.Cmd.Flags().Lookup("queryTemplate") != nil || strings.HasPrefix(r.commandKey(), "devices services ")

@@ -502,6 +502,13 @@ func (r *Runner) detectPipeOverride() {
 	})
 }
 
+// PipedForOtherFlag reports whether the piped input is for other flags than the
+// one which drives the command (InputFlag), which has no value then, e.g. for
+// `c8y firmware versions list --version -.version`.
+func (r *Runner) PipedForOtherFlag() bool {
+	return r.pipeOverride && !r.Cmd.Flags().Changed(r.primaryName)
+}
+
 // InputRaw makes a flag the iterating driver like InputFlag (but, as v2.60.0,
 // an empty pipe is an error also with --allowEmptyPipe), but yields each
 // item whole (no pipeline-property extraction) and keeps only JSON lines.
@@ -656,7 +663,10 @@ func (r *Runner) run(newProducer func() Producer) error {
 		}
 		ctx = apiv2.WithDryRunHandler(ctx, handler)
 	}
-	ctx = WithProcessingMode(ctx, r.Cmd, cfg)
+	if r.driver == nil || !r.flagRefersToInput(flags.FlagProcessingModeName) {
+		// else each item has its own, see Resolver.processingMode
+		ctx = WithProcessingMode(ctx, r.Cmd, cfg)
+	}
 	ctx = WithExtraRequestOptions(ctx, cfg)
 	ctx = withBoolQueryFlags(ctx, r.Cmd)
 	if progress := r.Factory.IOStreams.ProgressIndicator(); progress.IsEnabled() {
@@ -933,6 +943,7 @@ func (r *Runner) producer(build Build) Producer {
 		}
 
 		var call Call
+		mode := in.processingMode()
 		if in.end {
 			return nil, io.EOF
 		}
@@ -974,7 +985,7 @@ func (r *Runner) producer(build Build) Producer {
 			// (exit code 4) and creating or assigning one that exists as a 409
 			// error, as go-c8y-cli always did: the SDK returns both as errors.
 			// Resolver lookups use runCtx and keep their own behavior.
-			callCtx := apiv2.WithApprovalScope(ctx, true)
+			callCtx := withProcessingMode(apiv2.WithApprovalScope(ctx, true), mode)
 			callCtx = context.WithValue(callCtx, confirmItemKey{}, target)
 			if r.getPageSize > 0 {
 				callCtx = apiv2.WithRequestHook(callCtx, defaultPageSizeHook(r.getPageSize))

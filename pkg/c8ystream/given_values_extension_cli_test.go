@@ -1,6 +1,7 @@
 package c8ystream_test
 
 import (
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -24,6 +25,13 @@ commands:
       - {name: app, type: application, description: Application}
       - {name: type, type: string, description: Type}
       - {name: revert, type: boolean, description: Revert}
+  - name: find
+    description: Find
+    preset:
+      type: query-inventory
+      options:
+        param: query
+        value: "has(zz)"
 `
 
 // A value which is given to a command of an extension is in the request, or
@@ -75,6 +83,27 @@ func TestGivenValuesOfExtensionCommands(t *testing.T) {
 				t.Errorf("got %q (%s), want %q", got, message, tc.want)
 			}
 		})
+	}
+
+	// the order and the template of a query read the input too
+	for _, tc := range []struct {
+		stdin string
+		args  []string
+		want  string
+	}{
+		{`{"n":"x","o":"_id desc"}`, []string{"--name", "-.n", "--orderBy", "-.o"}, "(name eq 'x') $orderby=_id desc"},
+		{`{"q":"x","t":"type eq '%s'"}`, []string{"--query", "-.q", "--queryTemplate", "-.t"}, "type eq 'x' $orderby=name"},
+		{`{"q":"x","t":""}`, []string{"--query", "-.q", "--queryTemplate", "-.t"}, ""},
+		{`{"n":"x"}`, []string{"--name", "-.n", "--orderBy", "-.o"}, ""},
+	} {
+		_, _, message, _ := c.run(t, tc.stdin, append([]string{"zz", "things", "find"}, tc.args...)...)
+		got := ""
+		if len(c.uris) > 0 {
+			got, _ = url.QueryUnescape(c.uris[0])
+		}
+		if (tc.want == "") != (got == "") || !strings.Contains(got, tc.want) {
+			t.Errorf("find %q: got %q (%s), want %q", tc.args, got, message, tc.want)
+		}
 	}
 
 	// white space is looked up as a name

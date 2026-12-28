@@ -383,72 +383,117 @@ func testCertificate(t *testing.T) []byte {
 	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 }
 
-func TestGivenValuesAreSent(t *testing.T) {
-	specs := loadSpecs(t)
-	c := newCLI(t)
+// commandWalk runs the commands of the command tree against a server which
+// records what they send.
+type commandWalk struct {
+	c            *cli
+	rec          *wireRecorder
+	specs        map[string]specEndpoint
+	file         string // a file for the flags which upload one
+	placeholders *strings.Replacer
+	code         cmderrors.ExitCode // of the last command
+}
+
+func newCommandWalk(t *testing.T) *commandWalk {
+	t.Helper()
+	w := &commandWalk{specs: loadSpecs(t), c: newCLI(t), rec: &wireRecorder{}}
 	// each run builds the command tree again: without the SmartREST templates,
 	// and with fewer garbage collections, as that is where the time goes
-	c.options = []root.Option{root.DeferTemplateCommands()}
-	defer debug.SetGCPercent(debug.SetGCPercent(400))
-	defer debug.SetMemoryLimit(debug.SetMemoryLimit(3 << 30)) // of a CI runner
-	rec := &wireRecorder{}
-	server := httptest.NewServer(http.HandlerFunc(rec.handle))
+	w.c.options = []root.Option{root.DeferTemplateCommands()}
+	gcPercent, memoryLimit := debug.SetGCPercent(400), debug.SetMemoryLimit(3<<30) // of a CI runner
+	t.Cleanup(func() {
+		debug.SetGCPercent(gcPercent)
+		debug.SetMemoryLimit(memoryLimit)
+	})
+	server := httptest.NewServer(http.HandlerFunc(w.rec.handle))
 	t.Cleanup(server.Close)
 	t.Setenv("C8Y_HOST", server.URL)
-	file := filepath.Join(t.TempDir(), "zzfile.txt")
-	if err := os.WriteFile(file, []byte("zzfilecontent"), 0o600); err != nil {
-		t.Fatal(err)
-	}
 
-	lastFailed := false
 	dir := t.TempDir()
+	w.file = filepath.Join(dir, "zzfile.txt")
 	cert := filepath.Join(dir, "zzcert.pem")
-	if err := os.WriteFile(cert, testCertificate(t), 0o600); err != nil {
-		t.Fatal(err)
-	}
 	manifest := filepath.Join(dir, "cumulocity.json")
-	if err := os.WriteFile(manifest, []byte(`{"name":"a","key":"a","contextPath":"a","version":"1.0.0","apiVersion":"2","type":"MICROSERVICE"}`), 0o600); err != nil {
-		t.Fatal(err)
+	for name, content := range map[string][]byte{
+		w.file:   []byte("zzfilecontent"),
+		cert:     testCertificate(t),
+		manifest: []byte(`{"name":"a","key":"a","contextPath":"a","version":"1.0.0","apiVersion":"2","type":"MICROSERVICE"}`),
+	} {
+		if err := os.WriteFile(name, content, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	plugin := filepath.Join(dir, "plugin.zip")
 	writeZip(t, plugin, "cumulocity.json", `{"name":"a","key":"a","contextPath":"a","version":"1.0.0","package":"plugin"}`)
-	placeholders := strings.NewReplacer("{file}", file, "{cert}", cert, "{manifest}", manifest, "{plugin}", plugin)
+	w.placeholders = strings.NewReplacer("{file}", w.file, "{cert}", cert, "{manifest}", manifest, "{plugin}", plugin)
+	return w
+}
 
-	send := func(input string, args []string) []wire {
-		rec.mu.Lock()
-		rec.requests = nil
-		rec.mu.Unlock()
-		_, code, _, _ := c.run(t, input, args...)
-		rec.mu.Lock()
-		defer rec.mu.Unlock()
-		lastFailed = code != cmderrors.ExitOK
-		return slices.Clone(rec.requests)
+// args returns the arguments of a command with the values of its required
+// parameters, and false for a command for which the test has none.
+func (w *commandWalk) args(path string) ([]string, bool) {
+	base, manual := manualCommands[path]
+	if !manual {
+		spec, inSpec := w.specs[strings.ToLower(path)]
+		if !inSpec {
+			return nil, false
+		}
+		base = baseArgs(spec, w.file)
 	}
+	args := strings.Fields(path)
+	for _, arg := range base {
+		args = append(args, w.placeholders.Replace(arg))
+	}
+	return append(args, "--force"), true
+}
+
+// send runs a command, and returns the requests which it sent.
+func (w *commandWalk) send(t *testing.T, input string, args []string) []wire {
+	t.Helper()
+	w.rec.mu.Lock()
+	w.rec.requests = nil
+	w.rec.mu.Unlock()
+	_, w.code, _, _ = w.c.run(t, input, args...)
+	w.rec.mu.Lock()
+	defer w.rec.mu.Unlock()
+	return slices.Clone(w.rec.requests)
+}
+
+// withoutFlags returns the arguments without the given flags.
+func withoutFlags(args []string, names ...string) []string {
+	var out []string
+	for i := 0; i < len(args); i++ {
+		if name, ok := strings.CutPrefix(args[i], "--"); ok && slices.Contains(names, name) {
+			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "--") {
+				i++
+			}
+			continue
+		}
+		out = append(out, args[i])
+	}
+	return out
+}
+
+func TestGivenValuesAreSent(t *testing.T) {
+	w := newCommandWalk(t)
+	specs, file := w.specs, w.file
+	send := func(input string, args []string) []wire { return w.send(t, input, args) }
 
 	var noBase, notInSpec, violations []string
 	checked := map[string]bool{}
 	for _, command := range commands(t) {
 		path := strings.TrimPrefix(command.CommandPath(), "c8y ")
 		spec, inSpec := specs[strings.ToLower(path)]
-		base, manual := manualCommands[path]
-		if !manual {
+		args, ok := w.args(path)
+		if !ok || strings.HasPrefix(path, "smartrest encode ") || strings.HasPrefix(path, "smartrest send ") {
 			// the SmartREST commands are generated from the templates
 			if strings.HasPrefix(path, "smartrest encode ") || strings.HasPrefix(path, "smartrest send ") {
 				continue
 			}
-			if !inSpec {
-				if _, ok := noRequest[path]; !ok {
-					notInSpec = append(notInSpec, path)
-				}
-				continue
+			if _, ok := noRequest[path]; !ok {
+				notInSpec = append(notInSpec, path)
 			}
-			base = baseArgs(spec, file)
+			continue
 		}
-		args := strings.Fields(path)
-		for i := 0; i < len(base); i++ {
-			args = append(args, placeholders.Replace(base[i]))
-		}
-		args = append(args, "--force")
 
 		// The platform may ignore a filter which it does not document for
 		// DELETE, and delete everything: a delete has the flags of the spec only.
@@ -489,23 +534,14 @@ func TestGivenValuesAreSent(t *testing.T) {
 			}
 			for _, tv := range testValues(f, file, reads) {
 				// the flag under test replaces the one of the base
-				var run []string
-				for i := 0; i < len(args); i++ {
-					if args[i] == "--"+f.Name {
-						if i+1 < len(args) && !strings.HasPrefix(args[i+1], "--") {
-							i++
-						}
-						continue
-					}
-					run = append(run, args[i])
-				}
+				run := withoutFlags(args, f.Name, flagAliases[f.Name])
 				input := noPipe
 				if tv.input != "" {
 					input = tv.input
 				}
 				sent := relevant(send(input, append(run, tv.arg)))
 				// a read which fails has only sent lookups
-				if reads && lastFailed {
+				if reads && w.code != cmderrors.ExitOK {
 					continue
 				}
 				// true is often sent as something else (a fragment, a part of a
@@ -516,9 +552,8 @@ func TestGivenValuesAreSent(t *testing.T) {
 				if tv.each && path != "ui plugins create" && path != "microservices serviceusers create" {
 					sentWithout = slices.ContainsFunc(sent, func(r wire) bool { return !carries([]wire{r}, tv.value) })
 				}
-				// a list flag of the body may keep the reference as it is, and a list
-				// of ids takes an item without the property as the id, as v2.60.0
-				if tv.input != "" && (carries(sent, "-.zzpath") || carries(sent, "zzother")) {
+				// a list of ids takes an item without the property as the id, as v2.60.0
+				if tv.input != "" && carries(sent, "zzother") {
 					sentWithout = false
 				}
 				if len(sent) > 0 && !changed && sentWithout {
