@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -120,6 +121,20 @@ func TestClientSessionWithoutHost(t *testing.T) {
 	session, err := f.ClientSession()
 	require.NoError(t, err)
 	assert.Empty(t, session.Host, "a session without a host has not been loaded")
+}
+
+// A completion says that there is no session, instead of a request which fails
+func TestClientV2OfACompletionWithoutSession(t *testing.T) {
+	completion := &cobra.Command{Use: cobra.ShellCompRequestCmd}
+	f := newClientTestFactory(t, nil)
+	f.SetExecutingCommand(completion)
+	_, err := f.ClientV2()
+	require.ErrorContains(t, err, "session has not been loaded")
+
+	f = newClientTestFactory(t, map[string]any{"host": "example.com", "tenant": "t123", "username": "peter", "password": "secret"})
+	f.SetExecutingCommand(completion)
+	_, err = f.ClientV2()
+	require.NoError(t, err)
 }
 
 // The client sends what v2.59.0 sent: "go-client" as X-Application and

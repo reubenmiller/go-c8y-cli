@@ -1011,7 +1011,7 @@ func (c *CmdRoot) checkSessionExists(cmd *cobra.Command, args []string) error {
 	}
 
 	if client.Host == "" {
-		return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitNoSession, "A c8y session has not been loaded. Please create or activate a session and try again")
+		return cmdutil.ErrNoSession()
 	}
 
 	return nil

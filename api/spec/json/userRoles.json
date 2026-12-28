@@ -2,7 +2,7 @@
   "group": {
     "name": "userRoles",
     "description": "Cumulocity user roles",
-    "descriptionLong": "REST endpoint to interact with Cumulocity user roles",
+    "descriptionLong": "List the user roles, and assign them to users and user groups.\n\nThe roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.\nA global role of the Administration application is a user group: see \"c8y usergroups create\" and \"c8y usergroups upsert\".\nAssigning a role again changes nothing.\n",
     "link": "https://cumulocity.com/guides/reference/users/#group-reference-collection"
   },
   "commands": [
