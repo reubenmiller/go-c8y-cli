@@ -111,3 +111,36 @@ func (it *InputRefIterator) GetNext() (line []byte, input interface{}, err error
 
 // IsBound always returns true: the value is sourced from the per-item input.
 func (it *InputRefIterator) IsBound() bool { return true }
+
+// JSONIterator is an iterator which can yield JSON (a list or an object) to be
+// set as it is, instead of the text of a value.
+type JSONIterator interface {
+	Iterator
+	IsJSON() bool
+}
+
+// InputJSONIterator yields the JSON which fn builds from the current input item,
+// for a flag of which the value is not one text (e.g. a list of tags). It is
+// bound, and never ends the iteration itself, like InputRefIterator.
+type InputJSONIterator struct {
+	cursor *InputCursor
+	fn     func() ([]byte, error)
+}
+
+// NewInputJSONIterator returns an iterator bound to cursor which calls fn for
+// each input item.
+func NewInputJSONIterator(cursor *InputCursor, fn func() ([]byte, error)) *InputJSONIterator {
+	return &InputJSONIterator{cursor: cursor, fn: fn}
+}
+
+// GetNext returns the JSON of the current input item.
+func (it *InputJSONIterator) GetNext() (line []byte, input interface{}, err error) {
+	line, err = it.fn()
+	return line, it.cursor.Raw(), err
+}
+
+// IsBound always returns true: the value is sourced from the per-item input.
+func (it *InputJSONIterator) IsBound() bool { return true }
+
+// IsJSON always returns true.
+func (it *InputJSONIterator) IsJSON() bool { return true }

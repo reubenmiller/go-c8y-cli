@@ -27,8 +27,9 @@ type ListSpec struct {
 	// pipeline or --firmware / --software).
 	Flag string
 	// NoInputListAll lists the items of all firmware when the Flag has no value
-	// and nothing is piped. Piped input which names no firmware stays an error:
-	// it must not list the items of all of them.
+	// and nothing is piped, or the input is piped to another flag (--version -).
+	// Piped input which names no firmware stays an error: it must not list the
+	// items of all of them.
 	NoInputListAll bool
 	// Resolve returns the id of the firmware or software the Flag names. An
 	// empty reference gives an empty id, which leaves out the bygroupid term
@@ -84,7 +85,7 @@ func RunList(cmd *cobra.Command, f *cmdutil.Factory, spec ListSpec) error {
 	if err != nil {
 		return err
 	}
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
+	listAll = listAll || spec.NoInputListAll && r.PipedForOtherFlag()
 	orderBy := r.KeysetOnIncludeAll(&paging, cmd.Flag("orderBy").Value.String())
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
@@ -101,7 +102,7 @@ func RunList(cmd *cobra.Command, f *cmdutil.Factory, spec ListSpec) error {
 			}
 		}
 		opt := managedobjects.ListOptions{
-			Query: ListQuery(QueryTerm(queryTemplate, in.String("query")), groupID, spec.Terms(in), orderBy),
+			Query: ListQuery(QueryTerm(in.String("queryTemplate"), in.String("query")), groupID, spec.Terms(in), in.Value("orderBy", orderBy)),
 		}
 		opt.SkipChildrenNames = in.Bool("skipChildrenNames")
 		opt.WithChildren = in.Bool("withChildren")

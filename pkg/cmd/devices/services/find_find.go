@@ -128,7 +128,7 @@ func (n *FindCmd) RunE(cmd *cobra.Command, args []string) error {
 		q.AddFilterEqStr("serviceType", in.FilterString("serviceType")).
 			AddFilterEqStr("name", in.FilterString("name")).
 			AddFilterEqStr("status", in.FilterString("status"))
-		q.AddOrderBy(orderByValue)
+		q.AddOrderBy(in.Value("orderBy", orderByValue))
 
 		opt := managedobjects.ListOptions{Query: q.Build()}
 		opt.SkipChildrenNames = in.Bool("skipChildrenNames")

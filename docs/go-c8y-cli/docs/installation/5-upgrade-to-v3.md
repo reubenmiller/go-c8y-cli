@@ -96,7 +96,7 @@ Version 3 stops with an error and sends nothing in these cases. Version 2 sent a
 Version 3 also reads these values in another way:
 
 - An empty part of a list flag is ignored. `--device "11,"` is the device 11. Version 2 used the device 11 twice.
-- `-` and `-.property` refer to the input for more flags, for example `inventory update --id 11 --newName -.name`. Version 2 sent the text `-.name` for some flags, and for others it left the flag out or used it as the name of the property.
+- `-` and `-.property` refer to the input for more flags, for example `inventory update --id 11 --newName -.name`, and several flags can read the same input, for example `devices list --name -.name --type -.type`. Version 2 sent the text `-.name` for some flags, and for others it left the flag out or used it as the name of the property.
 
 ## Output
 

@@ -19,12 +19,6 @@ type CmdCreate struct {
 
 	factory *cmdutil.Factory
 
-	file             string
-	name             string
-	key              string
-	availability     string
-	contextPath      string
-	resourceURL      string
 	skipSubscription bool
 	skipUpload       bool
 }
@@ -59,12 +53,12 @@ Create or update an existing microservice using it's manifest file. This will se
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringVar(&ccmd.file, "file", "", "Microservice file to be uploaded (or Cumulocity.json) file")
-	cmd.Flags().StringVar(&ccmd.name, "name", "", "Name of application")
-	cmd.Flags().StringVar(&ccmd.key, "key", "", "Shared secret of application")
-	cmd.Flags().StringVar(&ccmd.availability, "availability", "", "Access level for other tenants. Possible values are : MARKET, PRIVATE (default)")
-	cmd.Flags().StringVar(&ccmd.contextPath, "contextPath", "", "contextPath of the hosted application. Required when application type is HOSTED")
-	cmd.Flags().StringVar(&ccmd.resourceURL, "resourcesUrl", "", "URL to application base directory hosted on an external server. Required when application type is HOSTED")
+	cmd.Flags().String("file", "", "Microservice file to be uploaded (or Cumulocity.json) file")
+	cmd.Flags().String("name", "", "Name of application")
+	cmd.Flags().String("key", "", "Shared secret of application")
+	cmd.Flags().String("availability", "", "Access level for other tenants. Possible values are : MARKET, PRIVATE (default)")
+	cmd.Flags().String("contextPath", "", "contextPath of the hosted application. Required when application type is HOSTED")
+	cmd.Flags().String("resourcesUrl", "", "URL to application base directory hosted on an external server. Required when application type is HOSTED")
 
 	cmd.Flags().BoolVar(&ccmd.skipSubscription, "skipSubscription", false, "Skip microservice subscription when creating the new microservice")
 	cmd.Flags().BoolVar(&ccmd.skipUpload, "skipUpload", false, "Skip uploading the binary to the platform")
@@ -108,14 +102,15 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := microservices.DeployOptions{
 			File:             path,
-			Availability:     types.ApplicationAvailability(n.availability),
-			ContextPath:      n.contextPath,
-			ResourceURL:      n.resourceURL,
+			Availability:     types.ApplicationAvailability(in.String("availability")),
+			ContextPath:      in.String("contextPath"),
+			ResourceURL:      in.String("resourcesUrl"),
 			SkipSubscription: n.skipSubscription,
 			SkipUpload:       n.skipUpload,
 		}
+		key, name := in.String("key"), in.String("name")
 		return func(ctx context.Context) any {
-			return client.Microservices.Deploy(ctx, n.key, n.name, opt)
+			return client.Microservices.Deploy(ctx, key, name, opt)
 		}, nil
 	})
 }

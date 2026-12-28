@@ -21,12 +21,6 @@ type CmdCreateHostedApplication struct {
 
 	factory *cmdutil.Factory
 
-	file           string
-	name           string
-	key            string
-	availability   string
-	contextPath    string
-	resourcesURL   string
 	skipActivation bool
 	skipUpload     bool
 }
@@ -62,12 +56,12 @@ func NewCmdCreateHostedApplication(f *cmdutil.Factory) *CmdCreateHostedApplicati
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringVar(&ccmd.file, "file", "", "File or Folder of the web application. It should contain a index.html file in the root folder/ or zip file")
-	cmd.Flags().StringVar(&ccmd.name, "name", "", "Name of application")
-	cmd.Flags().StringVar(&ccmd.key, "key", "", "Shared secret of application. Defaults to the value inside the cumulocity.json file (if present)")
-	cmd.Flags().StringVar(&ccmd.availability, "availability", "", "Access level for other tenants. Possible values are : MARKET, PRIVATE (default)")
-	cmd.Flags().StringVar(&ccmd.contextPath, "contextPath", "", "contextPath of the hosted application")
-	cmd.Flags().StringVar(&ccmd.resourcesURL, "resourcesUrl", "/", "URL to application base directory hosted on an external server. Required when application type is HOSTED")
+	cmd.Flags().String("file", "", "File or Folder of the web application. It should contain a index.html file in the root folder/ or zip file")
+	cmd.Flags().String("name", "", "Name of application")
+	cmd.Flags().String("key", "", "Shared secret of application. Defaults to the value inside the cumulocity.json file (if present)")
+	cmd.Flags().String("availability", "", "Access level for other tenants. Possible values are : MARKET, PRIVATE (default)")
+	cmd.Flags().String("contextPath", "", "contextPath of the hosted application")
+	cmd.Flags().String("resourcesUrl", "/", "URL to application base directory hosted on an external server. Required when application type is HOSTED")
 
 	cmd.Flags().BoolVar(&ccmd.skipActivation, "skipActivation", false, "Don't activate to the application after it has been created and uploaded")
 	cmd.Flags().BoolVar(&ccmd.skipUpload, "skipUpload", false, "Don't uploaded the web app binary. Only the application placeholder will be created")
@@ -128,14 +122,15 @@ func (n *CmdCreateHostedApplication) RunE(cmd *cobra.Command, args []string) err
 			// subscribed one with the same name (e.g. cockpit).
 			Owner:          client.Auth().Tenant,
 			Path:           path,
-			ContextPath:    n.contextPath,
-			Availability:   types.ApplicationAvailability(n.availability),
-			ResourcesURL:   n.resourcesURL,
+			ContextPath:    in.String("contextPath"),
+			Availability:   types.ApplicationAvailability(in.String("availability")),
+			ResourcesURL:   in.String("resourcesUrl"),
 			SkipUpload:     n.skipUpload || path == "",
 			SkipActivation: n.skipActivation,
 		}
+		key, name := in.String("key"), in.String("name")
 		return func(ctx context.Context) any {
-			return client.Applications.DeployHosted(ctx, n.key, n.name, opt)
+			return client.Applications.DeployHosted(ctx, key, name, opt)
 		}, nil
 	})
 }

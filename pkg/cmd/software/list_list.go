@@ -107,9 +107,8 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	// skips items when the output is piped to delete
 	r.KeysetOnIncludeAll(&paging, "")
 
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
-
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		queryTemplate := in.String("queryTemplate")
 		// Extra filter parts beyond the typed name/softwareType/deviceType fields:
 		// the piped query (with --queryTemplate) and the description filter.
 		var parts []string

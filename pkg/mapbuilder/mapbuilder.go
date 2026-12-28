@@ -901,11 +901,15 @@ func (b *MapBuilder) getTemplateVariablesJsonnet(existingJSON []byte, input []by
 
 		results := gjson.GetManyBytes(existingJSON, b.TemplateIteratorNames...)
 
+		// several flags can read the input (--name -.a --type -.b), and jsonnet
+		// refuses an object which has a field twice
+		hasValue := false
 		for i, result := range results {
 			if result.Exists() {
 				if result.IsObject() {
 					inputImports = append(inputImports, b.TemplateIteratorNames[i]+": '"+result.String()+"'")
-				} else {
+				} else if !hasValue {
+					hasValue = true
 					inputImports = append(inputImports, "value: \""+escapeDoubleQuotes(result.String())+"\"")
 				}
 			}
@@ -1148,6 +1152,14 @@ func (b *MapBuilder) MarshalJSONObject() (body []byte, err error) {
 			// Skip empty paths, as sjson >= 1.2.7 treats "" as a valid key instead of returning an error
 			if len(value) > 0 && it.Path != "" {
 				if v := gjson.GetBytes(body, it.Path); !v.Exists() {
+					if j, ok := it.Value.(iterator.JSONIterator); ok && j.IsJSON() {
+						bodyTemp, bErr := sjson.SetRawBytes(body, it.Path, value)
+						if bErr != nil {
+							return nil, bErr
+						}
+						body = bodyTemp
+						continue
+					}
 
 					// Only assign non-object and non-array values, as these types will be handled in the templating engine
 					valueObj := gjson.ParseBytes(value)

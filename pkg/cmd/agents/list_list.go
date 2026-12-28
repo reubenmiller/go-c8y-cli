@@ -127,7 +127,6 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
 	// A full walk (--includeAll) pages by the _id keyset, as v2.59.0 did. The
@@ -135,6 +134,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	orderByValue := r.KeysetOnIncludeAll(&paging, orderBy)
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		queryTemplate := in.String("queryTemplate")
 		q := model.NewInventoryQuery()
 
 		if raw := in.String("query"); raw != "" {
@@ -168,7 +168,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 				q.ByGroupID(id)
 			}
 		}
-		q.AddOrderBy(orderByValue)
+		q.AddOrderBy(in.Value("orderBy", orderByValue))
 
 		// Devices.ListAll sends the query as "q" (the device query) as
 		// go-c8y-cli v2.59.0 did; Agents.ListAll sends "query". The query is

@@ -124,10 +124,10 @@ func (n *FindCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		queryTemplate := in.String("queryTemplate")
 		q := model.NewInventoryQuery()
 
 		if raw := in.String("query"); raw != "" {
@@ -163,7 +163,7 @@ func (n *FindCmd) RunE(cmd *cobra.Command, args []string) error {
 		if in.Bool("onlyDevices") {
 			q.AddFilterPart("has(c8y_IsDevice)")
 		}
-		q.AddOrderBy(orderBy)
+		q.AddOrderBy(in.Value("orderBy", orderBy))
 
 		// Decode any user-supplied percent-encoding once before the SDK re-encodes
 		// the query, so a pre-encoded value (e.g. `name eq 'salt %26 pepper'`) is

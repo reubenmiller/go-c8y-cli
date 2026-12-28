@@ -102,7 +102,6 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 			Err:  flags.ErrParameterMissing,
 		}
 	}
-	path := parentsPath(n.Type, n.All, n.Reverse, n.Level)
 
 	r, err := c8ystream.NewRunner(cmd, n.factory)
 	if err != nil {
@@ -117,6 +116,7 @@ func (n *GetCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		ref := c8ystream.ObjectRef(in.String("id"))
+		path := parentsPath(in.String("type"), n.All, n.Reverse, n.Level)
 		return func(ctx context.Context) any {
 			res := client.ManagedObjects.Get(ctx, ref, managedobjects.GetOptions{WithParents: true})
 			return parents(res, path)

@@ -21,10 +21,6 @@ type CmdCreate struct {
 	*subcommand.SubCommand
 
 	factory *cmdutil.Factory
-
-	name    string
-	tenants []string
-	roles   []string
 }
 
 func NewCmdCreate(f *cmdutil.Factory) *CmdCreate {
@@ -48,9 +44,9 @@ Create new application service user
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringVar(&ccmd.name, "name", "", "Name of application")
-	cmd.Flags().StringSliceVar(&ccmd.tenants, "tenants", []string{}, "Tenant to subscribe to. If left blank than the application will not generate the service user")
-	cmd.Flags().StringSliceVar(&ccmd.roles, "roles", []string{}, "Roles which should be assigned to the service user")
+	cmd.Flags().String("name", "", "Name of application")
+	cmd.Flags().StringSlice("tenants", []string{}, "Tenant to subscribe to. If left blank than the application will not generate the service user")
+	cmd.Flags().StringSlice("roles", []string{}, "Roles which should be assigned to the service user")
 
 	flags.WithOptions(
 		cmd,
@@ -72,16 +68,16 @@ type applicationDetails struct {
 	RequiredRoles []string `json:"requiredRoles,omitempty"`
 }
 
-func (n *CmdCreate) getApplicationDetails() *applicationDetails {
+func getApplicationDetails(name string, roles []string) *applicationDetails {
 	app := applicationDetails{
-		Name: n.name,
-		Key:  n.name + "-key",
+		Name: name,
+		Key:  name + "-key",
 		Type: "MICROSERVICE",
 	}
 	app.ContextPath = app.Name
 
-	if len(n.roles) > 0 {
-		app.RequiredRoles = n.roles
+	if len(roles) > 0 {
+		app.RequiredRoles = roles
 	}
 
 	return &app
@@ -106,7 +102,8 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		details := n.getApplicationDetails()
+		details := getApplicationDetails(in.String("name"), in.StringList("roles"))
+		tenants := in.StringList("tenants")
 		if details.Name == "" {
 			return nil, cmderrors.NewUserError("Could not detect application name for the given input")
 		}
@@ -125,7 +122,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 				}
 
 				// Subscribe the tenants (in a dry run too, to show the requests)
-				for _, tenant := range n.tenants {
+				for _, tenant := range tenants {
 					log.Infof("Subscribing to application in tenant %s", tenant)
 					// An existing subscription (409) is not an error, as in v2.59.0
 					sub := client.Applications.Subscribe(ctx, tenant, app.Data.Self()).IgnoreConflict()

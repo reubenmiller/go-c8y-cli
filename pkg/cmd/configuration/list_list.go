@@ -95,7 +95,6 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	queryTemplate := cmd.Flag("queryTemplate").Value.String()
 	orderBy := cmd.Flag("orderBy").Value.String()
 
 	includeAll := r.Config.IncludeAll()
@@ -115,6 +114,8 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 	paging.Strategy = paginationStrategy
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+		queryTemplate := in.String("queryTemplate")
+		orderByValue := in.Value("orderBy", orderByValue)
 		// The piped query (with --queryTemplate) is an extra filter; the SDK adds the
 		// filters of the flags and always scopes the query to configuration files
 		// (type c8y_ConfigurationDump), as a plain inventory query would also

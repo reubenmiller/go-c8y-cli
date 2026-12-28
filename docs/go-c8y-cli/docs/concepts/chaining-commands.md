@@ -219,6 +219,36 @@ echo "{\"tenant\":\"t12345\"}" | c8y applications list --providedFor -.name,.ten
 # => GET /application/applications?providedFor=t12345
 ```
 
+### Use several properties of the piped input
+
+:::note
+Reading several flags from the same input is supported from %%c8y%% ≥ 3.0.0. In version 2 only one flag reads the input, and the others are sent as the text `-` or `-.property`.
+:::
+
+More than one flag can read the same piped object. `-.property` reads the given property, and it can be a nested path such as `-.c8y_Hardware.model`. `-` reads the property which has the name of the flag.
+
+```bash
+echo '{"name":"foo","type":"bar"}' | c8y devices list --name -.name --type -.type
+# => GET /inventory/managedObjects?q=$filter=(name eq 'foo') and (type eq 'bar') $orderby=name
+
+# the same, as the properties have the names of the flags
+echo '{"name":"foo","type":"bar"}' | c8y devices list --name - --type -
+```
+
+A flag which takes a list of values, such as `--tag` or `--fragmentsToCopy`, uses all items if the property is a list.
+
+If the piped input does not have a usable value:
+
+| Piped input | Result |
+|-------------|--------|
+| The property does not exist | Nothing is sent for this line, and the lines after it are not read. A flag which takes a list fails with exit code 4 |
+| The property is empty (`""`) | A filter of an inventory list, of a delete or of a collection update fails with exit code 4. Other flags are left out, for example `--type` of `c8y alarms list` |
+| The property is `null` | The text `null` is used. A flag which takes a list of plain values fails with exit code 4 |
+| Plain text (not JSON) | Each line is the value of every flag with `-` or `-.property` |
+| No piped input | `-` is used as it is |
+
+`--data`, `--template` and `--templateVars` do not accept `-`. Use `input.value` in a template instead, for example `--template "{type: input.value.type}"`.
+
 ### Find any events leading up to an alarm
 
 Image if there is a specific alarm and you would like to retrieve events leading up to the time of alarm. First you query for the alarm, and then pipe the value to the events command, and pipe the alarm's timestamp to the `dateFrom` flag.
