@@ -108,6 +108,7 @@ type Runner struct {
 	defaultColumns  []string             // see DefaultColumns
 	index           int64
 	repeated        *Resolver   // the item which nextItem returns again, see RunEach
+	inputDone       bool        // no more items are read, see Resolver.FlagError
 	jobLimitReached atomic.Bool // --maxJobs stopped the command with input left
 	noJobLimit      bool        // --maxJobs does not apply, see unlimitedJobs
 	fileReceived    atomic.Bool // a response with a body was received (--outputFile)
@@ -1056,6 +1057,9 @@ func (r *Runner) buildError(in *Resolver, err error) error {
 // none left) and returns its resolver. Without a driver it returns an item
 // with no input; the caller decides how often to run.
 func (r *Runner) nextItem() (*Resolver, error) {
+	if r.inputDone {
+		return nil, io.EOF
+	}
 	if in := r.repeated; in != nil {
 		r.repeated = nil
 		return in, nil

@@ -131,7 +131,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 
 		if cmd.Flags().Changed("user") {
 			if err := exactNames("user", in.StringSlice("user")); err != nil {
-				return nil, err
+				return nil, in.FlagError("user", err)
 			}
 			users, err := in.Users(client, tenant, "user")
 			if err != nil {
@@ -151,11 +151,11 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		if err := exactNames("group", in.StringSlice("group")); err != nil {
-			return nil, err
+			return nil, in.FlagError("group", err)
 		}
 		groups, err := in.UserGroups(client, tenant, "group")
 		if err != nil {
-			return nil, err
+			return nil, in.FlagError("group", err)
 		}
 		return c8ystream.EachOf(groups, func(group c8ystream.UserGroup) string {
 			return fmt.Sprintf("role=%s, group=%s", role, group)

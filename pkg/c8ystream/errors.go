@@ -212,6 +212,29 @@ func NoMatchesFlagError() error {
 	}
 }
 
+// FlagError is the error of the value of a flag which does not drive the
+// command, for a command which v2.60.0 did not have: a name which matches
+// nothing is reported with the flag and the name (exit code 4), and not as
+// NoMatchesFlagError.
+//
+// Unless the flag refers to the input, its value is the same for every item, so
+// a wrong value is reported once and no more items are read. Any other error
+// (e.g. a lookup which got no response) is returned as it is, and only fails
+// the item.
+func (in *Resolver) FlagError(flag string, err error) error {
+	var invalid cmderrors.CommandError
+	if resource, name, ok := core.NameNotFound(err); ok {
+		err = cmderrors.NewUserErrorWithExitCode(cmderrors.ExitNotFound404,
+			fmt.Sprintf("--%s %q: %s not found", flag, name, resource))
+	} else if !errors.As(err, &invalid) {
+		return err
+	}
+	if !in.r.flagRefersToInput(flag) {
+		in.r.inputDone = true
+	}
+	return err
+}
+
 // lookupTexts are the texts v2.59.0 put in front of the error of a failed
 // request when it looked a name up, by the kind of resource (the Resource of
 // the core.LookupError). The fetchers of v2.59.0 differed per resource: most

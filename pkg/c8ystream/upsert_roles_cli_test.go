@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 )
 
 // The user jdoe and the group 2 ("operators") have the role ROLE_A
@@ -25,7 +27,7 @@ func TestUserRolesUpsert(t *testing.T) {
 			"/user/t12345/users/asmith/roles ROLE_A", "/user/t12345/users/jdoe/roles ROLE_B", "/user/t12345/users/asmith/roles ROLE_B",
 		}, out: "ROLE_A\nROLE_A\nROLE_B\nROLE_B"},
 		{name: "several groups", args: "--group|operators,3|--role|ROLE_A", sent: []string{"/user/t12345/groups/3/roles ROLE_A"}, out: "ROLE_A\nROLE_A"},
-		{name: "an unknown group after a known one", args: "--group|3,nothing|--role|ROLE_A", fails: "no matches found"},
+		{name: "an unknown group after a known one", args: "--group|3,nothing|--role|ROLE_A", fails: `--group "nothing": user group not found`},
 		{name: "a wildcard in the second user", args: "--user|asmith,j*|--role|ROLE_A", fails: "wildcards are not allowed"},
 		{name: "a comma after the last user", args: "--user|asmith,|--role|ROLE_A", sent: []string{"/user/t12345/users/asmith/roles ROLE_A"}, out: "ROLE_A"},
 		{name: "a dry run sends nothing", args: "--user|jdoe|--role|ROLE_A|--dry"},
@@ -84,6 +86,60 @@ func TestUserRolesUpsert(t *testing.T) {
 			}
 			if code != 0 || strings.TrimSpace(out) != test.out {
 				t.Errorf("exit code %d (%s), output %q, want %q", code, message, out, test.out)
+			}
+		})
+	}
+}
+
+// A wrong value of --user or --group is the same for every role, so it is
+// reported once, with the flag and the value
+func TestUserRolesUpsert_wrongTarget(t *testing.T) {
+	const lookup = "GET /user/t12345/groups?pageSize=2000"
+	tests := []struct {
+		name, stdin, args string
+		code              cmderrors.ExitCode
+		message           string
+		errors            int
+		requests          []string
+	}{
+		{name: "an unknown group", args: "--group|testme|--role|ROLE_A|--role|ROLE_B",
+			code: cmderrors.ExitNotFound404, message: `commandError: --group "testme": user group not found`, errors: 1, requests: []string{lookup}},
+		{name: "an unknown group in a dry run", args: "--group|testme|--role|ROLE_A,ROLE_B|--dry",
+			code: cmderrors.ExitNotFound404, message: `commandError: --group "testme": user group not found`, errors: 1, requests: []string{lookup}},
+		{name: "an unknown group and piped roles", stdin: "ROLE_A\nROLE_B\n", args: "--group|name:testme",
+			code: cmderrors.ExitNotFound404, message: `commandError: --group "testme": user group not found`, errors: 1, requests: []string{lookup}},
+		{name: "a wildcard in the user", args: "--user|j*|--role|ROLE_A,ROLE_B",
+			code: cmderrors.ExitUserError, message: `commandError: --user "j*": wildcards are not allowed, as an upsert is for one object`, errors: 1},
+		{name: "an unknown group per item", stdin: `{"id":"ROLE_A","group":"one"}` + "\n" + `{"id":"ROLE_B","group":"two"}` + "\n", args: "--role|-.id|--group|-.group",
+			code: cmderrors.ExitCompletedWithErrors, message: "commandError: jobs completed with 2 errors", errors: 3, requests: []string{lookup, lookup}},
+		{name: "a failed lookup", args: "--group|testme|--tenant|broken|--role|ROLE_A,ROLE_B",
+			code: cmderrors.ExitCompletedWithErrors, message: "commandError: jobs completed with 2 errors", errors: 3, requests: []string{"GET /user/broken/groups?pageSize=2000", "GET /user/broken/groups?pageSize=2000"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			c := newCLI(t)
+			c.serve(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/user/t12345/groups" {
+					w.WriteHeader(http.StatusForbidden)
+					_, _ = io.WriteString(w, `{"error":"security/Forbidden","message":"Access is denied"}`)
+					return
+				}
+				_, _ = io.WriteString(w, `{"groups":[{"id":2,"name":"operators"}]}`)
+			})
+			stdin := noPipe
+			if test.stdin != "" {
+				stdin = test.stdin
+			}
+			args := append([]string{"userroles", "upsert", "--force"}, strings.Split(test.args, "|")...)
+			_, code, message, requests, log := c.runLogStdin(t, stdin, args...)
+			if code != test.code || message != test.message {
+				t.Errorf("exit code %d, message %q, want %d, %q", code, message, test.code, test.message)
+			}
+			if n := strings.Count(log, "Error: "); n != test.errors {
+				t.Errorf("%d errors are printed, want %d:\n%s", n, test.errors, log)
+			}
+			if !slices.Equal(requests, test.requests) {
+				t.Errorf("requests = %q, want %q", requests, test.requests)
 			}
 		})
 	}

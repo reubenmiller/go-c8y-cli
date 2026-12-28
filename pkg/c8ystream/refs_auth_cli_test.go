@@ -73,6 +73,12 @@ func (c *cli) serve(t *testing.T, handler func(w http.ResponseWriter, r *http.Re
 // runLog is run which also returns the log (--verbose) of the command.
 func (c *cli) runLog(t *testing.T, args ...string) (out string, code cmderrors.ExitCode, message string, requests []string, log string) {
 	t.Helper()
+	return c.runLogStdin(t, noPipe, args...)
+}
+
+// runLogStdin is runLog with piped input
+func (c *cli) runLogStdin(t *testing.T, stdin string, args ...string) (out string, code cmderrors.ExitCode, message string, requests []string, log string) {
+	t.Helper()
 	file, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
 	if err != nil {
 		t.Fatal(err)
@@ -81,7 +87,7 @@ func (c *cli) runLog(t *testing.T, args ...string) (out string, code cmderrors.E
 	stderr := os.Stderr
 	os.Stderr = file
 	defer func() { os.Stderr = stderr }()
-	out, code, message, requests = c.run(t, noPipe, args...)
+	out, code, message, requests = c.run(t, stdin, args...)
 	data, err := os.ReadFile(file.Name())
 	if err != nil {
 		t.Fatal(err)
