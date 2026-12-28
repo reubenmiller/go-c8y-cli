@@ -5,7 +5,7 @@ Function Add-RoleToGroup {
 Add role to user group
 
 .DESCRIPTION
-Add a role to an existing user group
+Add a role to an existing user group. A role which the group has already is not an error
 
 .LINK
 https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_addRoleToGroup

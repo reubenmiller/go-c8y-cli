@@ -34,7 +34,7 @@ commands:
 
   - name: addRoleToUser
     description: Add Role to user
-    descriptionLong: Add a role to an existing user
+    descriptionLong: Add a role to an existing user. A role which the user has already is not an error
     method: POST
     path: /user/{tenant}/users/{user}/roles
     accept: application/vnd.com.nsn.cumulocity.roleReference+json
@@ -129,7 +129,7 @@ commands:
 
   - name: addRoleToGroup
     description: Add role to user group
-    descriptionLong: Add a role to an existing user group
+    descriptionLong: Add a role to an existing user group. A role which the group has already is not an error
     method: POST
     path: /user/{tenant}/groups/{group}/roles
     accept: application/vnd.com.nsn.cumulocity.roleReference+json
