@@ -12,7 +12,7 @@ tests:
       same "list" "$(c8y devices list --name "$NAME" --select id --output csv)" "$ID"
       same "written twice" "$(c8y devices list --name "$BASE it''s" --select id --output csv)" "$ID"
       same "get" "$(c8y devices get --id "$NAME" --select id --output csv)" "$ID"
-      same "find" "$(c8y inventory find --name "$BASE*'*" --type "" --select id --output csv 2>/dev/null | sort | head -1)" "$(printf '%s\n' "$ID" "$SW" | sort | head -1)"
+      same "find" "$(c8y inventory find --name "$BASE it's*" --select id --output csv)" "$ID"
       V1=$(c8y software versions upsert --software "$BASE sw's" --version "1.0'a" --url u --force --select id --output csv)
       same "version" "$(c8y software versions upsert --software "$BASE sw's" --version "1.0'a" --url u --force --select id --output csv)" "$V1"
       same "versions list" "$(c8y software versions list --software "$SW" --version "1.0'a" --select id --output csv)" "$V1"
