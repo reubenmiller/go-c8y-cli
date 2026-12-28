@@ -3,15 +3,16 @@ tests:
         command: ./manual/configuration/crud.sh
         exit-code: 0
 
-    # a dry run prints the upload first and then the create, with the placeholder url (nothing is uploaded)
+    # a dry run prints the upload, the create and the link, with placeholder ids (nothing is uploaded)
     configuration_create_Create a configuration package:
-        command: $TEST_SHELL -c 'c8y configuration create --name "agent config" --description "Default agent configuration" --configurationType "agentConfig" --file "manual/configuration/testconfig.ini" --dry --dryFormat json --compact | tail -n 1'
+        command: $TEST_SHELL -c 'c8y configuration create --name "agent config" --description "Default agent configuration" --configurationType "agentConfig" --file "manual/configuration/testconfig.ini" --dry --dryFormat json --compact | sed -n 2p'
         exit-code: 0
         stdout:
+            contains:
+                - /inventory/binaries/{binaryId}
             json:
                 body.configurationType: agentConfig
                 body.description: Default agent configuration
-                body.url: "{host}/inventory/binaries/{id}"
                 body.name: agent config
                 method: POST
                 path: /inventory/managedObjects

@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
 #
 # A dry run of a command which uploads a file and then writes an item prints the
-# upload and the write, sends nothing, and writes the placeholder url
-# {host}/inventory/binaries/{id} into the body. No link request is printed.
+# upload, the write and the link, and sends nothing. The ids of what would be
+# created are placeholders: {binaryId} for the file and {id} for the item.
 # v2.59.0 uploaded the file for real under --dry and printed only the write with
 # the real url; the difference is listed in
 # docs/proposals/BREAKING_CHANGE_CANDIDATES.md ("Not restored because v2.59.0
@@ -22,13 +22,14 @@ tests:
       echo hello > "$F"
       c8y configuration update --id 1 --file "$F" --dry --dryFormat json --compact \
         | sed 's/.*"path":"\([^"]*\)","method":"\([A-Z]*\)".*"body":\(.*\),"shell".*/\2 \1 \3/' \
-        | sed 's/^POST \/inventory\/binaries .*/POST \/inventory\/binaries/'
+        | sed 's/^POST \/inventory\/binaries .*/POST \/inventory\/binaries/' | sed -E 's#http://[0-9.:]+/#http://HOST/#'
       echo "requests sent: $(count_requests)"
     exit-code: 0
     stdout:
       exactly: |
         POST /inventory/binaries
-        PUT /inventory/managedObjects/1 {"url":"{host}/inventory/binaries/{id}"}
+        PUT /inventory/managedObjects/1 {"url":"http://HOST/inventory/binaries/{binaryId}"}
+        POST /inventory/managedObjects/1/childAdditions {"managedObject":{"id":"{binaryId}"}}
         requests sent: 0
 
   configuration create --file --dry prints the upload and the create and sends nothing:
@@ -39,13 +40,14 @@ tests:
       echo hello > "$F"
       c8y configuration create --name x --file "$F" --dry --dryFormat json --compact \
         | sed 's/.*"path":"\([^"]*\)","method":"\([A-Z]*\)".*"body":\(.*\),"shell".*/\2 \1 \3/' \
-        | sed 's/^POST \/inventory\/binaries .*/POST \/inventory\/binaries/'
+        | sed 's/^POST \/inventory\/binaries .*/POST \/inventory\/binaries/' | sed -E 's#http://[0-9.:]+/#http://HOST/#'
       echo "requests sent: $(count_requests)"
     exit-code: 0
     stdout:
       exactly: |
         POST /inventory/binaries
-        POST /inventory/managedObjects {"c8y_Global":{},"name":"x","type":"c8y_ConfigurationDump","url":"{host}/inventory/binaries/{id}"}
+        POST /inventory/managedObjects {"c8y_Global":{},"name":"x","type":"c8y_ConfigurationDump","url":"http://HOST/inventory/binaries/{binaryId}"}
+        POST /inventory/managedObjects/{id}/childAdditions {"managedObject":{"id":"{binaryId}"}}
         requests sent: 0
 
   # Without --dry nothing changes (v2.59.0): the file is uploaded once, without a
@@ -67,11 +69,29 @@ tests:
         1
         POST /inventory/binaries
 
-  # A new plugin: the dry run prints the create of the plugin and stops there,
-  # as the plugin was not created and there is no id to upload a version to.
-  # The value of a dry-run create has the placeholder id "dry-run" (go-c8y),
-  # which must not lead to a version upload to /application/applications/dry-run.
-  ui plugins create --file --dry of a new plugin prints only the create of the plugin:
+  software versions create --file --dry prints every request, for a zip file without its contents:
+    command: |
+      . ./offline/common/request_lib.sh
+      start_server
+      F="$(mktemp -d)/f.zip"
+      printf 'PK\003\004\000\377\376' > "$F"
+      c8y software versions create --software 1 --version 1.0.0 --file "$F" --dry --dryFormat markdown --compact --noColor \
+        | grep -E '^### |^<binary|^\{' | sed -E 's#http://[0-9.:]+/#http://HOST/#'
+      echo "requests sent: $(count_requests)"
+    exit-code: 0
+    stdout:
+      exactly: |
+        ### POST /inventory/binaries
+        <binary data: 7 bytes>
+        {"c8y_Global":{},"name":"f.zip","type":"application/zip"}
+        ### POST /inventory/managedObjects/1/childAdditions
+        {"c8y_Global":{},"c8y_Software":{"url":"http://HOST/inventory/binaries/{binaryId}","version":"1.0.0"},"type":"c8y_SoftwareBinary"}
+        ### POST /inventory/managedObjects/{id}/childAdditions
+        {"managedObject":{"id":"{binaryId}"}}
+        requests sent: 0
+
+  # A new plugin: the plugin is not created, so the later requests have placeholders
+  ui plugins create --file --dry of a new plugin prints every request:
     command: |
       . ./offline/common/request_lib.sh
       start_server
@@ -84,4 +104,6 @@ tests:
     stdout:
       exactly: |
         POST /application/applications
+        POST /application/applications/{id}/versions
+        PUT /application/applications/{id}
         GET

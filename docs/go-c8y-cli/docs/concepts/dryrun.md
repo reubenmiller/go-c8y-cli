@@ -14,6 +14,29 @@ The dry run mode can be activated by supplying the `dry` parameter to any comman
 
 Previously in go-c8y-cli, dry run mode (formally known as WhatIf mode) was only supported in the PowerShell module, %%psc8y%%. In go-c8y-cli v2 onwards, dry run mode is supported natively by the client allowing non-PowerShell users to benefit from it.
 
+## Commands which send several requests
+
+Some commands send more than one request, for example to upload a file and then create an item which refers to it. The dry run shows each request in the order in which it would be sent. The ids of things which would be created are not known, so placeholders are shown for them:
+
+* `{id}` - id of the item which the command creates
+* `{binaryId}` - id of the file which the command uploads
+
+The ids of existing items are the real ones. The contents of a file which is not text are shown as `<binary data: 3290 bytes>`.
+
+<CodeExample>
+
+```bash
+c8y software versions create --software 12345 --version 1.0.0 --file myapp.zip --dry --dryFormat json | jq -r '.method + " " + .path'
+```
+
+</CodeExample>
+
+```text title="Output"
+POST /inventory/binaries
+POST /inventory/managedObjects/12345/childAdditions
+POST /inventory/managedObjects/{id}/childAdditions
+```
+
 ## Using dry run mode for documentation
 
 Dry run mode can also be used to generate documentation for individual rest requests to make it easier to share with other users or to document the request in a clear format that can be used to implement in other languages.

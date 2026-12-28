@@ -112,13 +112,19 @@ func (r *Printer) PrintRequestDetails(w io.Writer, req *http.Request) {
 		bodyCopy := io.TeeReader(req.Body, &buf)
 		req.Body = io.NopCloser(&buf)
 
-		peekBody := io.LimitReader(bodyCopy, 1024*1024)
+		var peekBody io.Reader = io.LimitReader(bodyCopy, 1024*1024)
+		contentType := req.Header.Get("Content-Type")
+		if strings.HasPrefix(contentType, "multipart/") {
+			// all parts are needed to describe the files
+			peekBody = bodyCopy
+		}
 		body, err = io.ReadAll(peekBody)
 
 		if err != nil {
 			r.Logger.Warnf("Could not read body. %s", err)
 			return
 		}
+		body = printableBody(contentType, body)
 
 		// FIXME: This seems overly complicated. The json parsing should be able to handle any kind of json object
 		// regardless whether it is an array, object, string, number etc.
@@ -149,7 +155,7 @@ func (r *Printer) PrintRequestDetails(w io.Writer, req *http.Request) {
 	shell, pwsh, dummyFiles, _ := r.GetCurlCommands(req)
 
 	details := &RequestDetails{
-		URL:         fullURL,
+		URL:         placeholderURL.Replace(fullURL),
 		Host:        req.URL.Scheme + "://" + req.URL.Host, // Include host port number
 		PathEncoded: strings.Replace(fullURL, req.URL.Scheme+"://"+req.URL.Host, "", 1),
 		Method:      req.Method,
@@ -195,6 +201,9 @@ func (r *Printer) PrintRequestDetails(w io.Writer, req *http.Request) {
 		if len(dummyFiles.Files) > 0 {
 			for _, file := range dummyFiles.Files {
 				contents := file.Contents
+				if !isText(contents) {
+					contents = []byte(describeBinary(len(contents)))
+				}
 				if len(contents) > 1024 {
 					contents = append(contents[:1024], []byte("\n...")...)
 				}
@@ -206,7 +215,7 @@ func (r *Printer) PrintRequestDetails(w io.Writer, req *http.Request) {
 	}
 
 	// markdown
-	sectionLabel.Fprintf(w, "What If: Sending [%s] request to [%s]\n", req.Method, req.URL)
+	sectionLabel.Fprintf(w, "What If: Sending [%s] request to [%s]\n", req.Method, placeholderURL.Replace(fullURL))
 	label.Fprintf(w, "\n### %s %s", details.Method, TryUnescapeURL(details.PathEncoded))
 
 	if len(req.Header) > 0 {
