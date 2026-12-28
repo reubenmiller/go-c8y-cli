@@ -41,7 +41,7 @@ func NewAddRoleToUserCmd(f *cmdutil.Factory) *AddRoleToUserCmd {
 	cmd := &cobra.Command{
 		Use:   "addRoleToUser",
 		Short: "Add Role to user",
-		Long:  `Add a role to an existing user`,
+		Long:  `Add a role to an existing user. A role which the user has already is not an error`,
 		Example: heredoc.Doc(`
 $ c8y userroles addRoleToUser --user "peterpi@example.com" --role "ROLE_ALARM_READ"
 Add a role (ROLE_ALARM_READ) to a user

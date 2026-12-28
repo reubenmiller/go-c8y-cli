@@ -2,7 +2,7 @@
   "group": {
     "name": "userRoles",
     "description": "Cumulocity user roles",
-    "descriptionLong": "REST endpoint to interact with Cumulocity user roles",
+    "descriptionLong": "List the user roles, and assign them to users and user groups.\n\nThe roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.\nA global role of the Administration application is a user group: see \"c8y usergroups create\" and \"c8y usergroups upsert\".\nAssigning a role again changes nothing.\n",
     "link": "https://cumulocity.com/guides/reference/users/#group-reference-collection"
   },
   "commands": [
@@ -37,7 +37,7 @@
     {
       "name": "addRoleToUser",
       "description": "Add Role to user",
-      "descriptionLong": "Add a role to an existing user",
+      "descriptionLong": "Add a role to an existing user. A role which the user has already is not an error",
       "method": "POST",
       "path": "/user/{tenant}/users/{user}/roles",
       "accept": "application/vnd.com.nsn.cumulocity.roleReference+json",
@@ -174,7 +174,7 @@
     {
       "name": "addRoleToGroup",
       "description": "Add role to user group",
-      "descriptionLong": "Add a role to an existing user group",
+      "descriptionLong": "Add a role to an existing user group. A role which the group has already is not an error",
       "method": "POST",
       "path": "/user/{tenant}/groups/{group}/roles",
       "accept": "application/vnd.com.nsn.cumulocity.roleReference+json",

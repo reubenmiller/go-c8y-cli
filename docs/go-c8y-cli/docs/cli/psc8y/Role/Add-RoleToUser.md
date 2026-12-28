@@ -75,7 +75,7 @@ Add-RoleToUser
 ```
 
 ## DESCRIPTION
-Add a role to an existing user
+Add a role to an existing user. A role which the user has already is not an error
 
 ## EXAMPLES
 

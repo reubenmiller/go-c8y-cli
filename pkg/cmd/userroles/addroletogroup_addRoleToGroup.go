@@ -43,7 +43,7 @@ func NewAddRoleToGroupCmd(f *cmdutil.Factory) *AddRoleToGroupCmd {
 	cmd := &cobra.Command{
 		Use:   "addRoleToGroup",
 		Short: "Add role to user group",
-		Long:  `Add a role to an existing user group`,
+		Long:  `Add a role to an existing user group. A role which the group has already is not an error`,
 		Example: heredoc.Doc(`
 $ c8y userroles addRoleToGroup --group "12345" --role "*ALARM*"
 Add a role to the admin group

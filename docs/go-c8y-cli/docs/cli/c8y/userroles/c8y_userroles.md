@@ -6,7 +6,11 @@ Cumulocity user roles
 
 ### Synopsis
 
-REST endpoint to interact with Cumulocity user roles
+List the user roles, and assign them to users and user groups.
+
+The roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.
+A global role of the Administration application is a user group: see "c8y usergroups create" and "c8y usergroups upsert".
+Assigning a role again changes nothing.
 
 ### Options inherited from parent commands
 
