@@ -1,6 +1,8 @@
 # Proposal: a terminal UI for power users
 
-Status: accepted on 2026-12-28. The answers to all questions are the recommended ones (column a). Nothing is implemented yet.
+Status: accepted on 2026-12-28. The answers to all questions were the recommended ones (column a).
+
+**Update, 2026-12-28: the picker is dropped.** `c8y util pick` will not be built. A pipeline such as `c8y users list | c8y util pick | c8y userreferences addUserToGroup --group operators` is too long to type to be quick. A key in the shell which opens a list for the current flag was suggested instead, and is not planned either. Step 1 of the plan is done. Steps 2 and 3 are dropped. The admin screen of step 4 was meant to follow the picker, so it needs a new decision before it starts. The text below is the proposal as it was accepted.
 
 ## Short answer
 
