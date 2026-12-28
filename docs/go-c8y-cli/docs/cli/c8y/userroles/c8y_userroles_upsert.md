@@ -29,6 +29,9 @@ Give a role to a user group, or do nothing when the group has it
 $ c8y userroles upsert --user "peterpi@example.com" --role ROLE_ALARM_READ,ROLE_EVENT_READ
 Give two roles to a user
 
+$ c8y userroles upsert --group operators,supervisors --role ROLE_ALARM_READ
+Give a role to two user groups
+
 $ c8y userroles getRoleReferenceCollectionFromGroup --group operators | c8y userroles upsert --group supervisors
 Give a user group all roles of another one
         
@@ -37,11 +40,11 @@ Give a user group all roles of another one
 ### Options
 
 ```
-      --group strings           User group which gets the role
+      --group strings           User group which gets the role, or a comma-separated list of groups
       --processingMode string   Cumulocity processing mode
       --role strings            User role id (required) (accepts pipeline)
       --tenant string           Tenant
-      --user string             User who gets the role
+      --user strings            User who gets the role, or a comma-separated list of users
 ```
 
 ### Options inherited from parent commands
