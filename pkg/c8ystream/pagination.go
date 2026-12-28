@@ -101,3 +101,9 @@ func (r *Runner) noPageSizeActive() bool {
 	}
 	return !cfg.ShouldUseDryRun(r.Cmd.CommandPath())
 }
+
+// LookupPages are the pages of a lookup which reads a whole collection, whatever
+// the --pageSize of the command is.
+func LookupPages() pagination.PaginationOptions {
+	return pagination.PaginationOptions{PageSize: 2000}
+}

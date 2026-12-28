@@ -176,9 +176,9 @@ func objectLabel(doc jsondoc.JSONDoc) string {
 		if externalID := doc.Get("externalId").String(); externalID != "" {
 			return doc.Get("type").String() + "/" + externalID
 		}
-		// a trusted certificate, and the references of a group member and of an
-		// application of a tenant
-		for _, path := range []string{"fingerprint", "user.id", "application.id"} {
+		// a trusted certificate, and the references of a group member, of an
+		// application of a tenant and of a role
+		for _, path := range []string{"fingerprint", "user.id", "application.id", "role.id"} {
 			if label = doc.Get(path).String(); label != "" {
 				break
 			}
