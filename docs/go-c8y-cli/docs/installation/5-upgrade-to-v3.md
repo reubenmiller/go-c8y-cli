@@ -2,7 +2,7 @@
 title: Upgrade from version 2 to version 3
 ---
 
-This page lists what you notice when you switch from %%c8y%% v2.60.0 to version 3. It describes `v3.0.0-beta.2` and later. The first beta has a few more differences, which are fixed since then. Version 3 works with the same sessions, settings, views, templates and extensions. To try it next to version 2, see [Version 3 (beta)](./4-v3-beta.md).
+This page lists what you notice when you switch from %%c8y%% v2.60.0 to version 3. It describes the newest beta. If you use an older one, see the [release notes](https://github.com/reubenmiller/go-c8y-cli/releases) for what changed since then. Version 3 works with the same sessions, settings, views, templates and extensions. To try it next to version 2, see [Version 3 (beta)](./4-v3-beta.md).
 
 Version 3 keeps the commands and flags of v2.60.0. Commands, output, exit codes and requests are meant to be the same. The differences below are intended. If you find another one, please [report it](https://github.com/reubenmiller/go-c8y-cli/issues).
 
@@ -41,6 +41,10 @@ In version 3, `%2B` is searched as the three characters `%2B`. In the URL of `c8
 | A list response which is cut off before the end | Prints the broken body, exit code 0 | Error, exit code 99 |
 | A successful response which claims to be JSON and is not | Prints it (lists) | Error, exit code 101 |
 | An unsupported `--filter` operator | A warning, the request is sent | Error, nothing is sent |
+| `userreferences addUserToGroup` without `--user` | Exit code 101 | Exit code 100 |
+| `features tenants enable`, `disable`, `update` or `delete` with piped input which has no key | Exit code 100 | Exit code 4 |
+| `users getInventoryRole` with an id which is not a number | Sends the request, exit code 4 | Exit code 101, nothing is sent |
+| `notification2 subscriptions subscribe` when the platform refuses a reconnect | Tries again until `--duration` ends | Error, exit code 100 |
 
 ### Commands which now stop before they send a request
 
@@ -77,7 +81,6 @@ A script which used the error to find this out needs another check.
 - Some name lookups request another page size or another order.
 - Some requests differ in details which don't change the result: content types, the `Accept` header, the order of the keys of a body, and a fixed name which is looked up once for each item of the input.
 - `sessions login` requests the token without a `tenant_id` parameter.
-- `alarms assert count` sends fewer requests.
 
 ## Input which is not used
 
@@ -103,28 +106,36 @@ Version 3 also reads these values in another way:
 ## Output
 
 - `--withTotalPages` and `--withTotalElements` with `--output csv` or `--output table` and without `--select` show each value of the response in its own column. Version 2 printed the response as JSON (csv) or one column per top-level property (table). With `--select`, for example `--select statistics.totalElements`, the output is the same.
-- `--progress` shows one line.
 - With `--includeAll` and an explicit `--orderBy`, the list is paged by offset. Deleting the listed items at the same time can skip items.
 - `--confirm` on a command which only reads, such as `devices list`, does not ask.
 - With `--dryFormat json`, `&` is written as it is, not as `\u0026`.
 - The body of an error response which is not JSON, such as an HTML page, is not shown.
 - `--dry` sends nothing in cases where version 2 uploaded a file, for example `configuration create --file`.
+- `--dry` shows every request of a command which sends several, for example `software versions create --file` or `microservices create`. Version 2 left some of them out. A script which reads this output gets more items, and the first one can be another request, such as the upload of the file. An id which does not exist yet is shown as `{id}` or `{binaryId}`.
+- `--withError` prints the error document once. Version 2 printed it twice.
+- `measurements getSeries` prints a message on stderr that it is deprecated. Its output is the same.
+- An answer to a confirmation prompt which is not known, such as a typo, is asked again. Version 2 used the default answer, which is yes for most commands.
 - With `--outputFile`, piped input and `--totalPages` write every document. Version 2 kept only the last item of the input, or only the first page.
 
 ## Flags which accept several values
 
 Commands which only read, such as `applications get --id` or `tenants get --id`, use every value of a repeated flag. Version 2 used the last one. A value with a comma, such as `--id "a,b"`, is two values.
 
-These commands use every user or group of `--user a,b` and `--group a,b`. Version 2 used the first one and ignored the others.
+These commands use every given value too. Version 2 used the first one and ignored the others, so check your scripts, as the delete commands can now remove more.
 
-- `userreferences addUserToGroup` and `deleteUserFromGroup`
-- `userroles addRoleToUser`, `addRoleToGroup`, `deleteRoleFromUser` and `deleteRoleFromGroup`
+- `userreferences addUserToGroup` and `deleteUserFromGroup` with several groups, such as `--group a,b`. Several users worked in version 2 already.
+- `userroles addRoleToUser` and `deleteRoleFromUser` with several users, such as `--user a,b`
+- `userroles addRoleToGroup` and `deleteRoleFromGroup` with several groups
 
 ## New in version 3
 
 - An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.
 - If a script sets `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` itself, an expired token causes a login. Version 2 failed with status 401.
 - A flag which takes a device, a group or another object also accepts an external id (`ext:c8y_Serial:ABC123`) or an inventory query (`query:...`), see [reference by name](../concepts/reference-by-name.md).
+- `upsert` commands create an object or update the existing one, for example `c8y devices upsert --id ext:c8y_Serial:ABC123 --name "Pump 01"`. They exist for devices, inventory, alarms, software, firmware, configuration, users, user groups, applications and more. With `--createOnly`, most of them return an existing object unchanged.
+- `c8y measurements series list` lists the values of measurement series, one item per time and series, and can aggregate them. It replaces `c8y measurements getSeries`, which still works.
+- `c8y devicemanagement certificates create` uses the Common Name (CN) of the certificate when you leave out `--name`.
+- `c8y remoteaccess configurations create-webssh --privateKey` uses the credentials type `KEY_PAIR` when no password is given. Version 2 sent `USER_PASS`, which the platform refuses.
 - A name or version with a single quote works as you write it, for example `devices list --name "it's"`. Version 2 sent the quote unchanged and the platform refused the query with status 422, unless you wrote the quote twice (`it''s`). Filter flags such as `--name` still accept that. A flag which takes an object, such as `--device`, does not: write the name with one quote.
 - An alias or an extension with the name `mqtt` or `smartrest` is hidden by the new built-in command. Use another name for it.
 - `c8y mqtt` sends and receives MQTT messages as a device.
