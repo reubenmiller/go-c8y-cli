@@ -153,6 +153,8 @@ Get device collection on tenant {tenant}
 [y] Yes  [a] Yes to All  [n] No  [l] No to All (y)
 ````
 
+Press enter to use the default answer, which is shown in the brackets. The prompt asks again if the answer is unknown, e.g. because of a typo.
+
 :::info
 Confirmation will take priority over the force parameter. Useful in production environments when you want to be sure that you will be prompted before the command is sent
 :::
