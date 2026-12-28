@@ -26,6 +26,12 @@ commands:
           - description: Enable an application of a tenant by name
             command: c8y tenants applications enable --tenant "t12345" --application "myMicroservice"
             skipTest: true
+          - description: Enable several applications of a tenant
+            command: c8y tenants applications enable --tenant "t12345" --application "cockpit,myMicroservice"
+            skipTest: true
+          - description: Enable an application of several tenants (using pipeline)
+            command: c8y tenants list | c8y tenants applications enable --tenant - --application "myMicroservice"
+            skipTest: true
     pathParameters:
       - name: tenant
         type: tenant
@@ -38,7 +44,7 @@ commands:
         type: application
         property: application.id
         required: true
-        description: Application id
+        description: Application id or name, or a comma-separated list of them
 
   - name: disable
     description: Unsubscribe application
@@ -57,6 +63,9 @@ commands:
           - description: Disable an application of a tenant by name
             command: c8y tenants applications disable --tenant "t12345" --application "myMicroservice"
             skipTest: true
+          - description: Disable several applications of a tenant
+            command: c8y tenants applications disable --tenant "t12345" --application "cockpit,myMicroservice"
+            skipTest: true
     pathParameters:
       - name: tenant
         type: tenant
@@ -68,7 +77,7 @@ commands:
         type: application
         pipeline: true
         required: true
-        description: Application id
+        description: Application id or name, or a comma-separated list of them
 
   - name: list
     description: Get application reference collection

@@ -4,6 +4,8 @@
 // application.id (so piped input populates it via the driver), merged with any
 // --data/--template body, then POSTed to the tenant's applications. The tenant
 // defaults to the session tenant.
+// A comma list in --application is one request for each application, see
+// Resolver.Applications.
 
 package applications
 
@@ -17,6 +19,8 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
 	"github.com/tidwall/sjson"
 )
@@ -40,6 +44,12 @@ func NewEnableCmd(f *cmdutil.Factory) *EnableCmd {
 		Example: heredoc.Doc(`
 $ c8y tenants applications enable --tenant "t12345" --application "myMicroservice"
 Enable an application of a tenant by name
+
+$ c8y tenants applications enable --tenant "t12345" --application "cockpit,myMicroservice"
+Enable several applications of a tenant
+
+$ c8y tenants list | c8y tenants applications enable --tenant - --application "myMicroservice"
+Enable an application of several tenants (using pipeline)
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return f.CreateModeEnabled(cmd)
@@ -50,7 +60,7 @@ Enable an application of a tenant by name
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant id. Defaults to current tenant (based on credentials)")
-	cmd.Flags().String("application", "", "Application id (required) (accepts pipeline)")
+	cmd.Flags().String("application", "", "Application id or name, or a comma-separated list of them (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,
@@ -102,20 +112,15 @@ func (n *EnableCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := in.String("application")
-		if ref == "" {
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
+		applications, err := in.Applications(client, "application")
+		if err != nil {
+			return nil, err
+		}
+		if len(applications) == 0 {
 			return nil, fmt.Errorf("Body is missing required properties: application.id")
 		}
-		appID, err := client.Applications.ResolveID(in.ResolveContext(), c8ystream.NameOrID(ref), nil)
-		if err != nil {
-			return nil, err
-		}
 		body, err := in.Body()
-		if err != nil {
-			return nil, err
-		}
-		body, err = sjson.SetBytes(body, "application.id", appID)
 		if err != nil {
 			return nil, err
 		}
@@ -123,8 +128,14 @@ func (n *EnableCmd) RunE(cmd *cobra.Command, args []string) error {
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		return func(ctx context.Context) any {
-			return c8ystream.Subscribed(ctx, r, client, tenant, appID, client.Tenants.SubscribeApplication(ctx, tenant, body))
-		}, nil
+		return c8ystream.EachOf(applications, func(application c8ystream.Application) string {
+			return fmt.Sprintf("application=%s, tenant=%s", application, tenant)
+		}, func(ctx context.Context, application c8ystream.Application) any {
+			body, err := sjson.SetBytes(body, "application.id", application.ID)
+			if err != nil {
+				return op.Failed[jsonmodels.ApplicationReference](err, false)
+			}
+			return c8ystream.Subscribed(ctx, r, client, tenant, application.ID, client.Tenants.SubscribeApplication(ctx, tenant, body))
+		}), nil
 	})
 }

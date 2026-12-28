@@ -7,3 +7,11 @@ tests:
             json:
                 method: DELETE
                 path: /tenant/tenants/t12345/applications/myMicroservice
+    tenants_disableApplication_Disable several applications of a tenant:
+        command: c8y tenants disableApplication --tenant "t12345" --application "cockpit,myMicroservice"
+        exit-code: 0
+        skip: true
+        stdout:
+            json:
+                method: DELETE
+                path: /tenant/tenants/t12345/applications/cockpit,myMicroservice

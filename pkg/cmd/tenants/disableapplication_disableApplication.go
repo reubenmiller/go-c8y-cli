@@ -3,6 +3,8 @@
 // Tenants.UnsubscribeApplication. The application flag drives iteration (pipe or
 // --application); the reference (id or name) is resolved to an id and used as the
 // path parameter. The tenant defaults to the session tenant.
+// A comma list in --application is one request for each application, see
+// Resolver.Applications.
 
 package tenants
 
@@ -41,6 +43,9 @@ func NewDisableApplicationCmd(f *cmdutil.Factory) *DisableApplicationCmd {
 		Example: heredoc.Doc(`
 $ c8y tenants disableApplication --tenant "t12345" --application "myMicroservice"
 Disable an application of a tenant by name
+
+$ c8y tenants disableApplication --tenant "t12345" --application "cockpit,myMicroservice"
+Disable several applications of a tenant
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return f.DeleteModeEnabled(cmd)
@@ -51,7 +56,7 @@ Disable an application of a tenant by name
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant id. Defaults to current tenant (based on credentials)")
-	cmd.Flags().String("application", "", "Application id (required) (accepts pipeline)")
+	cmd.Flags().String("application", "", "Application id or name, or a comma-separated list of them (required) (accepts pipeline)")
 
 	completion.WithOptions(
 		cmd,
@@ -90,21 +95,22 @@ func (n *DisableApplicationCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		ref := in.String("application")
-		if ref == "" {
-			return nil, fmt.Errorf("required flag(s) \"application\" not set")
-		}
-		appID, err := client.Applications.ResolveID(in.ResolveContext(), c8ystream.NameOrID(ref), nil)
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
+		applications, err := in.Applications(client, "application")
 		if err != nil {
 			return nil, err
+		}
+		if len(applications) == 0 {
+			return nil, fmt.Errorf("required flag(s) \"application\" not set")
 		}
 		tenant := in.String("tenant")
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		return func(ctx context.Context) any {
-			return client.Tenants.UnsubscribeApplication(ctx, tenant, appID, tenants.UnsubscribeApplicationOptions{})
-		}, nil
+		return c8ystream.EachOf(applications, func(application c8ystream.Application) string {
+			return fmt.Sprintf("application=%s, tenant=%s", application, tenant)
+		}, func(ctx context.Context, application c8ystream.Application) any {
+			return client.Tenants.UnsubscribeApplication(ctx, tenant, application.ID, tenants.UnsubscribeApplicationOptions{})
+		}), nil
 	})
 }

@@ -127,6 +127,8 @@ These commands use every given value too. Version 2 used the first one and ignor
 - `userroles addRoleToUser` and `deleteRoleFromUser` with several users, such as `--user a,b`
 - `userroles addRoleToGroup` and `deleteRoleFromGroup` with several groups
 
+`tenants applications enable` and `disable` use every application of `--application a,b`. Version 2 used one of them and ignored the others.
+
 ## New in version 3
 
 - An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.

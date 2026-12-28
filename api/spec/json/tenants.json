@@ -381,6 +381,11 @@
             "description": "Enable an application of a tenant by name",
             "command": "c8y tenants enableApplication --tenant \"t12345\" --application \"myMicroservice\"",
             "skipTest": true
+          },
+          {
+            "description": "Enable several applications of a tenant",
+            "command": "c8y tenants enableApplication --tenant \"t12345\" --application \"cockpit,myMicroservice\"",
+            "skipTest": true
           }
         ]
       },
@@ -400,7 +405,7 @@
           "type": "application",
           "property": "application.id",
           "required": true,
-          "description": "Application id"
+          "description": "Application id or name, or a comma-separated list of them"
         }
       ]
     },
@@ -430,6 +435,11 @@
             "description": "Disable an application of a tenant by name",
             "command": "c8y tenants disableApplication --tenant \"t12345\" --application \"myMicroservice\"",
             "skipTest": true
+          },
+          {
+            "description": "Disable several applications of a tenant",
+            "command": "c8y tenants disableApplication --tenant \"t12345\" --application \"cockpit,myMicroservice\"",
+            "skipTest": true
           }
         ]
       },
@@ -446,7 +456,7 @@
           "type": "application",
           "pipeline": true,
           "required": true,
-          "description": "Application id"
+          "description": "Application id or name, or a comma-separated list of them"
         }
       ]
     },
