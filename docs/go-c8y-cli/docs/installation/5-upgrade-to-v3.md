@@ -56,7 +56,7 @@ A few messages also differ, for example the list of missing properties of `softw
 
 ### Values which start with `id:`, `name:`, `ext:` or `query:`
 
-A flag which takes a device or another object now reads these prefixes, see [reference by name](../concepts/reference-by-name.md). Version 2 used the whole text as a name. If the name of an object starts with one of them, write `name:` in front of it, for example `--device "name:ext:my device"`.
+A flag which takes a device or another object now reads these prefixes, see [reference by name](../concepts/reference-by-name.md). Version 2 used the whole text as a name. If the name of an object starts with one of them, write `name:` in front of it, for example `--device "name:ext:my device"`. Everything after `name:` is the name, so no character in it needs to be escaped, also not another colon.
 
 ## A second run which is no error
 
