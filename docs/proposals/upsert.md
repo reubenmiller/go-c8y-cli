@@ -99,6 +99,27 @@ The `Upsert` of software, firmware and configuration follows the same rules, so 
 - A new item needs a name, also with an external id.
 - With `--file` an existing configuration is always updated, as the file is uploaded again. Nothing is uploaded with `--createOnly` for a configuration which exists, or when the upsert fails.
 
+### Versions, patches and services
+
+```bash
+c8y software versions upsert --software python3-requests --version 1.0.0 --url https://example.com/a.deb
+c8y firmware versions upsert --firmware iot-linux --version 1.0.0 --file iot-linux-1.0.0.mender
+c8y firmware patches upsert --firmware iot-linux --version 1.0.1 --dependencyVersion 1.0.0 --url https://example.com/p
+c8y devices services upsert --device 12345 --name ntp --serviceType systemd --status up
+```
+
+| Command | The object is found by |
+|---|---|
+| `software versions upsert`, `firmware versions upsert` | the package and the version |
+| `firmware patches upsert` | the firmware and the version |
+| `devices services upsert` | the device, the name and, when given, the service type |
+
+- They follow the rules above: one match, or nothing is sent. They have `--createOnly`.
+- A version with a quote or a `*` is refused, as it could not be found again.
+- With `--file` an existing version or patch is always updated, as the file is uploaded again. `--url` wins over `--file`.
+- A new file or url replaces the old one, and the binary which was uploaded for the old url is deleted. `request.method` of the output template is then `DELETE`.
+- A patch only gets the given dependency and url. A new patch needs `--dependencyVersion`.
+
 ## Try it without a tenant
 
 The SDK has a small fake platform. In a checkout of this branch:

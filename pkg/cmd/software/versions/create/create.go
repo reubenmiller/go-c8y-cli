@@ -11,7 +11,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 
 	"github.com/MakeNowJust/heredoc/v2"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
@@ -116,34 +115,18 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		// Version defaults to the version extracted from the file name (matching v1).
-		file, err := in.ReadableFile("file")
+		input, err := in.VersionInput("c8y_Software")
 		if err != nil {
 			return nil, err
-		}
-		body, err := in.Body()
-		if err != nil {
-			return nil, err
-		}
-		tpl := cmdutil.ParseVersionBody(body, "c8y_Software")
-		version := in.String("version")
-		if version == "" {
-			version = tpl.Version
-		}
-		urlValue := in.String("url")
-		if urlValue == "" {
-			urlValue = tpl.URL
-		}
-		if version == "" && file != "" {
-			version = c8ydata.ExtractVersion(file)
 		}
 
 		opt := softwareversions.CreateOptions{
-			Version:     version,
-			URL:         urlValue,
-			Annotations: tpl.Annotations,
+			Version:     input.Version,
+			URL:         input.URL,
+			Annotations: input.Parsed.Annotations,
 		}
-		if file != "" {
-			opt.File = c8ybinary.RepositoryFile(file)
+		if input.File != "" {
+			opt.File = c8ybinary.RepositoryFile(input.File)
 		}
 		return func(ctx context.Context) any {
 			return client.Repository.Software.Versions.Create(ctx, swID, opt)

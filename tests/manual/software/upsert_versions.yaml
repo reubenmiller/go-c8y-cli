@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates software versions once:
+    command: |
+      NAME="cli-upsert-swv-$$-$(date +%s)"
+      FILE="${TMPDIR:-/tmp}/$NAME-1.2.3.deb"
+      cleanup() {
+        for id in $(c8y software list --name "$NAME" --select id --output csv); do
+          c8y software delete --id "$id" --forceCascade --force > /dev/null
+        done
+        rm -f "$FILE"
+      }
+      trap cleanup EXIT
+      echo a=1 > "$FILE"
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+      url() { c8y software versions list --software "$NAME" --version "$1" --select c8y_Software.url --output csv; }
+      c8y software create --name "$NAME" --softwareType apt --force > /dev/null
+
+      m c8y software versions upsert --software "$NAME" --version 1.0.0 --url https://example.com/a
+      m c8y software versions upsert --software "$NAME" --version 1.0.0 --url https://example.com/a
+      m c8y software versions upsert --software "$NAME" --version 1.0.0
+      m c8y software versions upsert --software "$NAME" --version 1.0.0 --url https://example.com/b
+      m c8y software versions upsert --software "$NAME" --version 1.0.0 --url https://example.com/c --createOnly
+      url 1.0.0
+
+      m c8y software versions upsert --software "$NAME" --file "$FILE"
+      URL=$(url 1.2.3)
+      m c8y software versions upsert --software "$NAME" --file "$FILE" --createOnly
+      [ "$(url 1.2.3)" = "$URL" ] && echo same file
+      m c8y software versions upsert --software "$NAME" --file "$FILE" > /dev/null
+      [ "$(url 1.2.3)" != "$URL" ] && echo new file
+      c8y software versions list --software "$NAME" --select id --output csv | grep -c .
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        GET
+        PUT
+        GET
+        https://example.com/b
+        POST
+        GET
+        same file
+        new file
+        2

@@ -31,6 +31,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdServices {
 	cmd.AddCommand(NewGetCmd(f).GetCommand())
 	cmd.AddCommand(NewUpdateCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteCmd(f).GetCommand())
+	cmd.AddCommand(NewUpsertCmd(f).GetCommand())
 
 	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
 

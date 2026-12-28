@@ -11,7 +11,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 
 	"github.com/MakeNowJust/heredoc/v2"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
@@ -120,32 +119,16 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		// Version defaults to the version extracted from the file name (matching v1).
-		file, err := in.ReadableFile("file")
+		input, err := in.VersionInput("c8y_Firmware")
 		if err != nil {
 			return nil, err
-		}
-		body, err := in.Body()
-		if err != nil {
-			return nil, err
-		}
-		tpl := cmdutil.ParseVersionBody(body, "c8y_Firmware")
-		version := in.String("version")
-		if version == "" {
-			version = tpl.Version
-		}
-		urlValue := in.String("url")
-		if urlValue == "" {
-			urlValue = tpl.URL
-		}
-		if version == "" && file != "" {
-			version = c8ydata.ExtractVersion(file)
 		}
 
 		dependency := in.String("dependencyVersion")
 		// a dependency of --data or --template keeps its JSON type (v2.60.0)
 		var dependencyValue any
 		if dependency == "" {
-			if value := gjson.GetBytes(body, "c8y_Patch.dependency"); value.String() != "" {
+			if value := gjson.GetBytes(input.Body, "c8y_Patch.dependency"); value.String() != "" {
 				dependency = value.String()
 				dependencyValue = json.RawMessage(value.Raw)
 			}
@@ -155,13 +138,13 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 
 		opt := firmwarepatches.CreateOptions{
-			Version:           version,
+			Version:           input.Version,
 			DependencyVersion: dependency,
 			Dependency:        dependencyValue,
-			URL:               urlValue,
+			URL:               input.URL,
 		}
-		if file != "" {
-			opt.File = c8ybinary.RepositoryFile(file)
+		if input.File != "" {
+			opt.File = c8ybinary.RepositoryFile(input.File)
 		}
 		return func(ctx context.Context) any {
 			return client.Repository.Firmware.Patches.Create(ctx, fwID, opt)

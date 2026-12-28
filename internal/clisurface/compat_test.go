@@ -134,6 +134,17 @@ func allowedDifferences() map[string]string {
 			add(newCommand, command+" --"+flag)
 		}
 	}
+	for command, flags := range map[string][]string{
+		"devices services upsert":  {"device", "name", "serviceType", "status"},
+		"firmware patches upsert":  {"dependencyVersion", "file", "firmware", "url", "version"},
+		"firmware versions upsert": {"file", "firmware", "url", "version"},
+		"software versions upsert": {"file", "software", "url", "version"},
+	} {
+		add(newCommand, command)
+		for _, flag := range append(flags, "createOnly", "data", "template", "templateVars", "processingMode") {
+			add(newCommand, command+" --"+flag)
+		}
+	}
 	for _, flag := range []string{"device", "severity", "status", "text", "time"} {
 		add(newCommand, "alarms upsert --"+flag)
 	}
