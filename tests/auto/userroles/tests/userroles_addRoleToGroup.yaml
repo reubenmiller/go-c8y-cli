@@ -7,3 +7,13 @@ tests:
                 body.role.self: r/.*ALARM.*$
                 method: POST
                 path: /user/$C8Y_TENANT/groups/12345/roles
+    userRoles_addRoleToGroup_Add several roles to several user groups:
+        command: c8y userroles addRoleToGroup --group business,admins --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+        exit-code: 0
+        skip: true
+        stdout:
+            json:
+                ..#(body.role.self="ROLE_ALARM_READ").body.role.self: ROLE_ALARM_READ
+                ..#(body.role.self="ROLE_EVENT_READ").body.role.self: ROLE_EVENT_READ
+                method: POST
+                path: /user/$C8Y_TENANT/groups/business,admins/roles

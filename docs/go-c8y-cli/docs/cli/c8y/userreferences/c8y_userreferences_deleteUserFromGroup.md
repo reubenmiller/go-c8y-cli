@@ -18,6 +18,9 @@ c8y userreferences deleteUserFromGroup [flags]
 $ c8y userreferences deleteUserFromGroup --group 1 --user peterpi@example.com
 Delete a user from a user group
 
+$ c8y userreferences deleteUserFromGroup --group business,admins --user peterpi@example.com
+Delete a user from several user groups
+
 $ c8y users get --id peterpi@example.com | c8y userreferences deleteUserFromGroup --group 1
 Delete a user from a user group (using pipeline)
         
@@ -26,7 +29,7 @@ Delete a user from a user group (using pipeline)
 ### Options
 
 ```
-      --group strings           Group ID (required)
+      --group strings           Group ID or name, or a comma-separated list of them (required)
       --processingMode string   Cumulocity processing mode
       --tenant string           Tenant
       --user strings            User id/username (required) (accepts pipeline)

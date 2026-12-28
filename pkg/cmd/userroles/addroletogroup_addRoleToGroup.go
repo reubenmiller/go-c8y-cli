@@ -2,13 +2,15 @@
 // collection or pass --role), and each role is assigned to the user group via
 // UserRoles.Groups.AssignRole. The assignment body is { role: { self } }; the
 // role's self link is taken from a piped role's self/id or built from the role
-// name (cmdparser.RoleSelfLink); the SDK writes it over the body. A group name reference is resolved to its id
-// with c8ystream.UserGroupID (under ResolveContext so it works under --dry).
+// name (cmdparser.RoleSelfLink); the SDK writes it over the body. Each role is assigned to every given group.
+// A group name reference is resolved to its id with Resolver.UserGroups
+// (under ResolveContext so it works under --dry).
 
 package userroles
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -47,6 +49,9 @@ func NewAddRoleToGroupCmd(f *cmdutil.Factory) *AddRoleToGroupCmd {
 		Example: heredoc.Doc(`
 $ c8y userroles addRoleToGroup --group "12345" --role "*ALARM*"
 Add a role to the admin group
+
+$ c8y userroles addRoleToGroup --group business,admins --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+Add several roles to several user groups
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return f.CreateModeEnabled(cmd)
@@ -57,7 +62,7 @@ Add a role to the admin group
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant")
-	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group ID (required)")
+	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group ID or name, or a comma-separated list of them (required)")
 	cmd.Flags().StringSlice("role", []string{""}, "User role id (required) (accepts pipeline)")
 
 	completion.WithOptions(
@@ -115,12 +120,12 @@ func (n *AddRoleToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.FirstString("group"))
+		groups, err := in.UserGroups(client, tenant, "group")
 		if err != nil {
 			return nil, err
 		}
@@ -150,8 +155,14 @@ func (n *AddRoleToGroupCmd) RunE(cmd *cobra.Command, args []string) error {
 			Tenant: tenant,
 			Body:   body,
 		}
-		return func(ctx context.Context) any {
-			return client.UserRoles.Groups.AssignRole(ctx, groupID, roleSelf, opt)
-		}, nil
+		role := cmdparser.RoleID(roleSelf)
+		if role == "" {
+			role = cmdparser.RoleID(gjson.GetBytes(body, "role.self").String())
+		}
+		return c8ystream.EachOf(groups, func(group c8ystream.UserGroup) string {
+			return fmt.Sprintf("role=%s, group=%s", role, group)
+		}, func(ctx context.Context, group c8ystream.UserGroup) any {
+			return client.UserRoles.Groups.AssignRole(ctx, group.ID, roleSelf, opt)
+		}), nil
 	})
 }

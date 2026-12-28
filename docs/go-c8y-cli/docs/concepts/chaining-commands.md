@@ -253,6 +253,9 @@ However if you would like to assign multiple groups to a single user, then the p
 # Add assign multiple groups to a single user
 echo -e "admins\nbusiness" | c8y userreferences addUserToGroup --user myuser@example.com --group -
 
+# The same without a pipe
+c8y userreferences addUserToGroup --user myuser@example.com --group admins,business
+
 # Or assign multiple users to a single group
 echo -e "user01\nuser02" | c8y userreferences addUserToGroup --group admins
 ```

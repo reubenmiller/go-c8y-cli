@@ -1,6 +1,6 @@
 // v2-based add-role-to-user: the role flag drives iteration (pipe a role
 // collection or pass --role), and each role is assigned to the user via
-// UserRoles.Users.AssignRole. The assignment body is { role: { self } }; the
+// UserRoles.Users.AssignRole. Each role is assigned to every given user. The assignment body is { role: { self } }; the
 // role's self link is taken from a piped role's self/id or built from the role
 // name (cmdparser.RoleSelfLink); the SDK writes it over the body. The user id is the username (passed through).
 
@@ -8,6 +8,7 @@ package userroles
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -45,6 +46,9 @@ func NewAddRoleToUserCmd(f *cmdutil.Factory) *AddRoleToUserCmd {
 		Example: heredoc.Doc(`
 $ c8y userroles addRoleToUser --user "peterpi@example.com" --role "ROLE_ALARM_READ"
 Add a role (ROLE_ALARM_READ) to a user
+
+$ c8y userroles addRoleToUser --user "peterpi@example.com,jdoe" --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+Add several roles to several users
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return f.CreateModeEnabled(cmd)
@@ -55,7 +59,7 @@ Add a role (ROLE_ALARM_READ) to a user
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant")
-	cmd.Flags().StringSlice("user", []string{""}, "User prefix or full username (required)")
+	cmd.Flags().StringSlice("user", []string{""}, "Username (a name with * uses the first match), or a comma-separated list of them (required)")
 	cmd.Flags().StringSlice("role", []string{""}, "User role id (accepts pipeline)")
 
 	completion.WithOptions(
@@ -112,13 +116,16 @@ func (n *AddRoleToUserCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
-		user := strings.TrimSpace(in.FirstString("user"))
-		if user == "" {
+		users, err := in.Users(client, tenant, "user")
+		if err != nil {
+			return nil, err
+		}
+		if len(users) == 0 {
 			return nil, cmderrors.NewUserError("Body is missing required properties: user")
 		}
 		body, err := in.Body()
@@ -147,8 +154,14 @@ func (n *AddRoleToUserCmd) RunE(cmd *cobra.Command, args []string) error {
 			Tenant: tenant,
 			Body:   body,
 		}
-		return func(ctx context.Context) any {
+		role := cmdparser.RoleID(roleSelf)
+		if role == "" {
+			role = cmdparser.RoleID(gjson.GetBytes(body, "role.self").String())
+		}
+		return c8ystream.EachOf(users, func(user string) string {
+			return fmt.Sprintf("role=%s, user=%s", role, cmdparser.UserID(user))
+		}, func(ctx context.Context, user string) any {
 			return client.UserRoles.Users.AssignRole(apiv2.WithTenant(ctx, tenant), user, roleSelf, opt)
-		}, nil
+		}), nil
 	})
 }

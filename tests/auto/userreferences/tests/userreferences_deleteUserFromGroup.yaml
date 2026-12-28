@@ -13,3 +13,11 @@ tests:
             json:
                 method: DELETE
                 path: r//user/$C8Y_TENANT/groups/1/users/peterpi@example.com
+    userreferences_deleteUserFromGroup_Delete a user from several user groups:
+        command: c8y userreferences deleteUserFromGroup --group business,admins --user peterpi@example.com
+        exit-code: 0
+        skip: true
+        stdout:
+            json:
+                method: DELETE
+                path: /user/$C8Y_TENANT/groups/business,admins/users/peterpi@example.com

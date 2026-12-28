@@ -32,7 +32,7 @@ Add a role to a user using wildcards (using pipeline)
     [Alias()]
     [OutputType([object])]
     Param(
-        # User prefix or full username (required)
+        # Username (a name with * uses the first match), or a comma-separated list of them (required)
         [Parameter(Mandatory = $true)]
         [object[]]
         $User,

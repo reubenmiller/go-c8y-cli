@@ -22,7 +22,7 @@ Remove a role from the given user group
     [Alias()]
     [OutputType([object])]
     Param(
-        # Group id (required)
+        # Group ID or name, or a comma-separated list of them (required)
         [Parameter(Mandatory = $true)]
         [object[]]
         $Group,

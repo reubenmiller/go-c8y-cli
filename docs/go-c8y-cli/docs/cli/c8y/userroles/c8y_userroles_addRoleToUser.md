@@ -17,6 +17,9 @@ c8y userroles addRoleToUser [flags]
 ```
 $ c8y userroles addRoleToUser --user "peterpi@example.com" --role "ROLE_ALARM_READ"
 Add a role (ROLE_ALARM_READ) to a user
+
+$ c8y userroles addRoleToUser --user "peterpi@example.com,jdoe" --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+Add several roles to several users
         
 ```
 
@@ -29,7 +32,7 @@ Add a role (ROLE_ALARM_READ) to a user
       --template string            Body template
       --templateVars stringArray   Body template variables
       --tenant string              Tenant
-      --user strings               User prefix or full username (required)
+      --user strings               Username (a name with * uses the first match), or a comma-separated list of them (required)
 ```
 
 ### Options inherited from parent commands
