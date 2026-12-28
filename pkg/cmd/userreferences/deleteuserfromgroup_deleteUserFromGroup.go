@@ -31,6 +31,5 @@ Delete a user from a user group (using pipeline)
 	return flags.WithOptions(
 		cmd,
 		flags.WithDeprecationNotice("please use 'c8y users groups unassign' instead"),
-		flags.WithPowershellName("Remove-UserFromGroup"),
 	)
 }

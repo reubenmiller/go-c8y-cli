@@ -68,6 +68,7 @@ List the user groups of a list of users (using pipeline)
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPowershellName("Get-UserMembershipCollection"),
 		flags.WithExtendedPipelineSupport(name, name, true, "id"),
 		flags.WithPipelineAliases(name, "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),

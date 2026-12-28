@@ -83,7 +83,6 @@ Add several roles to several user groups
 		flags.WithPipelineAliases("group", "id"),
 		flags.WithPipelineAliases("role", "role.id", "self", "id"),
 		flags.WithDeprecationNotice("please use 'c8y usergroups roles assign' instead"),
-		flags.WithPowershellName("Add-RoleToGroup"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.roleReference+json", ""),
 	)
 

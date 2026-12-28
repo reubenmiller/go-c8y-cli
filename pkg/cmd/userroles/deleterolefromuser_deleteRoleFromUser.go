@@ -70,7 +70,6 @@ Remove several roles from several users
 		flags.WithPipelineAliases("role", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithDeprecationNotice("please use 'c8y users roles unassign' instead"),
-		flags.WithPowershellName("Remove-RoleFromUser"),
 	)
 
 	// Required flags

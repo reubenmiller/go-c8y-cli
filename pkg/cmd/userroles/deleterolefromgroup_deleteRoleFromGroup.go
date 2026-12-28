@@ -72,7 +72,6 @@ Remove several roles from several user groups
 		flags.WithPipelineAliases("role", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithDeprecationNotice("please use 'c8y usergroups roles unassign' instead"),
-		flags.WithPowershellName("Remove-RoleFromGroup"),
 	)
 
 	// Required flags

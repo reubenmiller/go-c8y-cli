@@ -8,7 +8,7 @@ Get role references from user group
 Get collection of user role references from a group
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_getRoleReferenceCollectionFromGroup
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_roles_list
 
 .EXAMPLE
 PS> Get-RoleReferenceCollectionFromGroup -Group $Group.id
@@ -45,7 +45,7 @@ Get a list of role references for a user group
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "userroles getRoleReferenceCollectionFromGroup"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "usergroups roles list"
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = "application/vnd.com.nsn.cumulocity.roleReferenceCollection+json"
@@ -59,13 +59,13 @@ Get a list of role references for a user group
         if ($ClientOptions.ConvertToPS) {
             $Group `
             | Group-ClientRequests `
-            | c8y userroles getRoleReferenceCollectionFromGroup $c8yargs `
+            | c8y usergroups roles list $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
             $Group `
             | Group-ClientRequests `
-            | c8y userroles getRoleReferenceCollectionFromGroup $c8yargs
+            | c8y usergroups roles list $c8yargs
         }
         
     }

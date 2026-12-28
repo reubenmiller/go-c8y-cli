@@ -60,6 +60,7 @@ List the ids of the roles of a list of users (using pipeline)
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPowershellName("Get-RoleReferenceCollectionFromUser"),
 		flags.WithExtendedPipelineSupport("user", "user", true, "id"),
 		flags.WithPipelineAliases("user", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),

@@ -24,6 +24,5 @@ Get a list of role references for a user group
 	return flags.WithOptions(
 		cmd,
 		flags.WithDeprecationNotice("please use 'c8y usergroups roles list' instead"),
-		flags.WithPowershellName("Get-RoleReferenceCollectionFromGroup"),
 	)
 }

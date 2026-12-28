@@ -11,6 +11,9 @@
       "hidden": true,
       "deprecated": "please use 'c8y users groups assign' instead",
       "deprecatedAt": "2026-12-28",
+      "powershell": {
+        "command": "users groups assign"
+      },
       "description": "Add user to group",
       "descriptionLong": "Add an existing user to a group. A user who is in the group already is not an error",
       "method": "POST",
@@ -103,6 +106,9 @@
       "hidden": true,
       "deprecated": "please use 'c8y users groups unassign' instead",
       "deprecatedAt": "2026-12-28",
+      "powershell": {
+        "command": "users groups unassign"
+      },
       "description": "Delete user from group",
       "descriptionLong": "Delete an existing user from a user group",
       "method": "DELETE",
@@ -153,7 +159,7 @@
           "name": "group",
           "type": "usergroup[]",
           "required": true,
-          "description": "Group ID or name, or a comma-separated list of them"
+          "description": "Group ID or name, or a comma-separated list of them. A name with * is each matching group of the user"
         },
         {
           "name": "user",
@@ -175,6 +181,12 @@
       "hidden": true,
       "deprecated": "please use 'c8y usergroups users list' instead",
       "deprecatedAt": "2026-12-28",
+      "powershell": {
+        "command": "usergroups users list",
+        "flags": {
+          "id": "group"
+        }
+      },
       "description": "Get users in group",
       "descriptionLong": "Get all users in a user group",
       "method": "GET",

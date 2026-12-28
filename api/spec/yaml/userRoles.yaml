@@ -38,6 +38,9 @@ commands:
     hidden: true
     deprecated: "please use 'c8y users roles assign' instead"
     deprecatedAt: "2026-12-28"
+    powershell:
+      command: users roles assign
+      pipeWithDash: true
     description: Add Role to user
     descriptionLong: Add a role to an existing user. A role which the user has already is not an error
     method: POST
@@ -104,6 +107,9 @@ commands:
     hidden: true
     deprecated: "please use 'c8y users roles unassign' instead"
     deprecatedAt: "2026-12-28"
+    powershell:
+      command: users roles unassign
+      pipeWithDash: true
     description: Unassign role from user
     descriptionLong: Unassign/delete role from a user
     method: DELETE
@@ -120,6 +126,8 @@ commands:
             command: Remove-RoleFromUser -User $User.id -Role "ROLE_MEASUREMENT_READ"
             afterEach:
               - PSc8y\Remove-User -Id $User.id
+          - description: Remove all roles from the given user
+            command: Remove-RoleFromUser -User $User.id -Role "*"
         go:
           - description: Remove a role from the given user
             command: c8y userroles deleteRoleFromUser --user "peterpi@example.com" --role "ROLE_MEASUREMENT_READ"
@@ -137,7 +145,7 @@ commands:
         type: role[]
         required: true
         pipeline: true
-        description: Role name
+        description: Role name. A name with * is each matching role of the user
 
       - name: tenant
         type: tenant
@@ -148,6 +156,9 @@ commands:
     hidden: true
     deprecated: "please use 'c8y usergroups roles assign' instead"
     deprecatedAt: "2026-12-28"
+    powershell:
+      command: usergroups roles assign
+      pipeWithDash: true
     description: Add role to user group
     descriptionLong: Add a role to an existing user group. A role which the group has already is not an error
     method: POST
@@ -211,6 +222,9 @@ commands:
     hidden: true
     deprecated: "please use 'c8y usergroups roles unassign' instead"
     deprecatedAt: "2026-12-28"
+    powershell:
+      command: usergroups roles unassign
+      pipeWithDash: true
     description: Unassign role from group
     descriptionLong: Unassign/delete role from a group
     method: DELETE
@@ -227,6 +241,8 @@ commands:
             command: Remove-RoleFromGroup -Group $UserGroup.id -Role "ROLE_MEASUREMENT_READ"
             afterEach:
               - PSc8y\Remove-UserGroup -Id $UserGroup.id
+          - description: Remove all roles from the given user group
+            command: Remove-RoleFromGroup -Group $UserGroup.id -Role "*"
         go:
           - description: Remove a role from the given user group
             command: c8y userroles deleteRoleFromGroup --group 12345 --role "ROLE_MEASUREMENT_READ"
@@ -244,7 +260,7 @@ commands:
         type: role[]
         required: true
         pipeline: true
-        description: Role name, e.g. ROLE_TENANT_MANAGEMENT_ADMIN
+        description: Role name, e.g. ROLE_TENANT_MANAGEMENT_ADMIN. A name with * is each matching role of the group
 
       - name: tenant
         type: tenant
@@ -256,6 +272,8 @@ commands:
     hidden: true
     deprecated: "please use 'c8y users roles list' instead"
     deprecatedAt: "2026-12-28"
+    powershell:
+      command: users roles list
     description: Get role references from user
     descriptionLong: Get collection of user role references from a user
     method: GET
@@ -294,6 +312,8 @@ commands:
     hidden: true
     deprecated: "please use 'c8y usergroups roles list' instead"
     deprecatedAt: "2026-12-28"
+    powershell:
+      command: usergroups roles list
     description: Get role references from user group
     descriptionLong: Get collection of user role references from a group
     method: GET

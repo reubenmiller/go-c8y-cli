@@ -140,7 +140,7 @@ func (in *Resolver) users(client *apiv2.Client, tenant string, values []string) 
 // one once. A name with a wildcard is the first role which matches.
 func (in *Resolver) Roles(client *apiv2.Client, flag string) ([]string, error) {
 	var roles []string
-	for _, value := range objectIDs(in.StringSlice(flag)) {
+	for _, value := range objectIDs(in.pipedOrGiven(flag)) {
 		if in.NoIDValue(value) {
 			continue
 		}
@@ -187,7 +187,7 @@ func (in *Resolver) assignedRoles(client *apiv2.Client, flag string, assigned it
 		}
 	}
 	given := false
-	for _, value := range objectIDs(in.StringSlice(flag)) {
+	for _, value := range objectIDs(in.pipedOrGiven(flag)) {
 		if in.NoIDValue(value) {
 			continue
 		}

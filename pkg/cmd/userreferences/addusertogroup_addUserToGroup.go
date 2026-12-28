@@ -34,6 +34,5 @@ Add a list of users to business and admins group (using pipeline)
 	return flags.WithOptions(
 		cmd,
 		flags.WithDeprecationNotice("please use 'c8y users groups assign' instead"),
-		flags.WithPowershellName("Add-UserToGroup"),
 	)
 }

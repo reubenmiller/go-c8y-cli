@@ -148,7 +148,7 @@ The commands for the groups and roles of users have new names. The old ones stil
 
 - With `--user a,b --group -`, the new commands use every piped group for every user. The old ones use the first group for the first user, the second group for the second user, and so on.
 - With a name pattern, `unassign` removes everything which the user or group has and which matches. `--role "*"` removes all its roles, and `--group "*"` removes the user from all its groups. `deleteUserFromGroup --group "a*"` uses the first group of the tenant which matches, and `deleteRoleFromUser` does not support patterns.
-- The PowerShell cmdlets, such as `Add-UserToGroup`, are the same. They use the old commands, so they print the message too.
+- The PowerShell cmdlets, such as `Add-UserToGroup`, keep their names and parameters. They use the new commands, so `Remove-RoleFromUser -User jdoe -Role "*"` removes all roles, and `Remove-UserFromGroup -User jdoe -Group "*"` removes the user from all its groups.
 - If you restrict the [MCP server](../concepts/ai-agents.md): a `--deny` pattern for an old name also denies the new one. `--allow users` and `--allow usergroups` now also allow the agent to assign roles and groups. Add `--deny "users roles"`, `--deny "users groups"` and `--deny "usergroups roles"` to prevent it.
 
 ## New in version 3

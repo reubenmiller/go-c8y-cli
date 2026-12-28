@@ -84,7 +84,7 @@ A script which pipes roles and forgets `--role -` gets an error, as `--role` is 
 - The notice goes to stderr, so the output of a script stays the same.
 - `userreferences` itself is hidden, as all its commands are.
 - The old commands are removed in version 4 at the earliest.
-- The PowerShell cmdlets, such as `Add-UserToGroup`, keep their names, parameters and piping. They still run the old commands, so they show the notice too.
+- The PowerShell cmdlets, such as `Add-UserToGroup`, keep their names, parameters and piping. They run the new commands (`powershell.command` in `api/spec`), so they do not show the notice, and a pattern in `Remove-RoleFromUser`, `Remove-RoleFromGroup` and `Remove-UserFromGroup` removes everything assigned which matches.
 
 ### Command policies of the MCP server
 

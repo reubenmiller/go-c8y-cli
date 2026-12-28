@@ -71,6 +71,7 @@ Assign all roles of a user to another one (using pipeline)
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPowershellName("Add-RoleToUser"),
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),

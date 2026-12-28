@@ -24,6 +24,5 @@ Get a list of groups that a user belongs to
 	return flags.WithOptions(
 		cmd,
 		flags.WithDeprecationNotice("please use 'c8y users groups list' instead"),
-		flags.WithPowershellName("Get-UserMembershipCollection"),
 	)
 }

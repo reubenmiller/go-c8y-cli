@@ -77,6 +77,7 @@ Unassign all roles from a user
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPowershellName("Remove-RoleFromUser"),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("user", "user", true, "user.id", "id"),
 		flags.WithPipelineAliases("user", "user.id", "id"),

@@ -81,6 +81,7 @@ Unassign a user from all of its groups
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPowershellName("Remove-UserFromGroup"),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("user", "user", true, "id"),
 		flags.WithPipelineAliases("group", "id"),

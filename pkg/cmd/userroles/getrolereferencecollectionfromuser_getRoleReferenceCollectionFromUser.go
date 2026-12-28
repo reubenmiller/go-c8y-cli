@@ -24,6 +24,5 @@ Get a list of role references for a user
 	return flags.WithOptions(
 		cmd,
 		flags.WithDeprecationNotice("please use 'c8y users roles list' instead"),
-		flags.WithPowershellName("Get-RoleReferenceCollectionFromUser"),
 	)
 }

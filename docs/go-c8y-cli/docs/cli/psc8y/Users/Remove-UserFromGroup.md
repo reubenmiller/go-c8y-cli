@@ -3,7 +3,7 @@ category: Users
 external help file: PSc8y-help.xml
 id: Remove-UserFromGroup
 Module Name: PSc8y
-online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_deleteUserFromGroup
+online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_groups_unassign
 schema: 2.0.0
 slug: /docs/cli/psc8y/Users/remove-userfromgroup
 title: Remove-UserFromGroup
@@ -86,7 +86,8 @@ Delete a user from a user group
 ## PARAMETERS
 
 ### -Group
-Group ID (required)
+Group ID or name, or a comma-separated list of them.
+A name with * is each matching group of the user (required)
 
 ```yaml
 Type: Object[]
@@ -873,5 +874,5 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_deleteUserFromGroup](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_deleteUserFromGroup)
+[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_groups_unassign](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_groups_unassign)
 

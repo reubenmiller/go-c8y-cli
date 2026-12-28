@@ -493,6 +493,10 @@ commands:
     hidden: true
     deprecated: "please use 'c8y users groups list' instead"
     deprecatedAt: "2026-12-28"
+    powershell:
+      command: users groups list
+      flags:
+        id: user
     description: get user membership collection
     descriptionLong: Get information about all groups that a user is a member of
     method: GET

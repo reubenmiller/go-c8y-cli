@@ -3,7 +3,7 @@ category: Role
 external help file: PSc8y-help.xml
 id: Get-RoleReferenceCollectionFromUser
 Module Name: PSc8y
-online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_getRoleReferenceCollectionFromUser
+online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_list
 schema: 2.0.0
 slug: /docs/cli/psc8y/Role/get-rolereferencecollectionfromuser
 title: Get-RoleReferenceCollectionFromUser
@@ -904,5 +904,5 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_getRoleReferenceCollectionFromUser](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_getRoleReferenceCollectionFromUser)
+[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_list](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_list)
 

@@ -77,6 +77,7 @@ Unassign all roles from a user group
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPowershellName("Remove-RoleFromGroup"),
 		flags.WithProcessingMode(),
 		flags.WithExtendedPipelineSupport("group", "group", true, "id"),
 		flags.WithPipelineAliases("group", "id"),

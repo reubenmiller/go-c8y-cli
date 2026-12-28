@@ -8,7 +8,7 @@ Get users in group
 Get all users in a user group
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_listGroupMembership
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_users_list
 
 .EXAMPLE
 PS> Get-UserGroupMembershipCollection -Id $Group.id
@@ -50,7 +50,7 @@ List the users within a user group (using pipeline)
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "userreferences listGroupMembership"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "usergroups users list" -FlagNames @{ Id = "group" }
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = "application/vnd.com.nsn.cumulocity.userReferenceCollection+json"
@@ -64,13 +64,13 @@ List the users within a user group (using pipeline)
         if ($ClientOptions.ConvertToPS) {
             $Id `
             | Group-ClientRequests `
-            | c8y userreferences listGroupMembership $c8yargs `
+            | c8y usergroups users list $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
             $Id `
             | Group-ClientRequests `
-            | c8y userreferences listGroupMembership $c8yargs
+            | c8y usergroups users list $c8yargs
         }
         
     }

@@ -363,12 +363,28 @@ func (in *Resolver) StringSlice(flag string) []string {
 func (in *Resolver) InputValues() []string {
 	name := in.r.primaryName
 	if in.r.pipeOverride && in.r.Cmd.Flags().Changed(name) {
-		values := slices.DeleteFunc(in.StringSlice(name), func(v string) bool { return v == "" })
+		values := slices.DeleteFunc(in.pipedOrGiven(name), func(v string) bool { return v == "" })
 		if len(values) > 0 {
 			return objectIDs(values)
 		}
 	}
-	return []string{in.InputID()}
+	value := in.InputID()
+	if isInputReference(value) {
+		value = "" // see pipedOrGiven
+	}
+	return []string{value}
+}
+
+// pipedOrGiven is StringSlice without the values which are still a reference
+// ("-"): there was no input, e.g. an empty pipe with --allowEmptyPipe. It is then
+// not used as a name.
+func (in *Resolver) pipedOrGiven(flag string) []string {
+	return slices.DeleteFunc(in.StringSlice(flag), isInputReference)
+}
+
+func isInputReference(value string) bool {
+	_, ok := iterator.InputReference(value)
+	return ok
 }
 
 // InputID returns the value for the item of the flag which drives the command.

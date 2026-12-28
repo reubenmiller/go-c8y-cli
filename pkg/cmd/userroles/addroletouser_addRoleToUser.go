@@ -79,7 +79,6 @@ Add several roles to several users
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithPipelineAliases("role", "role.id", "self", "id"),
 		flags.WithDeprecationNotice("please use 'c8y users roles assign' instead"),
-		flags.WithPowershellName("Add-RoleToUser"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.roleReference+json", ""),
 	)
 

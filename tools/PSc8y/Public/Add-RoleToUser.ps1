@@ -8,7 +8,7 @@ Add Role to user
 Add a role to an existing user. A role which the user has already is not an error
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_addRoleToUser
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_assign
 
 .EXAMPLE
 PS> Add-RoleToUser -User $User.id -Role "ROLE_ALARM_READ"
@@ -59,7 +59,8 @@ Add a role to a user using wildcards (using pipeline)
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "userroles addRoleToUser"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "users roles assign" -Exclude "Role"
+        $null = $c8yargs.Add("--role=-")
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = "application/vnd.com.nsn.cumulocity.roleReference+json"
@@ -73,13 +74,13 @@ Add a role to a user using wildcards (using pipeline)
         if ($ClientOptions.ConvertToPS) {
             $Role `
             | Group-ClientRequests `
-            | c8y userroles addRoleToUser $c8yargs `
+            | c8y users roles assign $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
             $Role `
             | Group-ClientRequests `
-            | c8y userroles addRoleToUser $c8yargs
+            | c8y users roles assign $c8yargs
         }
         
     }

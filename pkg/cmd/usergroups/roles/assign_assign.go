@@ -70,6 +70,7 @@ Assign all roles of a user group to another one (using pipeline)
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPowershellName("Add-RoleToGroup"),
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),

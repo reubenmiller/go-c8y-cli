@@ -90,6 +90,7 @@ Assign a user to all groups of another user (using pipeline)
 
 	flags.WithOptions(
 		cmd,
+		flags.WithPowershellName("Add-UserToGroup"),
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),

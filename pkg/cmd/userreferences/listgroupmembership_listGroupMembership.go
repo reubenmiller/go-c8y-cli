@@ -27,6 +27,5 @@ List users in user groups (using pipeline)
 	return flags.WithOptions(
 		cmd,
 		flags.WithDeprecationNotice("please use 'c8y usergroups users list' instead"),
-		flags.WithPowershellName("Get-UserGroupMembershipCollection"),
 	)
 }

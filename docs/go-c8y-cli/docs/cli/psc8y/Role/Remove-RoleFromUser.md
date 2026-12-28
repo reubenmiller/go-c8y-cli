@@ -3,7 +3,7 @@ category: Role
 external help file: PSc8y-help.xml
 id: Remove-RoleFromUser
 Module Name: PSc8y
-online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_deleteRoleFromUser
+online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_unassign
 schema: 2.0.0
 slug: /docs/cli/psc8y/Role/remove-rolefromuser
 title: Remove-RoleFromUser
@@ -83,6 +83,13 @@ Remove-RoleFromUser -User $User.id -Role "ROLE_MEASUREMENT_READ"
 
 Remove a role from the given user
 
+### EXAMPLE 2
+```
+Remove-RoleFromUser -User $User.id -Role "*"
+```
+
+Remove all roles from the given user
+
 ## PARAMETERS
 
 ### -User
@@ -101,7 +108,8 @@ Accept wildcard characters: False
 ```
 
 ### -Role
-Role name (required)
+Role name.
+A name with * is each matching role of the user (required)
 
 ```yaml
 Type: Object[]
@@ -873,5 +881,5 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_deleteRoleFromUser](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_deleteRoleFromUser)
+[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_unassign](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_unassign)
 
