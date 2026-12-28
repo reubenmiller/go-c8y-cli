@@ -2,7 +2,6 @@ package completion
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles"
 	"github.com/spf13/cobra"
@@ -14,7 +13,7 @@ func WithUserRole(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			items, err := client.UserRoles.List(
 				context.Background(),
@@ -24,8 +23,7 @@ func WithUserRole(flagName string, clientFunc ClientFunc) Option {
 			).Collect()
 
 			if err != nil {
-				values := []string{fmt.Sprintf("unknown. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			pattern := "*" + toComplete + "*"

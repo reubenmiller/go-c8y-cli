@@ -38,7 +38,7 @@ func WithSoftwareVersion(flagVersion string, flagNameSoftware string, clientFunc
 		_ = cmd.RegisterFlagCompletionFunc(flagVersion, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			// query
@@ -46,7 +46,7 @@ func WithSoftwareVersion(flagVersion string, flagNameSoftware string, clientFunc
 
 			softwareNames, err := GetFlagStringValues(cmd, flagNameSoftware)
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			softwareName := ""
@@ -57,8 +57,7 @@ func WithSoftwareVersion(flagVersion string, flagNameSoftware string, clientFunc
 			items, err := findSoftwareVersions(client, softwareName, versionPattern)
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 

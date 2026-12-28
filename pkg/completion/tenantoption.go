@@ -2,7 +2,6 @@ package completion
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/tenantoptions"
 	"github.com/spf13/cobra"
@@ -14,7 +13,7 @@ func WithTenantOptionCategory(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			pattern := "*" + toComplete + "*"
@@ -24,8 +23,7 @@ func WithTenantOptionCategory(flagName string, clientFunc ClientFunc) Option {
 			).Collect()
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			keys := make(map[string]interface{})
@@ -51,11 +49,11 @@ func WithTenantOptionKey(flagName string, flagNameCategory string, clientFunc Cl
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			category, err := cmd.Flags().GetString(flagNameCategory)
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			pattern := "*" + toComplete + "*"
@@ -65,8 +63,7 @@ func WithTenantOptionKey(flagName string, flagNameCategory string, clientFunc Cl
 			).Collect()
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			keys := make(map[string]interface{})

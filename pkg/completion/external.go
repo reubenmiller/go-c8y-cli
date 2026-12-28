@@ -25,7 +25,7 @@ func WithExternalCompletion(flagName string, externalCommand []string) Option {
 					log.Printf("output: %s, %s", output, err)
 				}
 
-				return []string{err.Error()}, cobra.ShellCompDirectiveNoFileComp
+				return Message(err)
 			}
 
 			log.Printf("Output: %s", output)

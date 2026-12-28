@@ -14,7 +14,7 @@ func WithFirmwareVersion(flagVersion string, flagNameFirmware string, clientFunc
 		_ = cmd.RegisterFlagCompletionFunc(flagVersion, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			values := []string{}
@@ -58,8 +58,7 @@ func WithFirmwareVersion(flagVersion string, flagNameFirmware string, clientFunc
 			items, err := listManagedObjects(client, opt)
 
 			if err != nil {
-				values = append(values, fmt.Sprintf("error. %s", err))
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 
 			for _, item := range items {

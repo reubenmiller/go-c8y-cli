@@ -22,7 +22,7 @@ func getSupportedSeries(cmd *cobra.Command, flagNameDevice string, client *apiv2
 		return nil, err
 	}
 	if len(devices) == 0 || devices[0] == "" {
-		return nil, fmt.Errorf("add --%s before this flag to complete its value", flagNameDevice)
+		return nil, errMissingFlag(flagNameDevice)
 	}
 
 	deviceID := devices[0]
@@ -58,11 +58,11 @@ func seriesCompletion(flagName string, flagNameDevice string, clientFunc ClientF
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return cobra.AppendActiveHelp(nil, err.Error()), cobra.ShellCompDirectiveNoFileComp
+				return Message(err)
 			}
 			series, err := getSupportedSeries(cmd, flagNameDevice, client)
 			if err != nil {
-				return cobra.AppendActiveHelp(nil, err.Error()), cobra.ShellCompDirectiveNoFileComp
+				return Message(err)
 			}
 
 			// a list can have several values separated by a comma: only the last

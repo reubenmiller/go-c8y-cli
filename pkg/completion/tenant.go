@@ -15,7 +15,7 @@ func WithTenantID(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			currentTenant := client.Auth().Tenant
 			items, err := client.Tenants.List(

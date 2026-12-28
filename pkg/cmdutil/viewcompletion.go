@@ -15,15 +15,14 @@ func WithViewCompletion(flagName string, dataviewFunc func() (*dataview.DataView
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			view, err := dataviewFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return completion.Message(err)
 			}
 
 			pattern := "*" + toComplete + "*"
 			items, err := view.GetViews(pattern)
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return completion.Message(err)
 			}
 
 			values := []string{

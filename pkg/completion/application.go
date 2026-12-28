@@ -49,13 +49,12 @@ func WithApplication(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			items, err := listApplications(client, applications.ListOptions{})
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			pattern := "*" + toComplete + "*"
@@ -76,13 +75,12 @@ func WithApplicationContext(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			items, err := listApplications(client, applications.ListOptions{})
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			pattern := "*" + toComplete + "*"
@@ -104,13 +102,12 @@ func WithHostedApplication(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			items, err := listApplications(client, applications.ListOptions{})
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			pattern := "*" + toComplete + "*"
@@ -154,15 +151,14 @@ func WithApplicationWithVersions(flagName string, clientFunc ClientFunc) Option 
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			items, err := listApplications(client, applications.ListOptions{
 				HasVersions: "true",
 			})
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			pattern := "*" + toComplete + "*"
@@ -198,13 +194,12 @@ func WithMicroservice(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			items, err := listApplications(client, applications.ListOptions{})
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			pattern := "*" + toComplete + "*"
@@ -228,19 +223,18 @@ func WithMicroserviceLoggers(flagName string, flagNameMicroserviceName string, c
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			microserviceName, err := cmd.Flags().GetString(flagNameMicroserviceName)
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			values := []string{}
 			result := client.Microservices.Loggers.List(context.Background(), microserviceName, loggers.ListOptions{})
 			if result.Err != nil {
-				values := []string{fmt.Sprintf("error. %s", result.Err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(result.Err)
 			}
 
 			pattern := "*" + toComplete + "*"
@@ -333,12 +327,12 @@ func WithMicroserviceInstance(flagName string, flagApplicationID string, clientF
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			instances, err := getMicroserviceInstances(cmd, flagApplicationID, client, toComplete, func(s string) string { return s })
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 			return instances, cobra.ShellCompDirectiveDefault
 		})
