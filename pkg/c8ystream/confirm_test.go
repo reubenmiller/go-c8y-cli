@@ -38,6 +38,25 @@ func TestConfirmMessage(t *testing.T) {
 	}
 }
 
+// A command can name the target of a request which has no id.
+func TestConfirmTarget(t *testing.T) {
+	ctx := WithConfirmTarget(context.Background(), func(req *http.Request) string {
+		if req.Method == http.MethodGet {
+			return ""
+		}
+		return "domain=a.example.com"
+	})
+	for method, want := range map[string]string{http.MethodPost: "Upsert [domain=a.example.com]", http.MethodGet: "Upsert"} {
+		req, err := http.NewRequestWithContext(ctx, method, "http://localhost/tenant/tenants", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := (&submission{}).confirmMessage("Upsert", req); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
 // A request which the user declines is reported with the job and the path.
 func TestDeclined(t *testing.T) {
 	req, err := http.NewRequest(http.MethodDelete, "http://localhost/inventory/managedObjects/10", nil)

@@ -147,7 +147,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	keys, err := r.UpsertKeys("name=subscription", "context", "device=source.id")
+	keys, err := r.UpsertKeys("name=subscription", "context")
 	if err != nil {
 		return err
 	}
@@ -163,6 +163,10 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		if device := in.String("device"); device != "" {
+			// only --template can set a source, and the device would replace it
+			if given := gjson.GetBytes(body, "source.id").String(); given != "" && given != device {
+				return nil, cmderrors.NewUserError(fmt.Sprintf("the body has another source.id (%s) than the device (%s)", given, device))
+			}
 			if body, err = sjson.SetBytes(body, "source.id", device); err != nil {
 				return nil, err
 			}
