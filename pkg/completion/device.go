@@ -1,8 +1,6 @@
 package completion
 
 import (
-	"fmt"
-
 	"github.com/spf13/cobra"
 )
 
@@ -10,7 +8,7 @@ import (
 func WithDevice(flagName string, clientFunc ClientFunc) Option {
 	return func(cmd *cobra.Command) *cobra.Command {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, managedObjectCompletion(clientFunc, func(pattern string) string {
-			return fmt.Sprintf("(name eq '%s') and has(%s)", pattern, "c8y_IsDevice")
+			return queryf("(name eq '%s') and has(%s)", pattern, "c8y_IsDevice")
 		}))
 		return cmd
 	}
@@ -20,7 +18,7 @@ func WithDevice(flagName string, clientFunc ClientFunc) Option {
 func WithAgent(flagName string, clientFunc ClientFunc) Option {
 	return func(cmd *cobra.Command) *cobra.Command {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, managedObjectCompletion(clientFunc, func(pattern string) string {
-			return fmt.Sprintf("(name eq '%s') and has(%s)", pattern, "com_cumulocity_model_Agent")
+			return queryf("(name eq '%s') and has(%s)", pattern, "com_cumulocity_model_Agent")
 		}))
 		return cmd
 	}

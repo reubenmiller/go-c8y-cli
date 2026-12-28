@@ -70,7 +70,7 @@ func findDevicesByName(client *apiv2.Client, name string, size int) ([]jsonmodel
 		}
 		return []jsonmodels.ManagedObject{res.Data}, nil
 	}
-	return queryManagedObjects(client, fmt.Sprintf("(name eq '%s') and has(%s)", name, "c8y_IsDevice"), size)
+	return queryManagedObjects(client, queryf("(name eq '%s') and has(%s)", name, "c8y_IsDevice"), size)
 }
 
 // formatManagedObject formats a managed object as "name<TAB>type | id: <id>"
@@ -84,14 +84,13 @@ func managedObjectCompletion(clientFunc ClientFunc, query func(pattern string) s
 	return func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		client, err := clientFunc()
 		if err != nil {
-			return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+			return Message(err)
 		}
 
 		pattern := "*" + toComplete + "*"
 		items, err := queryManagedObjects(client, query(pattern), 100)
 		if err != nil {
-			values := []string{fmt.Sprintf("error. %s", err)}
-			return values, cobra.ShellCompDirectiveError
+			return Message(err)
 		}
 		values := []string{}
 		for _, item := range items {

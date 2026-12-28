@@ -16,7 +16,7 @@ func notification2Completion(clientFunc ClientFunc, format func(item jsonmodels.
 	return func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		client, err := clientFunc()
 		if err != nil {
-			return []string{err.Error()}, cobra.ShellCompDirectiveError
+			return Message(err)
 		}
 		items, err := client.Notification2.List(
 			context.Background(),
@@ -26,8 +26,7 @@ func notification2Completion(clientFunc ClientFunc, format func(item jsonmodels.
 		).Collect()
 
 		if err != nil {
-			values := []string{fmt.Sprintf("unknown. %s", err)}
-			return values, cobra.ShellCompDirectiveError
+			return Message(err)
 		}
 		values := []string{}
 		pattern := "*" + toComplete + "*"

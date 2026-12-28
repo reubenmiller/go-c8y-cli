@@ -14,7 +14,7 @@ func WithUserGroup(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			items, err := client.UserGroups.List(
@@ -25,8 +25,7 @@ func WithUserGroup(flagName string, clientFunc ClientFunc) Option {
 			).Collect()
 
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			pattern := "*" + toComplete + "*"

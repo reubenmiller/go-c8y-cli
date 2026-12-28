@@ -139,10 +139,10 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		// the v1 query grouping (other has() filters, e.g. firmware patches, stay
 		// unwrapped, so this is scoped here rather than in the shared builder).
 		q.AddFilterPart("(has("+devicegroups.FragmentIsDeviceGroup+"))").
-			AddFilterEqStr("name", in.String("name")).
-			AddFilterEqStr("type", in.String("type")).
+			AddFilterEqStr("name", in.FilterString("name")).
+			AddFilterEqStr("type", in.FilterString("type")).
 			HasFragment(in.String("fragmentType")).
-			AddFilterEqStr("owner", in.String("owner"))
+			AddFilterEqStr("owner", in.FilterString("owner"))
 
 		if in.Bool("excludeRootGroup") {
 			q.AddFilterPart("not(type eq 'c8y_DeviceGroup')")

@@ -42,13 +42,12 @@ func WithUIPlugin(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			owned, shared, err := listUIPlugins(client)
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := []string{}
 			pattern := "*" + toComplete + "*"
@@ -110,13 +109,12 @@ func WithUIPluginWithVersions(flagName string, clientFunc ClientFunc) Option {
 		_ = cmd.RegisterFlagCompletionFunc(flagName, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			owned, shared, err := listUIPlugins(client)
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			values := formatUIPluginValues(owned, toComplete)
 			values = append(values, formatUIPluginValues(shared, toComplete)...)
@@ -132,7 +130,7 @@ func WithUIPluginVersion(flagVersion string, flagExtension string, clientFunc Cl
 		_ = cmd.RegisterFlagCompletionFunc(flagVersion, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveDefault
+				return Message(err)
 			}
 
 			values := []string{}
@@ -156,7 +154,7 @@ func WithUIPluginVersion(flagVersion string, flagExtension string, clientFunc Cl
 						PaginationOptions: pageSize(100),
 					})
 					if err != nil {
-						return values, cobra.ShellCompDirectiveNoFileComp
+						return Message(err)
 					}
 					if len(items) > 0 {
 						extensionID = items[0].ID()
@@ -164,8 +162,11 @@ func WithUIPluginVersion(flagVersion string, flagExtension string, clientFunc Cl
 				}
 			}
 
+			if name == "" {
+				return Message(errMissingFlag(flagExtension))
+			}
 			if extensionID == "" {
-				return values, cobra.ShellCompDirectiveNoFileComp
+				return Message(fmt.Errorf("plugin %q %w", name, ErrNotFound))
 			}
 
 			// Get versions
@@ -173,7 +174,7 @@ func WithUIPluginVersion(flagVersion string, flagExtension string, clientFunc Cl
 				PaginationOptions: pageSize(100),
 			}).Collect()
 			if err != nil {
-				return values, cobra.ShellCompDirectiveNoFileComp
+				return Message(err)
 			}
 
 			pattern := "*" + toComplete + "*"

@@ -3,6 +3,7 @@ package c8ystream
 import (
 	"context"
 	"errors"
+	"iter"
 	"os"
 	"os/signal"
 	"slices"
@@ -66,34 +67,89 @@ func (r *Runner) StreamOptions() (StreamOptions, error) {
 func Subscribe[T, A any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context, A, stream.Options) op.Result[*stream.Stream[T]], arg A) any {
 	return subscribeStream(r, ctx, opts, func(ctx context.Context) op.Result[*stream.Stream[T]] {
 		return subscribe(ctx, arg, opts.Options)
-	})
+	}, nil)
 }
 
 // SubscribePatterns is Subscribe for a subscription to channel patterns.
 func SubscribePatterns[T any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context, []string, stream.Options) op.Result[*stream.Stream[T]], patterns ...string) any {
-	return subscribeStream(r, ctx, opts, func(ctx context.Context) op.Result[*stream.Stream[T]] {
-		return subscribeAccepted(patterns, func(patterns []string) op.Result[*stream.Stream[T]] {
-			return subscribe(ctx, patterns, opts.Options)
+	accepted := func(ctx context.Context, options stream.Options) (res op.Result[*stream.Stream[T]]) {
+		res, patterns = subscribeAccepted(patterns, func(patterns []string) op.Result[*stream.Stream[T]] {
+			return subscribe(ctx, patterns, options)
 		})
+		return res
+	}
+	return subscribeStream(r, ctx, opts, func(ctx context.Context) op.Result[*stream.Stream[T]] {
+		return accepted(ctx, opts.Options)
+	}, func(ctx context.Context, rejected string, received int64) (res op.Result[*stream.Stream[T]], ok bool) {
+		left := withoutPattern(patterns, rejected)
+		if len(left) == 0 {
+			return res, false
+		}
+		patterns = left
+		options := opts.Options
+		if options.MaxMessages > 0 {
+			options.MaxMessages -= received
+		}
+		return accepted(ctx, options), true
 	})
+}
+
+// withoutPattern returns the patterns without a rejected one, or nil when
+// nothing is left or the rejected one is not known.
+func withoutPattern(patterns []string, rejected string) []string {
+	left := slices.DeleteFunc(slices.Clone(patterns), func(pattern string) bool { return pattern == rejected })
+	if len(left) == len(patterns) {
+		return nil
+	}
+	return left
+}
+
+// resumeFunc subscribes again to the channels which are left when the platform
+// rejected one of them. received is the number of messages so far. It returns
+// false when no channel is left.
+type resumeFunc[T any] func(ctx context.Context, rejected string, received int64) (op.Result[*stream.Stream[T]], bool)
+
+// documents returns the messages of a stream. The SDK ends the stream when the
+// platform rejects one of its channels after a reconnect. v2.60.0 still printed
+// the messages of the others, so they are subscribed to again.
+func documents[T any](ctx context.Context, res op.Result[*stream.Stream[T]], resume resumeFunc[T]) iter.Seq2[jsondoc.JSONDoc, error] {
+	return func(yield func(jsondoc.JSONDoc, error) bool) {
+		var received int64
+		for resumed := true; resumed; {
+			resumed = false
+			for doc, err := range res.Documents() {
+				var rejected *realtime.SubscribeError
+				if resume != nil && errors.As(err, &rejected) {
+					if res, resumed = resume(ctx, rejected.Channel, received); resumed {
+						break
+					}
+				}
+				if !yield(doc, err) {
+					return
+				}
+				if err == nil {
+					received++
+				}
+			}
+		}
+	}
 }
 
 // subscribeAccepted subscribes to the patterns. When the platform rejects only
 // some of them (for example operations, for a user who may only read alarms),
 // it subscribes again to the others: the SDK fails the whole subscription, but
-// v2.60.0 printed the messages of the accepted channels.
-func subscribeAccepted[T any](patterns []string, subscribe func([]string) op.Result[*stream.Stream[T]]) op.Result[*stream.Stream[T]] {
+// v2.60.0 printed the messages of the accepted channels. It also returns the
+// patterns of the last subscribe.
+func subscribeAccepted[T any](patterns []string, subscribe func([]string) op.Result[*stream.Stream[T]]) (op.Result[*stream.Stream[T]], []string) {
 	for {
 		res := subscribe(patterns)
 		var rejected *realtime.SubscribeError
 		if len(patterns) < 2 || !errors.As(res.Err, &rejected) {
-			return res
+			return res, patterns
 		}
-		accepted := slices.DeleteFunc(slices.Clone(patterns), func(pattern string) bool {
-			return pattern == rejected.Channel
-		})
-		if len(accepted) == 0 || len(accepted) == len(patterns) {
-			return res
+		accepted := withoutPattern(patterns, rejected.Channel)
+		if len(accepted) == 0 {
+			return res, patterns
 		}
 		patterns = accepted
 	}
@@ -152,7 +208,7 @@ func waitForEnd(ctx context.Context, duration time.Duration, stop func(string), 
 	})
 }
 
-func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context) op.Result[*stream.Stream[T]]) any {
+func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, subscribe func(context.Context) op.Result[*stream.Stream[T]], resume resumeFunc[T]) any {
 	r.configureRealtime()
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt)
@@ -220,13 +276,14 @@ func subscribeStream[T any](r *Runner, ctx context.Context, opts StreamOptions, 
 			defer timer.Stop()
 		}
 		var count int64
-		for doc, err := range res.Documents() {
+		for doc, err := range documents(streamCtx, res, resume) {
 			if err != nil && errors.Is(err, context.Canceled) && streamCtx.Err() != nil && ctx.Err() == nil {
 				// stopped by the duration or by Ctrl-C
 				return
 			}
-			if err != nil && errors.Is(err, realtime.ErrSubscriptionRejected) {
-				// The platform rejected the channel (an id that does not exist).
+			if err != nil && (errors.Is(err, realtime.ErrSubscriptionRejected) || realtime.SubscribeRetryable(err)) {
+				// The platform rejected the channel (an id that does not exist),
+				// or did not answer the subscribe to the channels which are left.
 				// v2.59.0 printed nothing and kept the stream open until
 				// --duration, --count or Ctrl-C, with exit code 0. Keep that, see
 				// docs/proposals/BREAKING_CHANGE_CANDIDATES.md "A rejected realtime channel".

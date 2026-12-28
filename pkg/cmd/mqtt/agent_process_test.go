@@ -361,10 +361,10 @@ func TestAgentProgram(t *testing.T) {
 	// the program and its child are stopped at the time limit
 	pid := filepath.Join(dir, "pid")
 	started := time.Now()
-	hung := answer(`sleep 3600 & echo $! > `+pid+`; wait`, "--onTimeout", "1s")
+	hung := answer(`sleep 3600 & echo $! > `+pid+`; wait`, "--onTimeout", "5s")
 	assert.Less(t, time.Since(started), 20*time.Second)
 	assert.Equal(t, "FAILED", hung.Get("status").String())
-	assert.Equal(t, "Stopped after 1s", hung.Get("failureReason").String())
+	assert.Equal(t, "Stopped after 5s", hung.Get("failureReason").String())
 	data, err := os.ReadFile(pid)
 	require.NoError(t, err)
 	child, err := strconv.Atoi(strings.TrimSpace(string(data)))

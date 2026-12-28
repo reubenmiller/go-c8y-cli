@@ -193,19 +193,9 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 // when given, the service type.
 func findService(ctx context.Context, service *managedobjects.Service, deviceID, name, serviceType string) (string, error) {
 	query := model.NewInventoryQuery().AddFilterEqStr("type", serviceref.ServiceType)
-	// A value with a quote is not part of the query, as a query which the
-	// platform reads differently would find nothing, and each run would create
-	// one more service. All services of the device are read then.
-	for _, filter := range []struct{ property, value string }{{"name", name}, {"serviceType", serviceType}} {
-		if !strings.Contains(filter.value, "'") {
-			query.AddFilterEqStr(filter.property, filter.value)
-		}
-	}
+	query.AddFilterEqStr("name", name).AddFilterEqStr("serviceType", serviceType)
 	opt := childadditions.ListOptions{Query: query.Build()}
-	quoted := strings.Contains(name+serviceType, "'")
-	if !quoted {
-		opt.PageSize = 2
-	}
+	opt.PageSize = 2
 	ids := []string{}
 	for mo, err := range service.ChildAdditions.ListAll(ctx, deviceID, opt).Items() {
 		if err != nil {
@@ -218,16 +208,6 @@ func findService(ctx context.Context, service *managedobjects.Service, deviceID,
 		// only the exact object is changed
 		if mo.Name() != name {
 			continue
-		}
-		if quoted && serviceType != "" {
-			// an item of this list does not always have the serviceType
-			full := service.Get(ctx, mo.ID(), managedobjects.GetOptions{})
-			if full.Err != nil {
-				return "", fmt.Errorf("failed to look up the service %q: %s", name, full.Err)
-			}
-			if gjson.GetBytes(full.Data.Bytes(), "serviceType").String() != serviceType {
-				continue
-			}
 		}
 		if ids = append(ids, mo.ID()); len(ids) == 2 {
 			return "", core.NewAmbiguousError("device service", name, ids, "more than one service of the device has the name %q (ids %s). Use --serviceType", name, strings.Join(ids, ", "))

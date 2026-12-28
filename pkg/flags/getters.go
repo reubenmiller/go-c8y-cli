@@ -1054,6 +1054,9 @@ func WithCertificateFile(opts ...string) GetOption {
 
 func applyFormatter(format string, value interface{}) string {
 	if strings.Contains(format, "%") {
+		if text, ok := value.(string); ok {
+			return iterator.FormatValue(format, text)
+		}
 		return fmt.Sprintf(format, value)
 	}
 	// format is a fixed string
@@ -1426,7 +1429,7 @@ func (r *RequestInputIterators) InputRef(cmd *cobra.Command, name, value, format
 		if v == "" || format == "" {
 			return v, nil
 		}
-		return fmt.Sprintf(format, v), nil
+		return iterator.FormatValue(format, v), nil
 	})
 }
 

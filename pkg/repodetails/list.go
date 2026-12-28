@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
@@ -114,10 +115,11 @@ func RunList(cmd *cobra.Command, f *cmdutil.Factory, spec ListSpec) error {
 	})
 }
 
-// FormatTerm returns fmt.Sprintf(format, value), or "" for an empty value.
+// FormatTerm returns a condition of a query: format with the escaped value, or
+// "" for an empty value.
 func FormatTerm(format, value string) string {
 	if value == "" {
 		return ""
 	}
-	return fmt.Sprintf(format, value)
+	return fmt.Sprintf(format, c8ydata.EscapeFilterValue(value))
 }

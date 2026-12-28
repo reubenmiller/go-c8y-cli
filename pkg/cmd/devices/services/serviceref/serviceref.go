@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 )
 
@@ -58,7 +59,7 @@ func ResolveID(ctx context.Context, client *apiv2.Client, deviceRef, idRef strin
 		return idRef, nil
 	}
 	opt := childadditions.ListOptions{
-		Query: fmt.Sprintf("(type eq '%s') and (name eq '%s')", ServiceType, idRef),
+		Query: fmt.Sprintf("(type eq '%s') and (name eq '%s')", ServiceType, c8ydata.EscapeFilterValue(idRef)),
 	}
 	opt.PageSize = 1
 	for mo, err := range client.ManagedObjects.ChildAdditions.ListAll(ctx, deviceID, opt).Items() {

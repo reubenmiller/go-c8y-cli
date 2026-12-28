@@ -72,7 +72,7 @@ Create a webssh configuration with a custom hostname and port (with ssh key auth
         [string]
         $Username,
 
-        # Username
+        # Password
         [Parameter()]
         [string]
         $Password,

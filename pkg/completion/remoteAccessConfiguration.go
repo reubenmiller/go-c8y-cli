@@ -29,21 +29,21 @@ func findRemoteAccessConfigurations(flagConfiguration string, flagDevice string,
 		_ = cmd.RegisterFlagCompletionFunc(flagConfiguration, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 			client, err := clientFunc()
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 
 			deviceNames, err := GetFlagStringValues(cmd, flagDevice)
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 
 			// stop if no device is given otherwise there will be too many service name conflicts
 			if len(deviceNames) == 0 {
-				return []string{fmt.Errorf("device is required. %w", ErrNotFound).Error()}, cobra.ShellCompDirectiveError
+				return Message(errMissingFlag(flagDevice))
 			}
 
 			if deviceNames[0] == "" {
-				return []string{fmt.Errorf("device is required. %w", ErrNotFound).Error()}, cobra.ShellCompDirectiveError
+				return Message(errMissingFlag(flagDevice))
 			}
 			deviceName := deviceNames[0]
 
@@ -55,10 +55,10 @@ func findRemoteAccessConfigurations(flagConfiguration string, flagDevice string,
 				// lookup via name
 				devices, err := findDevicesByName(client, deviceName, 100)
 				if err != nil {
-					return []string{err.Error()}, cobra.ShellCompDirectiveError
+					return Message(err)
 				}
 				if len(devices) == 0 {
-					return []string{"DeviceNotFound"}, cobra.ShellCompDirectiveError
+					return Message(fmt.Errorf("device %q %w", deviceName, ErrNotFound))
 				}
 				deviceID = devices[0].ID()
 			}
@@ -70,14 +70,13 @@ func findRemoteAccessConfigurations(flagConfiguration string, flagDevice string,
 				racfg.ListOptions{},
 			).Collect()
 			if err != nil {
-				values := []string{fmt.Sprintf("error. %s", err)}
-				return values, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 
 			values := []string{}
 			namePattern, err := matcher.ConvertWildcardToRegex("*" + toComplete + "*")
 			if err != nil {
-				return []string{err.Error()}, cobra.ShellCompDirectiveError
+				return Message(err)
 			}
 			for _, item := range configs {
 				if configType != "" && !strings.EqualFold(item.Protocol(), configType) {

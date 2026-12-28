@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It finds a device and a software version with a quote in the name:
+    command: |
+      BASE="cli-quote-$$-$(date +%s)"
+      NAME="$BASE it's"
+      ID=$(c8y devices create --name "$NAME" --force --select id --output csv)
+      SW=$(c8y software create --name "$BASE sw's" --force --select id --output csv)
+      trap 'c8y devices delete --id "$ID" --force > /dev/null; c8y software delete --id "$SW" --force > /dev/null' EXIT
+      same() { [ -n "$2" ] && [ "$2" = "$3" ] && echo "$1" || echo "$1: got $2, want $3"; }
+      same "list" "$(c8y devices list --name "$NAME" --select id --output csv)" "$ID"
+      same "written twice" "$(c8y devices list --name "$BASE it''s" --select id --output csv)" "$ID"
+      same "get" "$(c8y devices get --id "$NAME" --select id --output csv)" "$ID"
+      same "find" "$(c8y inventory find --name "$BASE*'*" --type "" --select id --output csv 2>/dev/null | sort | head -1)" "$(printf '%s\n' "$ID" "$SW" | sort | head -1)"
+      V1=$(c8y software versions upsert --software "$BASE sw's" --version "1.0'a" --url u --force --select id --output csv)
+      same "version" "$(c8y software versions upsert --software "$BASE sw's" --version "1.0'a" --url u --force --select id --output csv)" "$V1"
+      same "versions list" "$(c8y software versions list --software "$SW" --version "1.0'a" --select id --output csv)" "$V1"
+    exit-code: 0
+    stdout:
+      exactly: |
+        list
+        written twice
+        get
+        find
+        version
+        versions list

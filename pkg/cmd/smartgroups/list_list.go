@@ -132,10 +132,10 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		// Always scope to smart groups (type c8y_DynamicGroup); a plain inventory
 		// query would also return ordinary devices/groups.
 		q.AddFilterEqStr("type", smartgroups.TypeDynamicGroup).
-			AddFilterEqStr("name", in.String("name")).
-			AddFilterEqStr("c8y_DeviceQueryString", in.String("deviceQuery")).
+			AddFilterEqStr("name", in.FilterString("name")).
+			AddFilterEqStr("c8y_DeviceQueryString", in.FilterString("deviceQuery")).
 			HasFragment(in.String("fragmentType")).
-			AddFilterEqStr("owner", in.String("owner"))
+			AddFilterEqStr("owner", in.FilterString("owner"))
 
 		if in.Bool("onlyInvisible") {
 			q.AddFilterPart("has(c8y_IsDynamicGroup.invisible)")

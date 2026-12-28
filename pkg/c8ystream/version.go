@@ -66,8 +66,6 @@ func (in *Resolver) CheckVersionKey(v VersionInput, fragment, objectType string)
 		return cmderrors.NewUserError("a version is required to find the object. Use --version")
 	case strings.Contains(v.Version, "*"):
 		return cmderrors.NewUserError(`"*" is a wildcard and cannot be part of the version`)
-	case strings.Contains(v.Version, "'"):
-		return cmderrors.NewUserError("a quote cannot be part of the version, as the version could not be found again")
 	case v.Parsed.Version != "" && v.Parsed.Version != v.Version:
 		return cmderrors.NewUserError(fmt.Sprintf("the body has another version (%s) than --version (%s)", v.Parsed.Version, v.Version))
 	}

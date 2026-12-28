@@ -124,7 +124,7 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		// Always scope to device profiles (type c8y_Profile); a plain inventory
 		// query would also return ordinary devices/managed objects.
 		q.AddFilterEqStr("type", deviceprofiles.TypeProfile).
-			AddFilterEqStr("name", in.String("name"))
+			AddFilterEqStr("name", in.FilterString("name"))
 		q.AddOrderBy(orderByValue)
 
 		opt := deviceprofiles.ListOptions{Query: q.Build()}

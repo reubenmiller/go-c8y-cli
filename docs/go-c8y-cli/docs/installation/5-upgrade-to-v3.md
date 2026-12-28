@@ -109,6 +109,7 @@ Commands which only read, such as `applications get --id` or `tenants get --id`,
 - An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.
 - If a script sets `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` itself, an expired token causes a login. Version 2 failed with status 401.
 - A flag which takes a device, a group or another object also accepts an external id (`ext:c8y_Serial:ABC123`) or an inventory query (`query:...`), see [reference by name](../concepts/reference-by-name.md).
+- A name or version with a single quote works as you write it, for example `devices list --name "it's"`. Version 2 sent the quote unchanged and the platform refused the query with status 422, unless you wrote the quote twice (`it''s`). Filter flags such as `--name` still accept that. A flag which takes an object, such as `--device`, does not: write the name with one quote.
 - An alias or an extension with the name `mqtt` or `smartrest` is hidden by the new built-in command. Use another name for it.
 - `c8y mqtt` sends and receives MQTT messages as a device.
 - `c8y smartrest` sends, converts and looks up SmartREST messages.
