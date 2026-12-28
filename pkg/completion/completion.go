@@ -3,8 +3,8 @@ package completion
 import (
 	"context"
 	"fmt"
-	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
@@ -58,9 +58,8 @@ func queryManagedObjects(client *apiv2.Client, query string, size int) ([]jsonmo
 // findDevicesByName returns the devices whose name matches the given name (wildcards are supported).
 // A device can also be given in one of the forms id:, name:, ext: and query: (see c8ystream.ObjectRef).
 func findDevicesByName(client *apiv2.Client, name string, size int) ([]jsonmodels.ManagedObject, error) {
-	switch scheme, _, _ := strings.Cut(name, ":"); scheme {
-	case "id", "name", "ext", "query":
-		id, err := client.Devices.ResolveID(context.Background(), name, nil)
+	if scheme, rest, ok := c8ydata.SplitReference(name); ok {
+		id, err := client.Devices.ResolveID(context.Background(), scheme+":"+rest, nil)
 		if err != nil {
 			return nil, err
 		}
