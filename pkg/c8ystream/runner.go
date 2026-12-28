@@ -808,6 +808,9 @@ func (r *Runner) run(newProducer func() Producer) error {
 	if r.consoleRenderer != nil && r.commandColumns() {
 		r.consoleRenderer.defaults = r.defaultColumns
 	}
+	if r.commandRowColumns() {
+		startRowsWith(renderer, r.defaultColumns)
+	}
 
 	pipeline := []output.Stage{collector.Stage()}
 	pipeline = append(pipeline, stages...)

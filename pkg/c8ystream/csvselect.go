@@ -114,6 +114,7 @@ type selectionCSVRenderer struct {
 	w          io.Writer
 	cols       *columnSelector
 	all        *shape.Selector // every property, while no columns are resolved
+	first      *shape.Selector // the first columns, before the ones of all (see startWith)
 	separator  string
 	completion bool // the rows are lines of the completion format
 	header     bool
@@ -139,11 +140,27 @@ func newSelectionCSVRenderer(w io.Writer, cfg *config.Config, cols *columnSelect
 	}
 }
 
+// startWith sets the first columns, which the rows have also without a value.
+// They are used while no columns are resolved, and the other properties follow.
+func (e *selectionCSVRenderer) startWith(columns []string) {
+	rest := []string{"**"}
+	for _, column := range columns {
+		rest = append(rest, "!"+column, "!"+column+".**")
+	}
+	e.first = shape.NewSelector(columns...)
+	e.all = shape.NewSelector(rest...)
+}
+
 func (e *selectionCSVRenderer) Write(doc jsondoc.JSONDoc) error {
 	sel := e.cols.get()
+	var first *shape.Selection
 	if sel == nil {
 		// no view applies (yet): every property of the document
 		sel = e.all
+		if e.first != nil {
+			// a document which is not an object fails below too
+			first, _ = e.first.Apply(doc.Raw())
+		}
 	}
 	selection, err := sel.Apply(doc.Raw())
 	if err != nil {
@@ -158,7 +175,11 @@ func (e *selectionCSVRenderer) Write(doc jsondoc.JSONDoc) error {
 		// as v2.60.0: the end of the row is trimmed, and a document without any
 		// of the values prints no line. The start is kept, as an empty first
 		// column of tsv is a tab.
-		row = strings.TrimRightFunc(selection.CSV(e.separator), unicode.IsSpace)
+		row = selection.CSV(e.separator)
+		if first != nil {
+			row = joinColumns(first.CSV(e.separator), row, len(selection.Keys()), e.separator)
+		}
+		row = strings.TrimRightFunc(row, unicode.IsSpace)
 	}
 	if row == "" {
 		return nil
@@ -166,7 +187,11 @@ func (e *selectionCSVRenderer) Write(doc jsondoc.JSONDoc) error {
 	// the header comes from the first document with a value
 	if e.header && !e.headerDone {
 		e.headerDone = true
-		if _, err := io.WriteString(e.w, e.headerRow(selection)+"\n"); err != nil {
+		header := e.headerRow(selection)
+		if first != nil {
+			header = joinColumns(e.headerRow(first), header, len(selection.Keys()), e.separator)
+		}
+		if _, err := io.WriteString(e.w, header+"\n"); err != nil {
 			return err
 		}
 	}
@@ -175,6 +200,13 @@ func (e *selectionCSVRenderer) Write(doc jsondoc.JSONDoc) error {
 }
 
 func (e *selectionCSVRenderer) Close() error { return nil }
+
+func joinColumns(first, rest string, restCount int, separator string) string {
+	if restCount == 0 {
+		return first
+	}
+	return first + separator + rest
+}
 
 // headerRow joins the selection's display keys (alias applied, the integer-key
 // marker stripped) with the separator.

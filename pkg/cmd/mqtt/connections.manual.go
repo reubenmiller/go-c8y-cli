@@ -55,7 +55,9 @@ func newCmdConnections(f *cmdutil.Factory) *cobra.Command {
 				return err
 			}
 			// tenant and user early: two tenants can use the same client ID
-			r.FixedTable(c8ystream.FixedTable{Columns: []string{"clientId", "tenant", "user", "endpoint", "command", "pid", "state", "clients", "host", "startedAt", "topics"}})
+			columns := []string{"clientId", "tenant", "user", "endpoint", "command", "pid", "state", "clients", "host", "startedAt", "topics"}
+			r.FixedTable(c8ystream.FixedTable{Columns: columns})
+			r.DefaultColumns(columns...) // csv
 			return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 				infos, err := mqttshare.List(in.Context())
 				if err != nil {

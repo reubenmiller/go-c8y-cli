@@ -32,7 +32,8 @@ func (r *Runner) FixedTable(t FixedTable) { r.fixedTable = &t }
 
 // DefaultColumns sets the columns of a table when nothing else names them: a
 // view which matches the documents, --view and --select are used before them.
-// Without them a table has all properties, sorted by name.
+// Without them a table has all properties, sorted by name. The rows of csv and
+// tsv start with them, and the other properties follow, sorted by name.
 func (r *Runner) DefaultColumns(columns ...string) { r.defaultColumns = columns }
 
 // activeTable is the fixed table, or nil when it does not apply
@@ -46,13 +47,27 @@ func (r *Runner) activeTable() *FixedTable {
 // commandColumns reports whether the command chooses the columns of the output:
 // it is a table, and the user did not choose them.
 func (r *Runner) commandColumns() bool {
+	return r.Config.GetOutputFormat() == config.OutputTable && r.noColumnsGiven()
+}
+
+// commandRowColumns reports whether the command chooses the first columns of
+// csv and tsv, see DefaultColumns.
+func (r *Runner) commandRowColumns() bool {
+	switch r.Config.GetOutputFormat() {
+	case config.OutputCSV, config.OutputCSVWithHeader, config.OutputTSV:
+		return len(r.defaultColumns) > 0 && r.noColumnsGiven()
+	default:
+		return false
+	}
+}
+
+func (r *Runner) noColumnsGiven() bool {
 	cfg := r.Config
 	view := cfg.ViewOption()
 	// without a terminal the view is off, unless the user says something else
 	auto := strings.EqualFold(view, config.ViewsAuto) ||
 		(strings.EqualFold(view, config.ViewsOff) && !r.Cmd.Flags().Changed("view"))
-	return auto && cfg.GetOutputFormat() == config.OutputTable && !cfg.RawOutput() &&
-		!cfg.FlattenJSON() && len(cfg.GetJSONSelect()) == 0 && cfg.GetOutputTemplate() == ""
+	return auto && !cfg.RawOutput() && !cfg.FlattenJSON() && len(cfg.GetJSONSelect()) == 0 && cfg.GetOutputTemplate() == ""
 }
 
 func (r *consoleRenderer) useTable(t *FixedTable) {
