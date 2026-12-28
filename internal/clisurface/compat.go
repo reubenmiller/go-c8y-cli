@@ -49,3 +49,23 @@ func CompatLines(root *cobra.Command) []string {
 	})
 	return lines
 }
+
+// CompletedFlags lists the flags of the command tree whose value the shell can
+// complete, as "<command> --<flag>". The lines are sorted.
+func CompletedFlags(root *cobra.Command) []string {
+	var lines []string
+	var visit func(cmd *cobra.Command)
+	visit = func(cmd *cobra.Command) {
+		cmd.LocalFlags().VisitAll(func(f *pflag.Flag) {
+			if _, ok := cmd.GetFlagCompletionFunc(f.Name); ok {
+				lines = append(lines, cmd.CommandPath()+" --"+f.Name)
+			}
+		})
+		for _, child := range cmd.Commands() {
+			visit(child)
+		}
+	}
+	visit(root)
+	slices.Sort(lines)
+	return lines
+}

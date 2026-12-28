@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/tenantoptions"
 	"github.com/spf13/cobra"
@@ -46,6 +47,12 @@ Delete a tenant option
 
 	cmd.Flags().String("category", "", "Tenant Option category (required)")
 	cmd.Flags().String("key", "", "Tenant Option key (required) (accepts pipeline)")
+
+	completion.WithOptions(
+		cmd,
+		completion.WithTenantOptionCategory("category", ccmd.factory.ClientV2),
+		completion.WithTenantOptionKey("key", "category", ccmd.factory.ClientV2),
+	)
 
 	flags.WithOptions(
 		cmd,

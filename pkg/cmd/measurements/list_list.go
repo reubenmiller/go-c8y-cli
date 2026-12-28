@@ -69,6 +69,8 @@ List the last day of measurements for each piped device
 		cmd,
 		completion.WithValidateSet("unit", "imperial", "metric"),
 		completion.WithDevice("device", ccmd.factory.ClientV2),
+		completion.WithDeviceMeasurementValueFragmentType("valueFragmentType", "device", ccmd.factory.ClientV2),
+		completion.WithDeviceMeasurementValueFragmentSeries("valueFragmentSeries", "device", "valueFragmentType", ccmd.factory.ClientV2),
 	)
 
 	flags.WithOptions(

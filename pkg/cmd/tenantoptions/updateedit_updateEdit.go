@@ -54,6 +54,8 @@ Update editable property for an existing tenant option
 	completion.WithOptions(
 		cmd,
 		completion.WithValidateSet("editable", "true", "false"),
+		completion.WithTenantOptionCategory("category", ccmd.factory.ClientV2),
+		completion.WithTenantOptionKey("key", "category", ccmd.factory.ClientV2),
 	)
 
 	flags.WithOptions(
