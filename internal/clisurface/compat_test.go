@@ -103,6 +103,10 @@ func allowedDifferences() map[string]string {
 		"identity find --name",
 		"identity find --type",
 	)
+	add(newCommand, "measurements series", "measurements series list")
+	for _, flag := range []string{"aggregationFunction", "aggregationInterval", "aggregationType", "dateFrom", "dateTo", "device", "series"} {
+		add(newCommand, "measurements series list --"+flag)
+	}
 	for _, command := range []string{"agents upsert", "alarms upsert", "devicegroups upsert", "devices upsert", "inventory upsert", "smartgroups upsert"} {
 		add(newCommand, command)
 		for _, flag := range []string{"data", "template", "templateVars", "processingMode"} {

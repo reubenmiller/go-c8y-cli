@@ -105,6 +105,7 @@ type Runner struct {
 	viewDefinition  *dataview.Definition // the view applied to the output; its column widths apply to tables
 	consoleRenderer *consoleRenderer     // the table/json renderer; nil for csv/tsv
 	fixedTable      *FixedTable          // see FixedTable
+	defaultColumns  []string             // see DefaultColumns
 	index           int64
 	jobLimitReached atomic.Bool // --maxJobs stopped the command with input left
 	noJobLimit      bool        // --maxJobs does not apply, see unlimitedJobs
@@ -803,6 +804,9 @@ func (r *Runner) run(newProducer func() Producer) error {
 	r.applyViewDefinition()
 	if table != nil && r.consoleRenderer != nil {
 		r.consoleRenderer.useTable(table)
+	}
+	if r.consoleRenderer != nil && r.commandColumns() {
+		r.consoleRenderer.defaults = r.defaultColumns
 	}
 
 	pipeline := []output.Stage{collector.Stage()}

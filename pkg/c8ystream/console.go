@@ -42,6 +42,8 @@ type consoleRenderer struct {
 
 	// table replaces the columns of a command with a FixedTable
 	table *FixedTable
+	// defaults are the columns when there is no view (see Runner.DefaultColumns)
+	defaults []string
 }
 
 // newConsoleRenderer builds a console renderer for the json/table/server
@@ -81,6 +83,8 @@ func (r *consoleRenderer) Write(doc jsondoc.JSONDoc) error {
 			raw = shaped
 			r.console.SetHeaderFromInput("", groups)
 		}
+	} else if r.isTable && len(r.defaults) > 0 {
+		r.console.SetHeaderFromInput("", []jsonfilter.KeyGroup{{Pattern: "*", Keys: r.defaults}})
 	} else if r.isTable && len(r.selected) == 0 {
 		r.setAllColumns(raw)
 	} else if r.isTable {

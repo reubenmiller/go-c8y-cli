@@ -87,6 +87,7 @@ var noRequest = map[string]string{
 	"assert text":                                "local: it does not send a request",
 	"operations assert count":                    "reads only, and waits until the count matches",
 	"measurements assert count":                  "reads only, and waits until the count matches",
+	"measurements series list":                   "reads only",
 	"events assert count":                        "reads only, and waits until the count matches",
 	"alarms assert count":                        "reads only, and waits until the count matches",
 	"activitylog list":                           "local: it does not send a request",

@@ -67,6 +67,7 @@ Get a list of series [app_Weather.temperature] and [app_Weather.barometer] for d
 		flags.WithPowershellName("Get-MeasurementSeries"),
 		flags.WithCollectionProperty("-"),
 		flags.WithOutputType("application/json", ""),
+		flags.WithDeprecationNotice("please use 'c8y measurements series list' instead (add --raw for the same output)"),
 	)
 
 	ccmd.SubCommand = subcommand.NewSubCommand(cmd)

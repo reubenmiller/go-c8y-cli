@@ -30,18 +30,29 @@ const minRestWidth = 10
 // FixedTable sets the table of the command
 func (r *Runner) FixedTable(t FixedTable) { r.fixedTable = &t }
 
+// DefaultColumns sets the columns of a table when nothing else names them: a
+// view which matches the documents, --view and --select are used before them.
+// Without them a table has all properties, sorted by name.
+func (r *Runner) DefaultColumns(columns ...string) { r.defaultColumns = columns }
+
 // activeTable is the fixed table, or nil when it does not apply
 func (r *Runner) activeTable() *FixedTable {
+	if r.fixedTable == nil || !r.commandColumns() {
+		return nil
+	}
+	return r.fixedTable
+}
+
+// commandColumns reports whether the command chooses the columns of the output:
+// it is a table, and the user did not choose them.
+func (r *Runner) commandColumns() bool {
 	cfg := r.Config
 	view := cfg.ViewOption()
 	// without a terminal the view is off, unless the user says something else
 	auto := strings.EqualFold(view, config.ViewsAuto) ||
 		(strings.EqualFold(view, config.ViewsOff) && !r.Cmd.Flags().Changed("view"))
-	if r.fixedTable == nil || !auto || cfg.GetOutputFormat() != config.OutputTable || cfg.RawOutput() ||
-		cfg.FlattenJSON() || len(cfg.GetJSONSelect()) > 0 || cfg.GetOutputTemplate() != "" {
-		return nil
-	}
-	return r.fixedTable
+	return auto && cfg.GetOutputFormat() == config.OutputTable && !cfg.RawOutput() &&
+		!cfg.FlattenJSON() && len(cfg.GetJSONSelect()) == 0 && cfg.GetOutputTemplate() == ""
 }
 
 func (r *consoleRenderer) useTable(t *FixedTable) {
