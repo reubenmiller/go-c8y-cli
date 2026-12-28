@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+# It changes the roles of a user group, so it only runs against the fake server
+tests:
+  It gives a user group a role once:
+    command: |
+      c8y usergroups create --name upsertroles --force > /dev/null
+      c8y userroles upsert --group upsertroles --role ROLE_ALARM_READ --force --select role.id --output csv
+      c8y userroles upsert --group upsertroles --role ROLE_ALARM_READ --force --select role.id --output csv
+      c8y userroles getRoleReferenceCollectionFromGroup --group upsertroles --select role.id --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        ROLE_ALARM_READ
+        ROLE_ALARM_READ
+        ROLE_ALARM_READ

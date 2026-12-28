@@ -177,6 +177,10 @@ func allowedDifferences() map[string]string {
 	for _, flag := range []string{"device", "severity", "status", "text", "time"} {
 		add(newCommand, "alarms upsert --"+flag)
 	}
+	add(newCommand, "userroles upsert")
+	for _, flag := range []string{"tenant", "user", "group", "role", "processingMode"} {
+		add(newCommand, "userroles upsert --"+flag)
+	}
 	return allowed
 }
 

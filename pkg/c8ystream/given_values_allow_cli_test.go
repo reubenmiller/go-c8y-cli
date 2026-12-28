@@ -10,6 +10,7 @@ var manualCommands = map[string][]string{
 	"devicemanagement certificate-authority upsert":  {},
 	"devicemanagement certificates upsert":           {"--file", "{cert}"},
 	"identity upsert":                                {"--device", "11", "--name", "a"},
+	"userroles upsert":                               {"--user", "a", "--role", "ROLE_A"},
 	"notification2 subscriptions upsert":             {"--name", "a", "--context", "mo", "--device", "11"},
 	"tenants upsert":                                 {"--domain", "b", "--company", "a", "--adminName", "c", "--adminPass", "Abcdefgh1234!", "--contactName", "d", "--adminEmail", "e@example.com"},
 	"deviceregistration register-basic":              {"--id", "a", "--password", "Abcdefgh1234!"},

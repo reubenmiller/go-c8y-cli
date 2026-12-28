@@ -170,6 +170,17 @@ c8y tenants upsert --domain mycompany.cumulocity.com --contactName "Jane Doe"
 - A subscription cannot be updated. `--replace` deletes and creates it, and needs a session which allows to delete. The new one has another id, a connected consumer gets nothing more and is not told, and waiting messages are lost.
 - `--adminName`, `--adminPass`, `--sendPasswordResetEmail` and `--allowCreateTenants` are only used for a new tenant. A warning says so when the tenant exists.
 
+### Roles
+
+```bash
+c8y userroles upsert --group operators --role ROLE_ALARM_READ
+c8y userroles upsert --user jdoe --role ROLE_ALARM_READ,ROLE_EVENT_READ
+```
+
+- The platform defines the roles, so there is no create command which this one could be the upsert of. It is the upsert of the assignment: a user or a user group gets the role unless it has it. It exists because users look for `upsert` in each command group.
+- It reads the roles of the user or the group first, and sends nothing when the role is one of them. A `*` in the user, group or role is an error.
+- `userroles addRoleToUser` and `addRoleToGroup` can also be repeated: the platform accepts a role which is assigned already.
+
 `userreferences addUserToGroup`, `microservices enable` and `tenants applications enable` need no upsert: a user who is in the group, and an application which the tenant has, are a success.
 
 ## Try it without a tenant
