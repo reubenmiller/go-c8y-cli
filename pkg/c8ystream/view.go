@@ -163,6 +163,20 @@ func findConsoleRenderer(r output.Renderer) *consoleRenderer {
 	return nil
 }
 
+// startRowsWith sets the first columns of the csv and tsv rows of a renderer.
+func startRowsWith(r output.Renderer, columns []string) {
+	switch v := r.(type) {
+	case *selectionCSVRenderer:
+		v.startWith(columns)
+	case *fileTee:
+		v.first = columns
+	case multiRenderer:
+		for _, item := range v {
+			startRowsWith(item, columns)
+		}
+	}
+}
+
 // findFileTee returns the --outputFile writer of a renderer, if any.
 func findFileTee(r output.Renderer) *fileTee {
 	switch v := r.(type) {

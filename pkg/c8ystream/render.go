@@ -153,6 +153,7 @@ type fileTee struct {
 	cfg      *config.Config
 	cols     *columnSelector
 	received func() bool
+	first    []string // see selectionCSVRenderer.startWith
 	sinks    map[string]*fileSink
 	order    []string
 }
@@ -200,6 +201,9 @@ func (t *fileTee) sink(path string) (*fileSink, error) {
 	switch {
 	case columnsInRenderer(t.cfg) && t.cfg.GetOutputFormat() != config.OutputTable:
 		s.r = newTabularFileRenderer(w, t.cfg, t.cols)
+		if r, ok := s.r.(*selectionCSVRenderer); ok && len(t.first) > 0 {
+			r.startWith(t.first)
+		}
 	default:
 		var r output.Renderer = &jsonLinesRenderer{w: w}
 		// table + --select or a view: the document reaching the renderer is

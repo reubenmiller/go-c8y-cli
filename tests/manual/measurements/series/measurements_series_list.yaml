@@ -12,6 +12,15 @@ tests:
         - c8y_Humidity.H,%,50,50
         - c8y_Temperature.T,C,20.5,20.5
 
+  It has the columns of the table in csv:
+    command: |
+      ./manual/measurements/series/values.sh --aggregationInterval 1h --aggregationFunction max,avg -o csvheader
+    exit-code: 0
+    stdout:
+      line-count: 3
+      contains:
+        - time,source.id,series,unit,max,avg
+
   It returns the response of the platform with raw:
     command: |
       ./manual/measurements/series/values.sh --raw --select "series.*.name,truncated" -o json

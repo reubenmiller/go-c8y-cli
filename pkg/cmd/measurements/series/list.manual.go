@@ -37,7 +37,7 @@ func NewListCmd(f *cmdutil.Factory) *ListCmd {
 
 			The output has one item per time and series, with the properties time, source.id, series, unit and one
 			property per aggregation function (min and max by default). Without an aggregation min and max are both
-			the measured value.
+			the measured value. A table, csv and tsv have the columns in this order, with the functions as you gave them.
 			Use --raw to get the response of the platform instead, which has all values in one object.
 
 			The platform returns a limited number of values (5000) and drops the rest. A warning is shown when this happens.
