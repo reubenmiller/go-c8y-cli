@@ -117,9 +117,9 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		if raw := in.String("query"); raw != "" {
 			q.AddFilterPart(raw)
 		}
-		q.AddFilterEqStr("serviceType", in.String("serviceType")).
-			AddFilterEqStr("name", in.String("name")).
-			AddFilterEqStr("status", in.String("status"))
+		q.AddFilterEqStr("serviceType", in.FilterString("serviceType")).
+			AddFilterEqStr("name", in.FilterString("name")).
+			AddFilterEqStr("status", in.FilterString("status"))
 		q.AddOrderBy(orderBy)
 
 		opt := childadditions.ListOptions{Query: q.Build()}

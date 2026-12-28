@@ -149,9 +149,10 @@ func resolveDeviceService(deviceFlag string) resolveFunc {
 			}
 		}
 
-		query := fmt.Sprintf("(type eq 'c8y_Service') and name eq '%s'", value)
+		name := c8ydata.EscapeFilterValue(value)
+		query := fmt.Sprintf("(type eq 'c8y_Service') and name eq '%s'", name)
 		if isID(device) {
-			query = fmt.Sprintf("(type eq 'c8y_Service') and name eq '%s' and (bygroupid(%s))", value, device)
+			query = fmt.Sprintf("(type eq 'c8y_Service') and name eq '%s' and (bygroupid(%s))", name, device)
 		}
 		items, err := r.client.ManagedObjects.List(ctx, managedobjects.ListOptions{
 			Query:             query,

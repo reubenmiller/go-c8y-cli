@@ -11,6 +11,7 @@ import (
 
 	"errors"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/clio"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/jsonUtilities"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/stream"
@@ -43,7 +44,7 @@ func DummyFormatter(v []byte) []byte {
 
 func NewStringFormatter(format string) Formatter {
 	return func(b []byte) []byte {
-		return []byte(fmt.Sprintf(format, b))
+		return []byte(FormatValue(format, string(b)))
 	}
 }
 
@@ -241,4 +242,13 @@ func PeekReader(r *bufio.Reader) error {
 		return ErrNoPipeInput
 	}
 	return nil
+}
+
+// FormatValue returns the format with the value. The value of a comparison in an
+// inventory query, such as (name eq '%s'), is escaped.
+func FormatValue(format, value string) string {
+	if strings.Contains(format, " eq '%s'") {
+		value = c8ydata.EscapeFilterValue(value)
+	}
+	return fmt.Sprintf(format, value)
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareitems"
 	"github.com/spf13/cobra"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
@@ -111,12 +112,12 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 			parts = append(parts, queryTemplate)
 		}
 		if desc := in.String("description"); desc != "" {
-			parts = append(parts, fmt.Sprintf("(description eq '%s')", desc))
+			parts = append(parts, fmt.Sprintf("(description eq '%s')", c8ydata.EscapeFilterValue(desc)))
 		}
 
 		opt := firmwareitems.ListOptions{
-			Name:       in.String("name"),
-			DeviceType: in.String("deviceType"),
+			Name:       in.FilterString("name"),
+			DeviceType: in.FilterString("deviceType"),
 			Query:      strings.Join(parts, " and "),
 		}
 		opt.OrderBy = in.String("orderBy")

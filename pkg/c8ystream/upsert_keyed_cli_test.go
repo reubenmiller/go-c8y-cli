@@ -80,7 +80,7 @@ func serveKeyedUpsert(t *testing.T, c *cli) *[]string {
 				}
 				var object struct{ Name, ServiceType string }
 				_ = json.Unmarshal([]byte(item), &object)
-				name := "name eq '" + object.Name + "'"
+				name := "name eq '" + strings.ReplaceAll(object.Name, "'", "''") + "'"
 				if (has("name eq") && !has(name)) || (has("serviceType eq") && !has("serviceType eq '"+object.ServiceType+"'")) {
 					continue
 				}
@@ -177,7 +177,8 @@ func TestKeyedUpsertCommands(t *testing.T) {
 		{name: "no version", args: "software|versions|upsert|--software|sw", fails: true},
 		{name: "an empty version", args: "software|versions|upsert|--software|sw|--version||--file|" + file, fails: true},
 		{name: "a wildcard version", args: sv + "1.*", fails: true},
-		{name: "a version with a quote", args: sv + "o'neil", fails: true},
+		{name: "a version with a quote", args: sv + "o'neil|--url|u",
+			sent: []string{`POST /inventory/managedObjects/33/childAdditions {"c8y_Global":{},"c8y_Software":{"url":"u","version":"o'neil"},"type":"c8y_SoftwareBinary"}`}, out: "99"},
 		{name: "another version in the body", args: sv + "1|--data|c8y_Software.version=2", fails: true},
 		{name: "another type", args: sv + "1.0.0|--data|type=x", fails: true},
 		{name: "a patch as a version", args: sv + "1.0.0|--data|c8y_Patch.dependency=1", fails: true},

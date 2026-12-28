@@ -149,11 +149,11 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 		// to match the v1 agents query grouping (other has() filters stay
 		// unwrapped, hence AddFilterPart rather than the shared FilterHasFragment).
 		q.AddFilterPart("(has(" + agents.FragmentIsAgent + "))")
-		q.AddFilterEqStr("name", in.String("name")).
-			AddFilterEqStr("type", in.String("type")).
+		q.AddFilterEqStr("name", in.FilterString("name")).
+			AddFilterEqStr("type", in.FilterString("type")).
 			HasFragment(in.String("fragmentType")).
-			AddFilterEqStr("owner", in.String("owner")).
-			AddFilterEqStr("c8y_Availability.status", in.String("availability")).
+			AddFilterEqStr("owner", in.FilterString("owner")).
+			AddFilterEqStr("c8y_Availability.status", in.FilterString("availability")).
 			AddFilterOp("c8y_Availability.lastMessage", "le", in.Time("lastMessageDateTo")).
 			AddFilterOp("c8y_Availability.lastMessage", "ge", in.Time("lastMessageDateFrom")).
 			AddFilterOp("creationTime.date", "le", in.Time("creationTimeDateTo")).

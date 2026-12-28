@@ -24,7 +24,7 @@ func WithFirmwareVersion(flagVersion string, flagNameFirmware string, clientFunc
 			versionPattern := "*" + toComplete + "*"
 			opt := managedobjects.ListOptions{
 				// Only filter by version name
-				Query:             fmt.Sprintf("$filter=(type eq '%s') and (not(has(c8y_Patch))) and (c8y_Firmware.version eq '%s') $orderby=c8y_Firmware.version,creationTime", versionType, versionPattern),
+				Query:             queryf("$filter=(type eq '%s') and (not(has(c8y_Patch))) and (c8y_Firmware.version eq '%s') $orderby=c8y_Firmware.version,creationTime", versionType, versionPattern),
 				GetOptions:        managedobjects.GetOptions{WithParents: true},
 				PaginationOptions: pageSize(100),
 			}
@@ -38,17 +38,17 @@ func WithFirmwareVersion(flagVersion string, flagNameFirmware string, clientFunc
 			if err == nil && firmwareName != "" {
 				// Filter firmware versions by firmware
 				if c8ydata.IsID(firmwareName) {
-					opt.Query = fmt.Sprintf(
+					opt.Query = queryf(
 						"$filter=(type eq '%s') and (not(has(c8y_Patch))) and (c8y_Firmware.version eq '%v') and (bygroupid(%s)) $orderby=c8y_Firmware.version,creationTime",
 						versionType, versionPattern, firmwareName,
 					)
 				} else {
 					// Lookup by name
 					packages, err := listManagedObjects(client, managedobjects.ListOptions{
-						Query: fmt.Sprintf("$filter=(type eq '%s') and name eq '%s' $orderby=name,creationTime", "c8y_Firmware", firmwareName),
+						Query: queryf("$filter=(type eq '%s') and name eq '%s' $orderby=name,creationTime", "c8y_Firmware", firmwareName),
 					})
 					if err == nil && len(packages) > 0 {
-						opt.Query = fmt.Sprintf(
+						opt.Query = queryf(
 							"$filter=(type eq '%s') and (not(has(c8y_Patch))) and (c8y_Firmware.version eq '%v') and (bygroupid(%s)) $orderby=c8y_Firmware.version,creationTime",
 							versionType, versionPattern, packages[0].ID())
 					}

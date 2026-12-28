@@ -1,7 +1,6 @@
 package iterator
 
 import (
-	"fmt"
 	"io"
 	"sync/atomic"
 )
@@ -22,7 +21,7 @@ func (i *SliceIterator) GetNext() (line []byte, input interface{}, err error) {
 	} else {
 		value := i.values[nextIndex-1]
 		if i.format != "" {
-			value = fmt.Sprintf(i.format, value)
+			value = FormatValue(i.format, value)
 		}
 		line = []byte(value)
 	}

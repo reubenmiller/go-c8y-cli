@@ -3,7 +3,6 @@ package iterator
 import (
 	"bufio"
 	"bytes"
-	"fmt"
 	"io"
 	"os"
 	"sync"
@@ -61,7 +60,7 @@ func (i *FileContentsIterator) GetNext() (line []byte, input interface{}, err er
 	}
 	value := bytes.TrimRight(line, "\n")
 	if i.format != "" {
-		value = []byte(fmt.Sprintf(i.format, value))
+		value = []byte(FormatValue(i.format, string(value)))
 	}
 	return value, value, err
 }

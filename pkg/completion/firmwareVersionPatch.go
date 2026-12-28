@@ -24,7 +24,7 @@ func WithFirmwarePatch(flagVersion string, flagNameFirmware string, clientFunc C
 			versionPattern := "*" + toComplete + "*"
 			opt := managedobjects.ListOptions{
 				// Only filter by version name
-				Query:             fmt.Sprintf("(type eq '%s') and has(c8y_Patch) and (c8y_Firmware.version eq '%s')", versionType, versionPattern),
+				Query:             queryf("(type eq '%s') and has(c8y_Patch) and (c8y_Firmware.version eq '%s')", versionType, versionPattern),
 				GetOptions:        managedobjects.GetOptions{WithParents: true},
 				PaginationOptions: pageSize(100),
 			}
@@ -38,17 +38,17 @@ func WithFirmwarePatch(flagVersion string, flagNameFirmware string, clientFunc C
 			if err == nil && firmwareName != "" {
 				// Filter firmware versions by firmware
 				if c8ydata.IsID(firmwareName) {
-					opt.Query = fmt.Sprintf(
+					opt.Query = queryf(
 						"(type eq '%s') and (not(has(c8y_Patch))) and (name eq '%v') and (bygroupid(%s))",
 						versionType, versionPattern, firmwareName,
 					)
 				} else {
 					// Lookup by name
 					packages, err := listManagedObjects(client, managedobjects.ListOptions{
-						Query: fmt.Sprintf("(type eq '%s') and name eq '%s'", "c8y_Firmware", firmwareName),
+						Query: queryf("(type eq '%s') and name eq '%s'", "c8y_Firmware", firmwareName),
 					})
 					if err == nil && len(packages) > 0 {
-						opt.Query = fmt.Sprintf(
+						opt.Query = queryf(
 							"(type eq '%s') and (has(c8y_Patch)) and (c8y_Firmware.version eq '%v') and (bygroupid(%s))",
 							versionType, versionPattern, packages[0].ID())
 					}

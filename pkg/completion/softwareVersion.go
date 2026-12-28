@@ -26,7 +26,7 @@ func findSoftwareVersions(client *apiv2.Client, software string, versionPattern 
 	}
 
 	return listManagedObjects(client, managedobjects.ListOptions{
-		Query:             fmt.Sprintf("$filter=(c8y_Software.version eq '%s') and bygroupid(%s) $orderby=c8y_Software.version,creationTime", versionPattern, software),
+		Query:             queryf("$filter=(c8y_Software.version eq '%s') and bygroupid(%s) $orderby=c8y_Software.version,creationTime", versionPattern, software),
 		GetOptions:        managedobjects.GetOptions{WithParents: true},
 		PaginationOptions: pageSize(100),
 	})

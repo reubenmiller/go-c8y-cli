@@ -128,10 +128,10 @@ func (n *ListCmd) RunE(cmd *cobra.Command, args []string) error {
 
 		opt := configuration.ListOptions{
 			Query:             extraFilter,
-			ConfigurationType: in.String("configurationType"),
-			Name:              in.String("name"),
-			DeviceType:        in.String("deviceType"),
-			Description:       in.String("description"),
+			ConfigurationType: in.FilterString("configurationType"),
+			Name:              in.FilterString("name"),
+			DeviceType:        in.FilterString("deviceType"),
+			Description:       in.FilterString("description"),
 			OrderBy:           orderByValue,
 			// an empty --orderBy sends no $orderby (walked by _id unless the
 			// strategy is offset)

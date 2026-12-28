@@ -55,7 +55,7 @@ func WithDeviceService(flagService string, flagDevice string, clientFunc ClientF
 				deviceName = devices[0].Name()
 			}
 
-			query := fmt.Sprintf("type eq 'c8y_Service' and name eq '%s' and bygroupid(%s)", serviceNamePattern, deviceID)
+			query := queryf("type eq 'c8y_Service' and name eq '%s' and bygroupid(%s)", serviceNamePattern, deviceID)
 
 			items, err := listManagedObjects(client, managedobjects.ListOptions{
 				Query:             query,

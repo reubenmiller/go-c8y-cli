@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/fileguard"
@@ -304,6 +305,12 @@ func (in *Resolver) FirstString(flag string) string {
 		}
 	}
 	return ""
+}
+
+// FilterString is String for a value which is compared in an inventory query,
+// see [c8ydata.FilterValue].
+func (in *Resolver) FilterString(flag string) string {
+	return c8ydata.FilterValue(in.String(flag))
 }
 
 // StringSlice returns a string-slice flag's value, resolving any `-`/`-.path`

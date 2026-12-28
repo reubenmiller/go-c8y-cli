@@ -70,7 +70,7 @@ func findDevicesByName(client *apiv2.Client, name string, size int) ([]jsonmodel
 		}
 		return []jsonmodels.ManagedObject{res.Data}, nil
 	}
-	return queryManagedObjects(client, fmt.Sprintf("(name eq '%s') and has(%s)", name, "c8y_IsDevice"), size)
+	return queryManagedObjects(client, queryf("(name eq '%s') and has(%s)", name, "c8y_IsDevice"), size)
 }
 
 // formatManagedObject formats a managed object as "name<TAB>type | id: <id>"
