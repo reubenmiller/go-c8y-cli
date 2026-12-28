@@ -106,7 +106,12 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 	}
 
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(serviceref.First(in.StringSlice("device"))), nil)
+		// the value of the driver flag, which also is the piped device
+		device := in.String("device")
+		if device == "" {
+			device = serviceref.First(in.StringSlice("device"))
+		}
+		parentID, err := client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.DeviceRef(device), nil)
 		if err != nil {
 			return nil, err
 		}

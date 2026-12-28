@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates a device service once:
+    command: |
+      NAME="cli-upsert-svc-$$-$(date +%s)"
+      ID=$(c8y devices create --name "$NAME" --force --select id --output csv)
+      cleanup() { c8y devices delete --id "$ID" --cascade --force > /dev/null; }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y devices services upsert --device "$ID" --name ntp --serviceType systemd --status up
+      m c8y devices services upsert --device "$ID" --name ntp --serviceType systemd --status up
+      m c8y devices services upsert --device "$NAME" --name ntp --status down
+      m c8y devices services upsert --device "$ID" --name ntp --status up --createOnly
+      echo "$ID" | m c8y devices services upsert --name "it's" --serviceType systemd --status up
+      echo "$ID" | m c8y devices services upsert --name "it's" --serviceType systemd --status up
+      echo "$ID" | m c8y devices services create --name piped --serviceType systemd --status up
+      c8y devices services list --device "$ID" --select id --output csv |
+        c8y inventory get --select name,serviceType,status --output csv | sort
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        POST
+        GET
+        POST
+        it's,systemd,up
+        ntp,systemd,down
+        piped,systemd,up

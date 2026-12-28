@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates an application once:
+    command: |
+      NAME="cli-upsert-app-$$-$(date +%s)"
+      cleanup() {
+        ID=$(c8y applications get --id "$NAME" --select id --output csv)
+        [ -n "$ID" ] && c8y applications delete --id "$ID" --force > /dev/null
+      }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y applications upsert --name "$NAME" --type EXTERNAL --key "$NAME-key" --externalUrl https://example.com/a
+      m c8y applications upsert --name "$NAME" --type EXTERNAL --key "$NAME-key" --externalUrl https://example.com/a
+      m c8y applications upsert --name "$NAME" --externalUrl https://example.com/b
+      echo "$NAME" | m c8y applications upsert --externalUrl https://example.com/b
+      m c8y applications upsert --name "$NAME" --externalUrl https://example.com/c --createOnly
+      c8y applications get --id "$NAME" --select type,externalUrl --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        GET
+        EXTERNAL,https://example.com/b

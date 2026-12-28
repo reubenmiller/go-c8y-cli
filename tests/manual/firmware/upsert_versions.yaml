@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates firmware versions and patches once:
+    command: |
+      NAME="cli-upsert-fwv-$$-$(date +%s)"
+      cleanup() {
+        for id in $(c8y firmware list --name "$NAME" --select id --output csv); do
+          c8y firmware delete --id "$id" --forceCascade --force > /dev/null
+        done
+      }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+      c8y firmware create --name "$NAME" --force > /dev/null
+
+      m c8y firmware versions upsert --firmware "$NAME" --version 1.0.0 --url https://example.com/a
+      m c8y firmware versions upsert --firmware "$NAME" --version 1.0.0 --url https://example.com/a
+
+      m c8y firmware patches upsert --firmware "$NAME" --version 1.0.1 --dependencyVersion 1.0.0 --url https://example.com/p
+      m c8y firmware patches upsert --firmware "$NAME" --version 1.0.1 --dependencyVersion 1.0.0 --url https://example.com/p
+      m c8y firmware patches upsert --firmware "$NAME" --version 1.0.1 --dependencyVersion 0.9.0
+      m c8y firmware patches upsert --firmware "$NAME" --version 1.0.1 --url https://example.com/q
+      m c8y firmware patches upsert --firmware "$NAME" --version 1.0.1 --createOnly --dependencyVersion 0.1.0
+      c8y firmware patches list --firmware "$NAME" --select c8y_Patch.dependency,c8y_Firmware.url --output csv
+      c8y firmware versions list --firmware "$NAME" --select c8y_Firmware.version --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        POST
+        GET
+        PUT
+        PUT
+        GET
+        0.9.0,https://example.com/q
+        1.0.0

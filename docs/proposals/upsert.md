@@ -99,6 +99,55 @@ The `Upsert` of software, firmware and configuration follows the same rules, so 
 - A new item needs a name, also with an external id.
 - With `--file` an existing configuration is always updated, as the file is uploaded again. Nothing is uploaded with `--createOnly` for a configuration which exists, or when the upsert fails.
 
+### Versions, patches and services
+
+```bash
+c8y software versions upsert --software python3-requests --version 1.0.0 --url https://example.com/a.deb
+c8y firmware versions upsert --firmware iot-linux --version 1.0.0 --file iot-linux-1.0.0.mender
+c8y firmware patches upsert --firmware iot-linux --version 1.0.1 --dependencyVersion 1.0.0 --url https://example.com/p
+c8y devices services upsert --device 12345 --name ntp --serviceType systemd --status up
+```
+
+| Command | The object is found by |
+|---|---|
+| `software versions upsert`, `firmware versions upsert` | the package and the version |
+| `firmware patches upsert` | the firmware and the version |
+| `devices services upsert` | the device, the name and, when given, the service type |
+
+- They follow the rules above: one match, or nothing is sent. They have `--createOnly`.
+- A version with a quote or a `*` is refused, as it could not be found again.
+- With `--file` an existing version or patch is always updated, as the file is uploaded again. `--url` wins over `--file`.
+- A new file or url replaces the old one, and the binary which was uploaded for the old url is deleted.
+- A patch only gets the given dependency and url. A new patch needs `--dependencyVersion`.
+
+### Users, groups, options, rules, applications, profiles and remote access
+
+```bash
+c8y users upsert --userName jdoe --email jdoe@example.com --sendPasswordResetEmail
+c8y usergroups upsert --name operators --description "Operators of the plant"
+c8y tenantoptions upsert --category myapp --key mode --value on
+c8y retentionrules upsert --dataType ALARM --maximumAge 180
+c8y applications upsert --name myapp --type HOSTED --key myapp-key --contextPath myapp
+c8y deviceprofiles upsert --name "python3-requests" --deviceType c8y_Linux
+c8y remoteaccess configurations upsert-webssh --device 12345 --username admin --password "$PASSWORD"
+```
+
+| Command | The object is found by |
+|---|---|
+| `users upsert` | the user name (`--userName`), in `--tenant` |
+| `usergroups upsert` | the name, in `--tenant` |
+| `tenantoptions upsert` | the category and the key |
+| `retentionrules upsert` | the data type, fragment type, type and source, a missing one is `*` |
+| `applications upsert` | the name and, when given, the type, among the applications of the current tenant |
+| `deviceprofiles upsert` | `--id`, else the name, as `devicegroups upsert` |
+| `remoteaccess configurations upsert-passthrough`, `-webssh`, `-vnc`, `-telnet` | the device, the name and the protocol |
+
+- They follow the rules above: one match, or nothing is sent. An empty key, also one of an unset variable, is an error. So is a key in `--data` which says something else than the flag or the piped value.
+- The defaults of the create commands (a maximum age of 365 days, a hostname, a port, a credentials type) are only used for a new object.
+- `--password`, `--sendPasswordResetEmail` and `--shouldResetPassword` are only used for a new user. A warning says so when the user exists.
+- Values which the platform does not return are sent each time: `resourcesPassword` of an application, an encrypted tenant option (`credentials.*`), and the password and private key of a remote access configuration.
+- A remote access configuration with a password or private key can only be changed together with it. A given password or private key sets the matching credentials type.
+
 ## Try it without a tenant
 
 The SDK has a small fake platform. In a checkout of this branch:
