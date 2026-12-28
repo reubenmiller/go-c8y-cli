@@ -17,13 +17,16 @@ c8y tenants applications disable [flags]
 ```
 $ c8y tenants applications disable --tenant "t12345" --application "myMicroservice"
 Disable an application of a tenant by name
+
+$ c8y tenants applications disable --tenant "t12345" --application "cockpit,myMicroservice"
+Disable several applications of a tenant
         
 ```
 
 ### Options
 
 ```
-      --application string      Application id (required) (accepts pipeline)
+      --application string      Application id or name, or a comma-separated list of them (required) (accepts pipeline)
       --processingMode string   Cumulocity processing mode
       --tenant string           Tenant id. Defaults to current tenant (based on credentials)
 ```

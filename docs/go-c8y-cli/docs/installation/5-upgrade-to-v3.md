@@ -120,6 +120,8 @@ These commands use every user or group of `--user a,b` and `--group a,b`. Versio
 - `userreferences addUserToGroup` and `deleteUserFromGroup`
 - `userroles addRoleToUser`, `addRoleToGroup`, `deleteRoleFromUser` and `deleteRoleFromGroup`
 
+`tenants applications enable` and `disable` use every application of `--application a,b`. Version 2 used one of them and ignored the others.
+
 ## New in version 3
 
 - An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.

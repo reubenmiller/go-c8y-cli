@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+# Changes the applications of tenants, so it only runs against the fake server. The fake server does
+# not keep the applications of a tenant, so the tests check the requests.
+tests:
+  Every given application is enabled and disabled:
+    command: |
+      m() { "$@" --force --outputTemplate "request.method + ' ' + request.path" --output json </dev/null | sed -E 's#/[0-9]+$#/ID#'; }
+
+      m c8y tenants applications enable --tenant t100 --application cockpit,administration
+      m c8y tenants applications disable --tenant t100 --application cockpit,administration
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST /tenant/tenants/t100/applications
+        POST /tenant/tenants/t100/applications
+        DELETE /tenant/tenants/t100/applications/ID
+        DELETE /tenant/tenants/t100/applications/ID
+
+  Nothing is changed when one of the applications is unknown:
+    command: |
+      c8y tenants applications enable --tenant t101 --application cockpit,does-not-exist --force --verbose </dev/null
+    exit-code: 4
+    stderr:
+      contains:
+        - does-not-exist
+        - "Sending request: GET"
+      not-contains:
+        - "Sending request: POST"
+
+  Every given application is enabled for piped tenants:
+    command: |
+      printf 't102\nt103\n' | c8y tenants applications enable --tenant - --application cockpit,administration --force --outputTemplate "request.path" --output json
+    exit-code: 0
+    stdout:
+      exactly: |
+        /tenant/tenants/t102/applications
+        /tenant/tenants/t102/applications
+        /tenant/tenants/t103/applications
+        /tenant/tenants/t103/applications
+
+  The confirmation names the application and the tenant:
+    command: |
+      env -u C8Y_SETTINGS_CI C8Y_MODE=dev c8y tenants applications disable --tenant t104 --application cockpit,administration </dev/null
+    config:
+      env:
+        # no CI mode, see tests/offline/confirm
+        CI: "false"
+        BUILD_ID: ""
+        BUILD_NUMBER: ""
+        RUN_ID: ""
+    exit-code: 101
+    stderr:
+      contains:
+        - "[application=cockpit ("
+        - "tenant=t104]"

@@ -17,13 +17,19 @@ c8y tenants applications enable [flags]
 ```
 $ c8y tenants applications enable --tenant "t12345" --application "myMicroservice"
 Enable an application of a tenant by name
+
+$ c8y tenants applications enable --tenant "t12345" --application "cockpit,myMicroservice"
+Enable several applications of a tenant
+
+$ c8y tenants list | c8y tenants applications enable --tenant - --application "myMicroservice"
+Enable an application of several tenants (using pipeline)
         
 ```
 
 ### Options
 
 ```
-      --application string         Application id (required) (accepts pipeline)
+      --application string         Application id or name, or a comma-separated list of them (required) (accepts pipeline)
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --processingMode string      Cumulocity processing mode
       --template string            Body template

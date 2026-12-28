@@ -22,7 +22,7 @@ Disable an application of a tenant
     [Alias()]
     [OutputType([object])]
     Param(
-        # Application id (required)
+        # Application id or name, or a comma-separated list of them (required)
         [Parameter(Mandatory = $true,
                    ValueFromPipeline=$true,
                    ValueFromPipelineByPropertyName=$true)]
