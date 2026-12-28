@@ -86,7 +86,7 @@ Create the user only when it does not exist. One which exists is returned unchan
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
-		flags.WithExtendedPipelineSupport("userName", "userName", false, "id"),
+		flags.WithExtendedPipelineSupport("userName", "userName", false, "userName", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.user+json", ""),
 	)

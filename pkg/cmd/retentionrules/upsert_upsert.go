@@ -2,10 +2,12 @@ package retentionrules
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
@@ -39,6 +41,8 @@ func NewUpsertCmd(f *cmdutil.Factory) *UpsertCmd {
 
 			A new rule keeps the documents for 365 days unless --maximumAge is given. An existing rule keeps its
 			maximum age. When the rule already has all given values, no update is sent.
+
+			Use --template input.value to copy piped rules, as only the data type of a piped rule is used without it.
 		`),
 		Example: heredoc.Doc(`
 $ c8y retentionrules upsert --dataType ALARM --maximumAge 180
@@ -46,6 +50,9 @@ Set the maximum age of the alarms, and create the rule when it does not exist
 
 $ c8y retentionrules upsert --dataType EVENT --type "c8y_Debug" --maximumAge 7
 Set the rule of one event type
+
+$ c8y retentionrules list | c8y retentionrules upsert --template input.value --session other
+Copy the retention rules to another tenant
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return c8ystream.UpsertModeEnabled(f, cmd)
@@ -73,7 +80,7 @@ Set the rule of one event type
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
-		flags.WithExtendedPipelineSupport("dataType", "dataType", false, "id"),
+		flags.WithExtendedPipelineSupport("dataType", "dataType", false, "dataType"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.retentionRule+json", ""),
 	)
 
@@ -127,6 +134,9 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err := keys.Check(in, body); err != nil {
 			return nil, err
 		}
+		if err := checkPipedRule(cmd, in.Input(), body); err != nil {
+			return nil, err
+		}
 		if _, err := c8ystream.RequiredKey(body, "dataType", "a data type"); err != nil {
 			return nil, err
 		}
@@ -139,4 +149,24 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 			return c8ystream.UpsertResult(ctx, r, client.RetentionRules.Upsert(ctx, opt))
 		}, nil
 	})
+}
+
+// checkPipedRule returns an error when a rule is piped and the body applies to
+// other documents: only the data type is taken from the pipe, so the upsert
+// would change or create a rule for more documents than the piped one.
+func checkPipedRule(cmd *cobra.Command, input, body []byte) error {
+	if !gjson.ParseBytes(input).IsObject() {
+		return nil
+	}
+	for _, name := range []string{"fragmentType", "type", "source"} {
+		piped := gjson.GetBytes(input, name).String()
+		used := gjson.GetBytes(body, name).String()
+		if used == "" {
+			used = "*"
+		}
+		if piped != "" && piped != used && !cmd.Flags().Changed(name) {
+			return cmderrors.NewUserError(fmt.Sprintf("the piped rule has the %s %q, but %q would be used. Set it with --template or --%s", name, piped, used, name))
+		}
+	}
+	return nil
 }

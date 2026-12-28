@@ -43,6 +43,8 @@ type upsertSpec struct {
 	// strings are the flags, apart from --name and --device, with a text value.
 	strings []string
 	example string
+	// note is added to the help.
+	note string
 }
 
 var (
@@ -62,6 +64,7 @@ Change the port of the configuration, or create it
 		use: "upsert-webssh", what: "web ssh", protocol: "SSH", name: "webssh", port: 22,
 		credentialsType: "USER_PASS", passwordType: "USER_PASS", keyType: "KEY_PAIR",
 		strings: []string{"hostname", "protocol", "credentialsType", "privateKey", "publicKey", "username", "password"},
+		note:    "\n\nA given password sets the credentials type USER_PASS, and a private key KEY_PAIR. Use --credentialsType CERTIFICATE\nwith the private key of a certificate.",
 		example: heredoc.Doc(`
 $ c8y remoteaccess configurations upsert-webssh --device device01 --username admin --password "$PASSWORD"
 Create the configuration "webssh", or set its user and password
@@ -118,8 +121,8 @@ func NewUpsertCmd(f *cmdutil.Factory, spec upsertSpec) *UpsertCmd {
 
 			The platform returns the password and the private key encrypted, so they cannot be compared: an update is sent
 			each time they are given. A change of a configuration which has a password or private key needs --password or
-			--privateKey again, as the platform does not accept it without.
-		`), spec.what, spec.name, spec.protocol),
+			--privateKey again, as the platform does not accept it without.%s
+		`), spec.what, spec.name, spec.protocol, spec.note),
 		Example: spec.example,
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return c8ystream.UpsertModeEnabled(f, cmd)

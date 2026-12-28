@@ -67,7 +67,7 @@ Set a default value: an option which exists keeps its value
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
-		flags.WithExtendedPipelineSupport("key", "key", false, "id"),
+		flags.WithExtendedPipelineSupport("key", "key", false, "key", "id"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.option+json", ""),
 	)
 

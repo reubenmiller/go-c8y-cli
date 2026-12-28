@@ -15,6 +15,8 @@ types is another rule than the one for one type. More than one rule with the sam
 A new rule keeps the documents for 365 days unless --maximumAge is given. An existing rule keeps its
 maximum age. When the rule already has all given values, no update is sent.
 
+Use --template input.value to copy piped rules, as only the data type of a piped rule is used without it.
+
 
 ```
 c8y retentionrules upsert [flags]
@@ -28,6 +30,9 @@ Set the maximum age of the alarms, and create the rule when it does not exist
 
 $ c8y retentionrules upsert --dataType EVENT --type "c8y_Debug" --maximumAge 7
 Set the rule of one event type
+
+$ c8y retentionrules list | c8y retentionrules upsert --template input.value --session other
+Copy the retention rules to another tenant
         
 ```
 

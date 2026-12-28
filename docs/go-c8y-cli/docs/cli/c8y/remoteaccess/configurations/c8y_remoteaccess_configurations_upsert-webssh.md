@@ -19,6 +19,9 @@ The platform returns the password and the private key encrypted, so they cannot 
 each time they are given. A change of a configuration which has a password or private key needs --password or
 --privateKey again, as the platform does not accept it without.
 
+A given password sets the credentials type USER_PASS, and a private key KEY_PAIR. Use --credentialsType CERTIFICATE
+with the private key of a certificate.
+
 
 ```
 c8y remoteaccess configurations upsert-webssh [flags]
