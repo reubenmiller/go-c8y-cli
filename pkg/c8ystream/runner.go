@@ -107,6 +107,7 @@ type Runner struct {
 	fixedTable      *FixedTable          // see FixedTable
 	defaultColumns  []string             // see DefaultColumns
 	index           int64
+	repeated        *Resolver   // the item which nextItem returns again, see RunEach
 	jobLimitReached atomic.Bool // --maxJobs stopped the command with input left
 	noJobLimit      bool        // --maxJobs does not apply, see unlimitedJobs
 	fileReceived    atomic.Bool // a response with a body was received (--outputFile)
@@ -865,12 +866,14 @@ func (r *Runner) limitJobs(p Producer) Producer {
 		n = 0
 	}
 	return Limit(p, n, func() {
-		if r.driver == nil {
-			return
-		}
-		// the item is only read: it is not resolved, and nothing is sent for it
-		if _, _, err := r.driver.GetNext(); errors.Is(err, io.EOF) {
-			return
+		if r.repeated == nil {
+			if r.driver == nil {
+				return
+			}
+			// the item is only read: it is not resolved, and nothing is sent for it
+			if _, _, err := r.driver.GetNext(); errors.Is(err, io.EOF) {
+				return
+			}
 		}
 		if log, err := r.Factory.Logger(); err == nil && log != nil {
 			log.Infof("maximum jobs reached: limit=%d", n)
@@ -1013,11 +1016,11 @@ func (r *Runner) producer(build Build) Producer {
 		return job, nil
 	})
 
-	if r.driver != nil {
-		return r.limitJobs(produce)
+	if r.driver == nil {
+		// without input the command runs once
+		produce = r.once(produce)
 	}
-	// without input the command runs once
-	return Limit(produce, 1, nil)
+	return r.limitJobs(produce)
 }
 
 // buildError is the error of an item whose call could not be built. A name
@@ -1042,6 +1045,10 @@ func (r *Runner) buildError(in *Resolver, err error) error {
 // none left) and returns its resolver. Without a driver it returns an item
 // with no input; the caller decides how often to run.
 func (r *Runner) nextItem() (*Resolver, error) {
+	if in := r.repeated; in != nil {
+		r.repeated = nil
+		return in, nil
+	}
 	in := &Resolver{r: r, ctx: r.runCtx, index: r.index}
 	if r.driver != nil {
 		value, raw, err := r.driver.GetNext()

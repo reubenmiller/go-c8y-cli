@@ -87,6 +87,11 @@
                 "body.role.self": "r/.*ROLE_ALARM_READ$"
               }
             }
+          },
+          {
+            "description": "Add several roles to several users",
+            "command": "c8y userroles addRoleToUser --user \"peterpi@example.com,jdoe\" --role \"ROLE_ALARM_READ,ROLE_EVENT_READ\"",
+            "skipTest": true
           }
         ]
       },
@@ -101,7 +106,7 @@
           "name": "user",
           "type": "user[]",
           "required": true,
-          "description": "User prefix or full username"
+          "description": "Username (a name with * uses the first match), or a comma-separated list of them"
         }
       ],
       "body": [
@@ -146,6 +151,11 @@
           {
             "description": "Remove a role from the given user",
             "command": "c8y userroles deleteRoleFromUser --user \"peterpi@example.com\" --role \"ROLE_MEASUREMENT_READ\""
+          },
+          {
+            "description": "Remove several roles from several users",
+            "command": "c8y userroles deleteRoleFromUser --user \"peterpi@example.com,jdoe\" --role \"ROLE_ALARM_READ,ROLE_EVENT_READ\"",
+            "skipTest": true
           }
         ]
       },
@@ -154,7 +164,7 @@
           "name": "user",
           "type": "user[]",
           "required": true,
-          "description": "User"
+          "description": "Username (a name with * uses the first match), or a comma-separated list of them"
         },
         {
           "name": "role",
@@ -216,6 +226,11 @@
                 "body.role.self": "r/.*ALARM.*$"
               }
             }
+          },
+          {
+            "description": "Add several roles to several user groups",
+            "command": "c8y userroles addRoleToGroup --group business,admins --role \"ROLE_ALARM_READ,ROLE_EVENT_READ\"",
+            "skipTest": true
           }
         ]
       },
@@ -230,7 +245,7 @@
           "name": "group",
           "type": "usergroup[]",
           "required": true,
-          "description": "Group ID"
+          "description": "Group ID or name, or a comma-separated list of them"
         }
       ],
       "body": [
@@ -276,6 +291,11 @@
           {
             "description": "Remove a role from the given user group",
             "command": "c8y userroles deleteRoleFromGroup --group 12345 --role \"ROLE_MEASUREMENT_READ\""
+          },
+          {
+            "description": "Remove several roles from several user groups",
+            "command": "c8y userroles deleteRoleFromGroup --group business,admins --role \"ROLE_ALARM_READ,ROLE_EVENT_READ\"",
+            "skipTest": true
           }
         ]
       },
@@ -284,7 +304,7 @@
           "name": "group",
           "type": "usergroup[]",
           "required": true,
-          "description": "Group id"
+          "description": "Group ID or name, or a comma-separated list of them"
         },
         {
           "name": "role",

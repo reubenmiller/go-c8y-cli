@@ -6,3 +6,11 @@ tests:
             json:
                 method: DELETE
                 path: /user/$C8Y_TENANT/users/peterpi@example.com/roles/ROLE_MEASUREMENT_READ
+    userRoles_deleteRoleFromUser_Remove several roles from several users:
+        command: c8y userroles deleteRoleFromUser --user "peterpi@example.com,jdoe" --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+        exit-code: 0
+        skip: true
+        stdout:
+            json:
+                method: DELETE
+                path: /user/$C8Y_TENANT/users/peterpi@example.com,jdoe/roles/ROLE_ALARM_READ,ROLE_EVENT_READ

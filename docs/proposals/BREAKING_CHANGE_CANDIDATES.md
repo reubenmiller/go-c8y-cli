@@ -410,6 +410,9 @@ These differences from `v2.59.0` exist on v3 today (measured on the fake server 
 - **Media type casing**: the `Content-Type` of the child addition link is `...managedobject+json` (`v2.60.0`: `managedObject+json`). Media types ignore case.
 - **`c8y api` with an empty pipe** exits 0 on both; `v2.60.0` also logged a warning.
 
+- **`userreferences addUserToGroup` and `deleteUserFromGroup` with several groups** (decided on 2026-12-28, Q2 of the terminal UI proposal): `--group a,b` adds the user to, or removes it from, every group. `v2.60.0` resolved the first group only (`WithUserGroupByNameFirstMatch`, read in the source), with exit code 0 and no message. Each group is a request of its own: it is confirmed, printed and counted (`--maxJobs`, `--delay`) on its own. The confirmation names the user and the group.
+- **`userroles addRoleToUser`, `addRoleToGroup`, `deleteRoleFromUser` and `deleteRoleFromGroup` with several users or groups** (decided on 2026-12-28): the same as the entry above. Each role is assigned to, or removed from, every given user or group. `v2.60.0` used the first one only (`WithUserByNameFirstMatch` and `WithUserGroupByNameFirstMatch`). The confirmation names the role, and the user or group.
+
 ### Extension SDK and Go packages
 
 - `extsdk.Context.Client()` returns the v2 client (topic 9).

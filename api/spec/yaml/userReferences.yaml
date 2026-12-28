@@ -34,6 +34,10 @@ commands:
               # Note: the responses are not url escaped
               body.user.self: r//user/$C8Y_TENANT/users/peterpi%40example.com$
 
+        - description: Add a user to several user groups
+          command: c8y userreferences addUserToGroup --group business,admins --user peterpi@example.com
+          skipTest: true
+
         - description: Add a list of users to admins group (using pipeline)
           command: c8y users list | c8y userreferences addUserToGroup --group admins
           assertStdOut:
@@ -48,7 +52,7 @@ commands:
       - name: group
         type: usergroup[]
         required: true
-        description: Group ID
+        description: Group ID or name, or a comma-separated list of them
 
       - name: tenant
         type: tenant
@@ -93,6 +97,10 @@ commands:
         - description: Delete a user from a user group
           command: c8y userreferences deleteUserFromGroup --group 1 --user peterpi@example.com
         
+        - description: Delete a user from several user groups
+          command: c8y userreferences deleteUserFromGroup --group business,admins --user peterpi@example.com
+          skipTest: true
+
         - description: Delete a user from a user group (using pipeline)
           command: c8y users get --id peterpi@example.com | c8y userreferences deleteUserFromGroup --group 1
           assertStdOut:
@@ -102,7 +110,7 @@ commands:
       - name: group
         type: usergroup[]
         required: true
-        description: Group ID
+        description: Group ID or name, or a comma-separated list of them
 
       - name: user
         type: user[]

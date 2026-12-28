@@ -27,7 +27,7 @@ Add a role to a group using wildcards (using pipeline)
     [Alias()]
     [OutputType([object])]
     Param(
-        # Group ID (required)
+        # Group ID or name, or a comma-separated list of them (required)
         [Parameter(Mandatory = $true)]
         [object[]]
         $Group,

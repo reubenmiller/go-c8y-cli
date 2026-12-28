@@ -17,6 +17,9 @@ c8y userroles deleteRoleFromUser [flags]
 ```
 $ c8y userroles deleteRoleFromUser --user "peterpi@example.com" --role "ROLE_MEASUREMENT_READ"
 Remove a role from the given user
+
+$ c8y userroles deleteRoleFromUser --user "peterpi@example.com,jdoe" --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+Remove several roles from several users
         
 ```
 
@@ -26,7 +29,7 @@ Remove a role from the given user
       --processingMode string   Cumulocity processing mode
       --role strings            Role name (required) (accepts pipeline)
       --tenant string           Tenant
-      --user strings            User (required)
+      --user strings            Username (a name with * uses the first match), or a comma-separated list of them (required)
 ```
 
 ### Options inherited from parent commands

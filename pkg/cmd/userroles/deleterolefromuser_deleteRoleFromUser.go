@@ -7,7 +7,7 @@ package userroles
 
 import (
 	"context"
-	"strings"
+	"fmt"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
@@ -39,6 +39,9 @@ func NewDeleteRoleFromUserCmd(f *cmdutil.Factory) *DeleteRoleFromUserCmd {
 		Example: heredoc.Doc(`
 $ c8y userroles deleteRoleFromUser --user "peterpi@example.com" --role "ROLE_MEASUREMENT_READ"
 Remove a role from the given user
+
+$ c8y userroles deleteRoleFromUser --user "peterpi@example.com,jdoe" --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
+Remove several roles from several users
         `),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return f.DeleteModeEnabled(cmd)
@@ -48,7 +51,7 @@ Remove a role from the given user
 
 	cmd.SilenceUsage = true
 
-	cmd.Flags().StringSlice("user", []string{""}, "User (required)")
+	cmd.Flags().StringSlice("user", []string{""}, "Username (a name with * uses the first match), or a comma-separated list of them (required)")
 	cmd.Flags().StringSlice("role", []string{""}, "Role name (required) (accepts pipeline)")
 	cmd.Flags().String("tenant", "", "Tenant")
 
@@ -92,16 +95,24 @@ func (n *DeleteRoleFromUserCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
+	return r.RunEach(func(in *c8ystream.Resolver) ([]c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
 			tenant = n.factory.GetTenant()
 		}
 		opt := roleusers.UnassignRoleOptions{Tenant: tenant}
-		user := strings.TrimSpace(in.FirstString("user"))
+		users, err := in.Users(client, tenant, "user")
+		if err != nil {
+			return nil, err
+		}
+		if len(users) == 0 {
+			users = []string{""} // an error of the request
+		}
 		roleID := cmdparser.RoleID(in.String("role"))
-		return func(ctx context.Context) any {
+		return c8ystream.EachOf(users, func(user string) string {
+			return fmt.Sprintf("role=%s, user=%s", roleID, cmdparser.UserID(user))
+		}, func(ctx context.Context, user string) any {
 			return client.UserRoles.Users.UnassignRole(ctx, user, roleID, opt)
-		}, nil
+		}), nil
 	})
 }
