@@ -1,22 +1,32 @@
 // v2-based trusted device certificate create: builds the body (name/status/
 // autoRegistrationEnabled + the certificate file read into certInPemFormat, plus
 // --data/--template) and uploads it via TrustedCertificates.Create. The name
-// flag drives iteration (pipe or --name). The SDK Create takes the tenant via
-// CreateOptions, defaulting to the current tenant.
+// flag drives iteration (pipe or --name); without any name the Common Name of the
+// certificate is used. The SDK Create takes the tenant via CreateOptions,
+// defaulting to the current tenant.
 
 package certificates
 
 import (
 	"context"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"encoding/pem"
+	"fmt"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/spf13/cobra"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 // CreateCmd command
@@ -39,6 +49,9 @@ func NewCreateCmd(f *cmdutil.Factory) *CreateCmd {
 $ c8y devicemanagement certificates create --name "MyCert" --file "trustedcert.pem"
 Upload a trusted device certificate
 
+$ c8y devicemanagement certificates create --file "trustedcert.pem"
+Upload a trusted device certificate and use its Common Name (CN) as the name
+
 $ c8y devicemanagement certificates list | c8y devicemanagement certificates create --template input.value --session c8y.Q.instance
 Copy device certificates from one Cumulocity tenant to another (tenants must not be hosted on the same instance!)
         `),
@@ -51,7 +64,7 @@ Copy device certificates from one Cumulocity tenant to another (tenants must not
 	cmd.SilenceUsage = true
 
 	cmd.Flags().String("tenant", "", "Tenant id")
-	cmd.Flags().String("name", "", "Certificate name (accepts pipeline)")
+	cmd.Flags().String("name", "", "Certificate name. Defaults to the Common Name (CN) of the certificate (accepts pipeline)")
 	cmd.Flags().String("status", "ENABLED", "Status")
 	cmd.Flags().String("file", "", "Certificate file (in PEM format with header/footer)")
 	cmd.Flags().Bool("autoRegistrationEnabled", false, "Enable auto registration")
@@ -98,7 +111,7 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		flags.WithBoolValue("autoRegistrationEnabled", "autoRegistrationEnabled", ""),
 		cmdutil.WithTemplateValue(n.factory),
 		flags.WithTemplateVariablesValue(),
-		flags.WithRequiredProperties("name", "certInPemFormat", "status"),
+		flags.WithRequiredProperties("certInPemFormat", "status"),
 	)
 	if err != nil {
 		return err
@@ -118,9 +131,49 @@ func (n *CreateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		body, err = withDefaultName(body)
+		if err != nil {
+			return nil, err
+		}
 		opt := trustedcertificates.CreateOptions{Tenant: tenant, Body: body}
 		return func(ctx context.Context) any {
 			return client.TrustedCertificates.Create(ctx, opt)
 		}, nil
 	})
+}
+
+// withDefaultName sets the name to the Common Name of the certificate when the
+// body has no name. The body is checked, and not the flags, as the name and the
+// certificate can also come from --data, --template or the piped input.
+func withDefaultName(body json.RawMessage) (json.RawMessage, error) {
+	if gjson.GetBytes(body, "name").Exists() {
+		return body, nil
+	}
+	name, err := commonName(gjson.GetBytes(body, "certInPemFormat").String())
+	if err != nil {
+		return nil, cmderrors.NewUserError(fmt.Sprintf("could not get the name from the certificate, use --name to set it. %s", err))
+	}
+	return sjson.SetBytes(body, "name", name)
+}
+
+// commonName returns the Common Name of a certificate, given as base64 encoded
+// DER (as the platform stores it) or as PEM, where the first certificate counts.
+func commonName(certificate string) (string, error) {
+	var der []byte
+	if block, _ := pem.Decode([]byte(certificate)); block != nil {
+		der = block.Bytes
+	} else {
+		var err error
+		if der, err = base64.StdEncoding.DecodeString(strings.TrimSpace(certificate)); err != nil {
+			return "", fmt.Errorf("invalid certificate: %w", err)
+		}
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		return "", fmt.Errorf("invalid certificate: %w", err)
+	}
+	if strings.TrimSpace(cert.Subject.CommonName) == "" {
+		return "", fmt.Errorf("the certificate has no Common Name (CN). subject=%q", cert.Subject)
+	}
+	return cert.Subject.CommonName, nil
 }

@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+tests:
+  It creates a certificate with its Common Name as the name:
+    command: |
+      DIR="$(mktemp -d)"
+      openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/O=example/CN=offline-cn-01" -keyout "$DIR/key.pem" -out "$DIR/cert.pem" 2>/dev/null
+      c8y devicemanagement certificates create --file "$DIR/cert.pem" --force >/dev/null
+      rm -rf "$DIR"
+      c8y devicemanagement certificates get --id offline-cn-01 --select name -o csv
+      c8y devicemanagement certificates delete --id offline-cn-01 --force
+    exit-code: 0
+    stdout:
+      exactly: offline-cn-01
