@@ -6,7 +6,7 @@ Add role to user group
 
 ### Synopsis
 
-Add a role to an existing user group
+Add a role to an existing user group. A role which the group has already is not an error
 
 ```
 c8y userroles addRoleToGroup [flags]

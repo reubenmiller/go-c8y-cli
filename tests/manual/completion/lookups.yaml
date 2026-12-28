@@ -169,3 +169,13 @@ tests:
     stdout:
       contains:
         - "completion-ssh\tPASSTHROUGH 127.0.0.1:22 | id: "
+
+  It says that no session is active:
+    command: |
+      env -u C8Y_HOST -u C8Y_URL -u C8Y_BASEURL -u C8Y_SESSION c8y __complete devices get --id ""
+    exit-code: 0
+    stdout:
+      contains:
+        - _activeHelp_ A c8y session has not been loaded
+      not-contains:
+        - https

@@ -2,7 +2,9 @@ package completion
 
 import (
 	"fmt"
+	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/spf13/cobra"
 )
 
@@ -10,7 +12,9 @@ import (
 // err. The message is shown below the command line. It is not a value, as the
 // shell would insert it, and no files are offered instead.
 func Message(err error) ([]string, cobra.ShellCompDirective) {
-	return cobra.AppendActiveHelp(nil, err.Error()), cobra.ShellCompDirectiveNoFileComp
+	// without the type of the error, which is the first word of the log lines
+	text := strings.TrimPrefix(err.Error(), cmderrors.ErrTypeCommand+": ")
+	return cobra.AppendActiveHelp(nil, text), cobra.ShellCompDirectiveNoFileComp
 }
 
 // errMissingFlag says that the values depend on another flag.

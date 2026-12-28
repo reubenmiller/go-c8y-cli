@@ -15,6 +15,7 @@ import (
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
@@ -216,7 +217,7 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		if strings.TrimSpace(device) == "" {
 			return nil, cmderrors.NewUserError("--device is required")
 		}
-		if strings.Contains(device, "*") && !strings.HasPrefix(device, "query:") {
+		if scheme, _, _ := c8ydata.SplitReference(device); strings.Contains(device, "*") && scheme != c8ydata.SchemeQuery {
 			return nil, cmderrors.NewUserError(`"*" is a wildcard and cannot be part of the device name`)
 		}
 		for _, flag := range n.spec.strings {

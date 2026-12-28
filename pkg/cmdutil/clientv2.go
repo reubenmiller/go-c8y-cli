@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ysession"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
@@ -21,6 +22,7 @@ import (
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
+	"github.com/spf13/cobra"
 )
 
 // sessionFileFlag returns the value of the --session flag
@@ -182,6 +184,11 @@ func newBaseTransport(cfg *config.Config) *http.Transport {
 	return tr
 }
 
+// ErrNoSession is the error of a command which needs a session when none is active.
+func ErrNoSession() error {
+	return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitNoSession, "A c8y session has not been loaded. Please create or activate a session and try again")
+}
+
 // ClientV2 builds a go-c8y v2 client from the session. The credentials are resolved from the
 // configuration (encrypted session decryption, passphrase prompting, token refresh).
 // --verbose/--debug enable the v2 client's request/response logging.
@@ -197,6 +204,10 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 	opts, session, err := f.clientOptionsV2(false)
 	if err != nil {
 		return nil, err
+	}
+	// The other commands check this before they run (see checkSessionExists)
+	if session.Host == "" && f.executing != nil && f.executing.Name() == cobra.ShellCompRequestCmd {
+		return nil, ErrNoSession()
 	}
 	// --verbose/--debug log the requests as v2.59.0 did (see verboseTransport), not with the
 	// request and response dump of the SDK (opts.Debug)

@@ -4,7 +4,12 @@
 group:
   name: userRoles
   description: Cumulocity user roles
-  descriptionLong: 'REST endpoint to interact with Cumulocity user roles'
+  descriptionLong: |
+    List the user roles, and assign them to users and user groups.
+
+    The roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.
+    A global role of the Administration application is a user group: see "c8y usergroups create" and "c8y usergroups upsert".
+    "c8y userroles upsert" gives a role to a user or a user group, and changes nothing when it has the role already.
   link: https://cumulocity.com/guides/reference/users/#group-reference-collection
 
 commands:
@@ -29,7 +34,7 @@ commands:
 
   - name: addRoleToUser
     description: Add Role to user
-    descriptionLong: Add a role to an existing user
+    descriptionLong: Add a role to an existing user. A role which the user has already is not an error
     method: POST
     path: /user/{tenant}/users/{user}/roles
     accept: application/vnd.com.nsn.cumulocity.roleReference+json
@@ -124,7 +129,7 @@ commands:
 
   - name: addRoleToGroup
     description: Add role to user group
-    descriptionLong: Add a role to an existing user group
+    descriptionLong: Add a role to an existing user group. A role which the group has already is not an error
     method: POST
     path: /user/{tenant}/groups/{group}/roles
     accept: application/vnd.com.nsn.cumulocity.roleReference+json

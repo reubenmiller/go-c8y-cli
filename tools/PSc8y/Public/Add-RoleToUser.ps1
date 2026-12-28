@@ -5,7 +5,7 @@ Function Add-RoleToUser {
 Add Role to user
 
 .DESCRIPTION
-Add a role to an existing user
+Add a role to an existing user. A role which the user has already is not an error
 
 .LINK
 https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_addRoleToUser

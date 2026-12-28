@@ -6,7 +6,7 @@ Add Role to user
 
 ### Synopsis
 
-Add a role to an existing user
+Add a role to an existing user. A role which the user has already is not an error
 
 ```
 c8y userroles addRoleToUser [flags]
