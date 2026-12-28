@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+# Creates and updates a tenant, so it only runs against the fake server.
+tests:
+  It creates a tenant once and updates what was given:
+    command: |
+      NAME="cli-upsert-$$-$(date +%s)"
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y tenants upsert --domain "$NAME.example.com" --name one --adminName admin --adminEmail a@example.com --sendPasswordResetEmail
+      m c8y tenants upsert --domain "$NAME.example.com" --name one
+      m c8y tenants upsert --domain "$NAME.example.com" --name two --adminPass "Not-used-1234!"
+      echo "$NAME.example.com" | m c8y tenants upsert --name two
+      m c8y tenants upsert --domain "$NAME.example.com" --name three --createOnly
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        PUT
+        GET
+        GET
+    stderr:
+      contains:
+        - "Not used, as the tenant"
+      not-contains:
+        - Not-used-1234!

@@ -417,7 +417,7 @@ tasks:
         for suite in \
           activitylog agents alarms alias api applications assert auditrecords binaries bulkoperations cache completion databroker \
           devicegroups devicemanagement deviceprofiles deviceregistration devices events fileguard firmware identity \
-          measurements microservices operations pipeline remoteaccess retentionrules sessions settings smartgroups software template \
+          measurements microservices notification2/upsert.yaml operations pipeline remoteaccess retentionrules sessions settings smartgroups software template \
           tenantoptions tenants tenantstatistics usergroups users util version \
           common/errors/errors_server.yaml common/errors/delete_not_found.yaml common/errors/errors_handling.yaml common/errors/conflict_not_ignored.yaml common/errors/redeploy_not_failed.yaml inventory/wait.yaml inventory/assert inventory/parents inventory/find inventory/update inventory/additions inventory/create common/select/select.yaml common/select/select_flat_selection.yaml \
           ui; do

@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
@@ -191,6 +192,14 @@ func (r *wireRecorder) handle(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	case req.Method == http.MethodGet && req.URL.Path == "/inventory/managedObjects":
 		_, _ = io.WriteString(w, `{"managedObjects":[]}`)
+	case req.Method == http.MethodGet && strings.Contains(req.URL.Path, "/trusted-certificates/") && len(path.Base(req.URL.Path)) == 40:
+		// the certificate of an upsert is not trusted yet
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(w, `{"error":"certificate/Not Found","message":"gone"}`)
+	case req.Method == http.MethodGet && strings.HasPrefix(req.URL.Path, "/identity/externalIds/"):
+		// the external id of an upsert does not exist yet
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(w, `{"error":"identity/Not Found","message":"gone"}`)
 	case req.Method == http.MethodGet && strings.HasSuffix(req.URL.Path, "/"+missingName):
 		// the user or group of an upsert does not exist yet
 		w.WriteHeader(http.StatusNotFound)

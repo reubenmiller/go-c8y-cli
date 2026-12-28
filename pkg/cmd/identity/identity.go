@@ -31,6 +31,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdIdentity {
 	cmd.AddCommand(NewGetCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateCmd(f).GetCommand())
+	cmd.AddCommand(NewUpsertCmd(f).GetCommand())
 	cmd.AddCommand(NewFindCmd(f).GetCommand())
 
 	ccmd.SubCommand = subcommand.NewSubCommand(cmd)

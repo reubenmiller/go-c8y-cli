@@ -5,7 +5,7 @@ Function Add-UserToGroup {
 Add user to group
 
 .DESCRIPTION
-Add an existing user to a group
+Add an existing user to a group. A user who is in the group already is not an error
 
 .LINK
 https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_addUserToGroup

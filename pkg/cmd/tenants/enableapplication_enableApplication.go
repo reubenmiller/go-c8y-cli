@@ -36,7 +36,7 @@ func NewEnableApplicationCmd(f *cmdutil.Factory) *EnableApplicationCmd {
 	cmd := &cobra.Command{
 		Use:    "enableApplication",
 		Short:  "Subscribe application",
-		Long:   `Enable/subscribe an application to a tenant`,
+		Long:   `Enable/subscribe an application to a tenant. An application which the tenant has already is not an error`,
 		Hidden: true,
 
 		Example: heredoc.Doc(`
@@ -127,7 +127,7 @@ func (n *EnableApplicationCmd) RunE(cmd *cobra.Command, args []string) error {
 			tenant = n.factory.GetTenant()
 		}
 		return func(ctx context.Context) any {
-			return client.Tenants.SubscribeApplication(ctx, tenant, body)
+			return c8ystream.Subscribed(ctx, r, client, tenant, appID, client.Tenants.SubscribeApplication(ctx, tenant, body))
 		}, nil
 	})
 }

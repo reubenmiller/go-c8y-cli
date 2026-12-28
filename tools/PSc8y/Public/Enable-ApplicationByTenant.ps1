@@ -5,7 +5,7 @@ Function Enable-ApplicationByTenant {
 Subscribe application
 
 .DESCRIPTION
-Enable/subscribe an application to a tenant
+Enable/subscribe an application to a tenant. An application which the tenant has already is not an error
 
 .LINK
 https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/tenants_applications_enable

@@ -148,6 +148,30 @@ c8y remoteaccess configurations upsert-webssh --device 12345 --username admin --
 - Values which the platform does not return are sent each time: `resourcesPassword` of an application, an encrypted tenant option (`credentials.*`), and the password and private key of a remote access configuration.
 - A remote access configuration with a password or private key can only be changed together with it. A given password or private key sets the matching credentials type.
 
+### Identities, certificates, subscriptions and tenants
+
+```bash
+c8y identity upsert --device 12345 --type c8y_Serial --name ABC123
+c8y devicemanagement certificate-authority upsert
+c8y devicemanagement certificates upsert --file device-ca.pem
+c8y notification2 subscriptions upsert --name myapp --context mo --device 12345 --apiFilter alarms
+c8y tenants upsert --domain mycompany.cumulocity.com --contactName "Jane Doe"
+```
+
+| Command | The object is found by | An existing one with other values |
+|---|---|---|
+| `identity upsert` | the type and value of the external id | of the same device: unchanged. Of another device: an error, it is not moved. No `--createOnly` |
+| `devicemanagement certificate-authority upsert` | the tenant has at most one | update of the given status and autoRegistrationEnabled |
+| `devicemanagement certificates upsert` | the fingerprint of the certificate | update of the given name, status and autoRegistrationEnabled |
+| `notification2 subscriptions upsert` | the name, context and device | an error, unless `--replace` is given |
+| `tenants upsert` | the domain | update of what was given |
+
+- A new certificate authority has auto registration enabled, and a new certificate is `ENABLED` and named after its Common Name. An existing one is never set back to these defaults.
+- A subscription cannot be updated. `--replace` deletes and creates it, and needs a session which allows to delete. The new one has another id, a connected consumer gets nothing more and is not told, and waiting messages are lost.
+- `--adminName`, `--adminPass`, `--sendPasswordResetEmail` and `--allowCreateTenants` are only used for a new tenant. A warning says so when the tenant exists.
+
+`userreferences addUserToGroup`, `microservices enable` and `tenants applications enable` need no upsert: a user who is in the group, and an application which the tenant has, are a success.
+
 ## Try it without a tenant
 
 The SDK has a small fake platform. In a checkout of this branch:

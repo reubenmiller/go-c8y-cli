@@ -6,7 +6,7 @@ Add user to group
 
 ### Synopsis
 
-Add an existing user to a group
+Add an existing user to a group. A user who is in the group already is not an error
 
 ```
 c8y userreferences addUserToGroup [flags]

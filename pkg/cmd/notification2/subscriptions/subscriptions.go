@@ -27,6 +27,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdSubscriptions {
 	// Subcommands
 	cmd.AddCommand(NewListCmd(f).GetCommand())
 	cmd.AddCommand(NewCreateCmd(f).GetCommand())
+	cmd.AddCommand(NewUpsertCmd(f).GetCommand())
 	cmd.AddCommand(NewGetCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteBySourceCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteCmd(f).GetCommand())

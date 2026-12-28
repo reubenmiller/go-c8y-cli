@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It creates a subscription once and replaces it only with --replace:
+    command: |
+      NAME="cliupsert$$x$(date +%s)"
+      DEVICE=$(c8y devices create --name "$NAME" --force --select id --output csv)
+      cleanup() {
+        c8y notification2 subscriptions deleteBySource --device "$DEVICE" --context mo --force > /dev/null
+        c8y devices delete --id "$DEVICE" --force > /dev/null
+      }
+      trap cleanup EXIT
+      m() { "$@" --force --outputTemplate "{m: request.method}" --output json --compact | c8y util show --select m --output csv; }
+
+      m c8y notification2 subscriptions upsert --name "$NAME" --context mo --device "$DEVICE" --apiFilter alarms --apiFilter events
+      m c8y notification2 subscriptions upsert --name "$NAME" --context mo --device "$DEVICE" --apiFilter events --apiFilter alarms
+      echo "$DEVICE" | m c8y notification2 subscriptions upsert --name "$NAME" --context mo
+      c8y notification2 subscriptions upsert --name "$NAME" --context mo --device "$DEVICE" --apiFilter operations --force 2> /dev/null
+      echo "exit $?"
+      m c8y notification2 subscriptions upsert --name "$NAME" --context mo --device "$DEVICE" --apiFilter operations --createOnly
+      m c8y notification2 subscriptions upsert --name "$NAME" --context mo --device "$DEVICE" --apiFilter operations --replace
+      c8y notification2 subscriptions list --device "$DEVICE" --context mo --select subscriptionFilter.apis --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        POST
+        GET
+        GET
+        exit 101
+        GET
+        POST
+        operations

@@ -6,7 +6,8 @@ subscribe to microservice
 
 ### Synopsis
 
-Enabling (subscribing) a microservice will activate the application in the tenant
+Enabling (subscribing) a microservice will activate the application in the tenant.
+A microservice which the tenant has already is not an error.
 
 
 ```

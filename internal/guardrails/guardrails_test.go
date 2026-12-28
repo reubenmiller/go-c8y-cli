@@ -70,6 +70,7 @@ const oneIDAsReleased = "one value as in v2.60.0: a repeated --id must not chang
 var singleValuedFlags = map[string]map[string]string{
 	"id": {
 		"tenants create":                     "the id of the tenant to create, not a reference",
+		"tenants upsert":                     "the id of the tenant of the domain, not a reference",
 		"devices enroll":                     "the external id of the device to enroll, not a reference",
 		"applications copy":                  oneIDAsReleased,
 		"applications createBinary":          oneIDAsReleased,

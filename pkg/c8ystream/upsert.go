@@ -164,13 +164,34 @@ func UpsertResult[T jsondoc.Unwrapper](ctx context.Context, r *Runner, res op.Re
 }
 
 // objectLabel names an object in a message: its id and name. A tenant option has
-// neither, and a retention rule has no name.
+// neither, a retention rule has no name, and others have neither an id nor a
+// name of their own.
 func objectLabel(doc jsondoc.JSONDoc) string {
 	if category, key := doc.Get("category").String(), doc.Get("key").String(); category != "" && key != "" && !doc.Get("id").Exists() {
 		return category + "/" + key
 	}
 	label := doc.Get("id").String()
 	name := doc.Get("name").String()
+	if label == "" {
+		if externalID := doc.Get("externalId").String(); externalID != "" {
+			return doc.Get("type").String() + "/" + externalID
+		}
+		// a trusted certificate, and the references of a group member and of an
+		// application of a tenant
+		for _, path := range []string{"fingerprint", "user.id", "application.id"} {
+			if label = doc.Get(path).String(); label != "" {
+				break
+			}
+		}
+		if name == "" {
+			name = doc.Get("application.name").String()
+		}
+	}
+	for _, property := range []string{"subscription", "domain"} {
+		if name == "" {
+			name = doc.Get(property).String()
+		}
+	}
 	if dataType := doc.Get("dataType").String(); name == "" && dataType != "" {
 		name = strings.TrimSpace(dataType + " " + doc.Get("type").String())
 	}

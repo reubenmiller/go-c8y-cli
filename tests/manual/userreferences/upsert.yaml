@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+tests:
+  It adds a member of a group again without an error:
+    command: |
+      NAME="cli-upsert-member-$$-$(date +%s)"
+      PASS="Aa1!$(head -c 32 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c 20)"
+      cleanup() {
+        c8y users delete --id "$NAME" --force > /dev/null
+        c8y usergroups delete --id "name:$NAME-a" --force > /dev/null
+        c8y usergroups delete --id "name:$NAME-b" --force > /dev/null
+      }
+      trap cleanup EXIT
+      c8y users create --userName "$NAME" --email "$NAME@example.com" --password "$PASS" --enabled=false --force > /dev/null
+      A=$(c8y usergroups create --name "$NAME-a" --force --select id --output csv)
+      B=$(c8y usergroups create --name "$NAME-b" --force --select id --output csv)
+
+      c8y userreferences addUserToGroup --group "$A" --user "$NAME" --force --select user.id --output csv > /dev/null
+      c8y userreferences addUserToGroup --group "$A" --user "$NAME" --force --select user.id --output csv | sed "s/$NAME/USER/"
+      c8y userreferences addUserToGroup --group "$A" --user "$NAME" --force |
+        c8y userreferences addUserToGroup --group "$B" --force --select user.id --output csv | sed "s/$NAME/USER/"
+    exit-code: 0
+    stdout:
+      exactly: |
+        USER
+        USER

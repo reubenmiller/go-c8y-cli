@@ -6,7 +6,7 @@ Subscribe application
 
 ### Synopsis
 
-Enable/subscribe an application to a tenant
+Enable/subscribe an application to a tenant. An application which the tenant has already is not an error
 
 ```
 c8y tenants applications enable [flags]

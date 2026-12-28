@@ -58,6 +58,15 @@ A few messages also differ, for example the list of missing properties of `softw
 
 A flag which takes a device or another object now reads these prefixes, see [reference by name](../concepts/reference-by-name.md). Version 2 used the whole text as a name. If the name of an object starts with one of them, write `name:` in front of it, for example `--device "name:ext:my device"`.
 
+## A second run which is no error
+
+Version 2 failed with status 409 when what was asked for was there already. Version 3 checks that it is there, prints it and exits with 0:
+
+- `userreferences addUserToGroup` for a user who is in the group
+- `microservices enable` and `tenants applications enable` for an application which the tenant has
+
+A script which used the error to find this out needs another check.
+
 ## Requests
 
 - With `--includeAll`, a list can send one more request than version 2 after a page which is not full. The output is the same. For example, `c8y inventory list --includeAll` sends 3 requests instead of 2 for 3,000 objects. The lists which page by id or by time, such as devices, alarms and events, don't send more requests.

@@ -9,7 +9,7 @@
     {
       "name": "addUserToGroup",
       "description": "Add user to group",
-      "descriptionLong": "Add an existing user to a group",
+      "descriptionLong": "Add an existing user to a group. A user who is in the group already is not an error",
       "method": "POST",
       "path": "/user/{tenant}/groups/{group}/users",
       "accept": "application/vnd.com.nsn.cumulocity.userReference+json",

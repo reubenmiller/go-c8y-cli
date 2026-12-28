@@ -206,12 +206,29 @@ type confirmItem struct {
 
 type confirmItemKey struct{}
 
+// ConfirmTarget names what a request changes, for a request whose url and body
+// have no id. An empty text keeps the usual message.
+type ConfirmTarget func(*http.Request) string
+
+type confirmTargetKey struct{}
+
+// WithConfirmTarget sets what the confirmation prompt of the requests of ctx
+// names.
+func WithConfirmTarget(ctx context.Context, target ConfirmTarget) context.Context {
+	return context.WithValue(ctx, confirmTargetKey{}, target)
+}
+
 // confirmMessage appends the target of the request to the operation text, as
 // v2.60.0 did: "[id=X]" (and ", name=Y") of the input item when its id is part
 // of the url, or the source.id, deviceId or id of the request body.
 func (s *submission) confirmMessage(prefix string, req *http.Request) string {
 	if req == nil {
 		return prefix
+	}
+	if target, ok := req.Context().Value(confirmTargetKey{}).(ConfirmTarget); ok {
+		if text := target(req); text != "" {
+			return fmt.Sprintf("%s [%s]", prefix, text)
+		}
 	}
 	id, name := "", ""
 	item, _ := req.Context().Value(confirmItemKey{}).(confirmItem)

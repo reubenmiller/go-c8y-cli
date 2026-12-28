@@ -162,6 +162,18 @@ func allowedDifferences() map[string]string {
 			add(newCommand, command+" --"+flag)
 		}
 	}
+	for command, flags := range map[string][]string{
+		"identity upsert": {"device", "type", "name"},
+		"devicemanagement certificate-authority upsert": {"autoRegistrationEnabled", "status", "createOnly"},
+		"devicemanagement certificates upsert":          {"tenant", "name", "status", "file", "autoRegistrationEnabled", "createOnly"},
+		"notification2 subscriptions upsert":            {"device", "name", "context", "fragmentsToCopy", "apiFilter", "typeFilter", "nonPersistent", "createOnly", "replace"},
+		"tenants upsert":                                {"company", "name", "domain", "adminEmail", "adminName", "adminPass", "contactName", "contactPhone", "id", "tenantId", "allowCreateTenants", "sendPasswordResetEmail", "createOnly"},
+	} {
+		add(newCommand, command)
+		for _, flag := range append(flags, "data", "template", "templateVars", "processingMode") {
+			add(newCommand, command+" --"+flag)
+		}
+	}
 	for _, flag := range []string{"device", "severity", "status", "text", "time"} {
 		add(newCommand, "alarms upsert --"+flag)
 	}
