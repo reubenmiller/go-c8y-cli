@@ -263,7 +263,7 @@ func valueSetterCode(p *Value, target string) string {
 	case "int":
 		return fmt.Sprintf("if cmd.Flags().Changed(%s) {\nv, _ := cmd.Flags().GetInt(%s)\n%s}\n", q(prop), q(prop), set("strconv.Itoa(v)"))
 	case "float":
-		return fmt.Sprintf("if cmd.Flags().Changed(%s) {\nv, _ := cmd.Flags().GetFloat32(%s)\n%s}\n", q(prop), q(prop), set("strconv.FormatFloat(float64(v), 'f', -1, 32)"))
+		return fmt.Sprintf("if cmd.Flags().Changed(%s) {\nv, _ := cmd.Flags().GetFloat64(%s)\n%s}\n", q(prop), q(prop), set("strconv.FormatFloat(v, 'f', -1, 64)"))
 	case "slice":
 		if target == "header" {
 			return fmt.Sprintf("if v := strings.Join(in.StringSlice(%s), \",\"); v != \"\" {\n%s}\n", q(prop), set("v"))

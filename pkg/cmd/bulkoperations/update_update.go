@@ -46,7 +46,7 @@ Update an bulk operation
 	cmd.SilenceUsage = true
 
 	cmd.Flags().StringSlice("id", []string{""}, "Bulk Operation id (required) (accepts pipeline)")
-	cmd.Flags().Float32("creationRampSec", 0, "Delay between every operation creation.")
+	cmd.Flags().Float64("creationRampSec", 0, "Delay between every operation creation.")
 
 	flags.WithOptions(
 		cmd,

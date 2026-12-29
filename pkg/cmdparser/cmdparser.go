@@ -335,11 +335,11 @@ func AddFlag(cmd *CmdOptions, p *models.Parameter, factory *cmdutil.Factory) err
 		cmd.Command.Flags().IntP(p.Name, p.ShortName, int(defaultValue), p.GetDescription())
 
 	case "float":
-		defaultValue, err := strconv.ParseFloat(p.Default, 32)
+		defaultValue, err := strconv.ParseFloat(p.Default, 64)
 		if err != nil {
 			defaultValue = 0
 		}
-		cmd.Command.Flags().Float32P(p.Name, p.ShortName, float32(defaultValue), p.GetDescription())
+		cmd.Command.Flags().Float64P(p.Name, p.ShortName, defaultValue, p.GetDescription())
 
 	case "booleanValue":
 		cmd.Command.Flags().StringP(p.Name, p.ShortName, p.Default, p.GetDescription())

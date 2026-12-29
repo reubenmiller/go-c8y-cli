@@ -195,7 +195,7 @@ func goArgs(in argInput) *cmdArg {
 			defaultFloat = 0
 		}
 		entry = &cmdArg{
-			setFlag:    fmt.Sprintf("cmd.Flags().Float32(%s, %s, %s)", q(in.Name), strconv.FormatFloat(defaultFloat, 'f', -1, 64), q(description)),
+			setFlag:    fmt.Sprintf("cmd.Flags().Float64(%s, %s, %s)", q(in.Name), strconv.FormatFloat(defaultFloat, 'f', -1, 64), q(description)),
 			hasSetFlag: true,
 		}
 

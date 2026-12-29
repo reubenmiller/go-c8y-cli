@@ -30,6 +30,8 @@ const (
 	newBodyFlag = "additive: the common body flags on a command which did not have them"
 	newFlag     = "additive: new flag"
 	newCommand  = "additive: new command"
+	// float32 changed 0.02 into 0.019999999552965164 in the request
+	floatPrecision = "fix: float flags keep the given precision"
 	// Hidden and with a notice, but it works as before
 	deprecated = "deprecated: the command has a new name"
 )
@@ -44,6 +46,10 @@ func allowedDifferences() map[string]string {
 		}
 	}
 
+	add(floatPrecision,
+		"bulkoperations create --creationRampSec",
+		"bulkoperations update --creationRampSec",
+	)
 	add(listOnRead,
 		"alarms subscribe --device",
 		"applications get --id",

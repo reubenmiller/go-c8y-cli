@@ -23,7 +23,7 @@ Update an bulk operation
 ### Options
 
 ```
-      --creationRampSec float32    Delay between every operation creation.
+      --creationRampSec float      Delay between every operation creation.
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --id strings                 Bulk Operation id (required) (accepts pipeline)
       --processingMode string      Cumulocity processing mode
