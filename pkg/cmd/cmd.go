@@ -55,6 +55,10 @@ func MainRun() {
 	// Expand any aliases
 	expandedArgs, err := setArgs(rootCmd.Command, rootCmd.Factory)
 	if err != nil {
+		if cErr, ok := err.(cmderrors.CommandError); ok && cErr.IsSilent() {
+			run.ExitIfInterrupted(err)
+			os.Exit(int(cErr.ExitCode))
+		}
 		Logger.Errorf("Could not expand aliases. %s", err)
 		os.Exit(int(cmderrors.ExitInvalidAlias))
 	}
@@ -133,6 +137,9 @@ func MainRun() {
 		if errors.Is(err, cmderrors.ErrHelp) {
 			os.Exit(int(cmderrors.ExitOK))
 		}
+
+		// The program of an extension was ended by Ctrl+C
+		run.ExitIfInterrupted(err)
 
 		if cErr, ok := err.(cmderrors.CommandError); ok {
 			os.Exit(int(cErr.ExitCode))
@@ -264,9 +271,17 @@ func setArgs(cmd *cobra.Command, cmdFactory *cmdutil.Factory) ([]string, error) 
 			externalCmd.Stdin = os.Stdin
 			preparedCmd := run.PrepareCmd(externalCmd)
 
-			err = preparedCmd.Run()
+			interrupted, err := run.Foreground(preparedCmd)
 			if err != nil {
+				var sigErr *run.SignalError
+				if errors.As(err, &sigErr) {
+					return nil, cmderrors.NewSilentErrorWithExitCode(cmderrors.ExitCode(sigErr.ExitCode()), err)
+				}
 				if ee, ok := err.(*exec.ExitError); ok {
+					if interrupted {
+						// Not a problem of the alias, e.g. a program which exits with 130 after Ctrl+C
+						return nil, cmderrors.NewSilentErrorWithExitCode(cmderrors.ExitCode(ee.ExitCode()), ee)
+					}
 					return nil, cmderrors.NewUserErrorWithExitCode(cmderrors.ExitCode(ee.ExitCode()), ee)
 				}
 

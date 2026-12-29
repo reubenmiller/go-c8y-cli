@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/internal/run"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ysession"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
@@ -129,6 +130,10 @@ func extensionEnv(f *cmdutil.Factory, ext extensions.Extension, renewToken bool)
 // extensionExitError converts the error of an extension process. The extension has already
 // reported the error, so only the exit code is used
 func extensionExitError(err error) error {
+	var sigErr *run.SignalError
+	if errors.As(err, &sigErr) {
+		return cmderrors.NewSilentErrorWithExitCode(cmderrors.ExitCode(sigErr.ExitCode()), err)
+	}
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {
 		code := exitErr.ExitCode()

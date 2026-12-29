@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/internal/run"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/extensions"
@@ -101,6 +102,9 @@ func runDeclaredCommandHelp(f *cmdutil.Factory, cmd *cobra.Command, ext extensio
 	if req.examples || sel.local {
 		var stdout bytes.Buffer
 		runErr = runExtension(f, ext, exe, append(slices.Clone(binArgs), "--help"), true, &stdout)
+		if run.IsInterrupted(runErr) {
+			return runErr
+		}
 		binaryHelp = stdout.Bytes()
 	}
 

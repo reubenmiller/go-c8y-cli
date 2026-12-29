@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/internal/run"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/extensions"
 	"github.com/spf13/cobra"
@@ -250,6 +251,10 @@ func splitJSONValues(output []byte) (values [][]byte, isArray bool, ok bool) {
 func runJSONExtensionCommand(f *cmdutil.Factory, cmd *cobra.Command, ext extensions.Extension, exe string, args []string) error {
 	var stdout bytes.Buffer
 	runErr := runExtension(f, ext, exe, args, true, &stdout)
+	if run.IsInterrupted(runErr) {
+		// The output is incomplete
+		return runErr
+	}
 
 	if err := writeJSONOutput(f, cmd, stdout.Bytes()); err != nil {
 		return err

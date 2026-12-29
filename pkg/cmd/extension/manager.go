@@ -18,6 +18,7 @@ import (
 	"text/template"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/internal/ghrepo"
+	"github.com/reubenmiller/go-c8y-cli/v2/internal/run"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/extensions"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/findsh"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/git"
@@ -100,7 +101,8 @@ func (m *Manager) Execute(opts extensions.ExecOptions) error {
 	externalCmd.Stdin = opts.Stdin
 	externalCmd.Stdout = opts.Stdout
 	externalCmd.Stderr = opts.Stderr
-	return externalCmd.Run()
+	_, err := run.Foreground(externalCmd)
+	return err
 }
 
 func (m *Manager) List() []extensions.Extension {
