@@ -92,6 +92,66 @@ c8y microservices enable --id helloworld
 
 </CodeExample>
 
+### Use other resources for each environment
+
+The CPU, the memory and other values are defined in the manifest (`cumulocity.json`), which is part of the zip file. Use flags to change them for a deployment, so that you can use the same zip file for every tenant:
+
+<CodeExample>
+
+```bash
+c8y microservices create --file helloworld.zip --cpu 0.5 --memory 1Gi
+```
+
+```powershell
+New-Microservice -File helloworld.zip -Cpu 0.5 -Memory 1Gi
+```
+
+</CodeExample>
+
+| Flag | Value in the manifest |
+|------|-----------------------|
+| `--cpu`, `--memory` | `resources`, the limits |
+| `--requestedCpu`, `--requestedMemory` | `requestedResources`, the minimum which is reserved |
+| `--replicas` | `replicas` |
+| `--scale` | `scale`, `AUTO` or `NONE` |
+| `--isolation` | `isolation`, `MULTI_TENANT` or `PER_TENANT` |
+
+The units are case sensitive: `1024M` and `1Gi` are valid for the memory, and `1024m` is not.
+
+Any other value can be changed with `--manifest`. It takes the changes only, as json or [jsonnet](https://jsonnet.org/), or a file with them:
+
+<CodeExample>
+
+```bash
+c8y microservices create --file helloworld.zip --manifest ./production.jsonnet --templateVars memory=4Gi
+```
+
+</CodeExample>
+
+```jsonnet title="File: production.jsonnet"
+{
+  resources: {memory: var('memory', '2Gi')},  // the cpu of the manifest stays
+  requiredRoles+: ['ROLE_ALARM_ADMIN'],       // adds to the list
+  roles: ['ROLE_MYAPP_READ'],                 // replaces the list
+  livenessProbe: null,                        // removes the property
+  version: manifest.version + '-prod',        // "manifest" is the manifest of the zip file
+}
+```
+
+A flag wins over `--manifest`. The given zip file is not changed. Add `--dry` to see the changed manifest without sending anything.
+
+The same command changes a microservice which exists already, also when the version stays the same. The platform then replaces its running instances. You always have to give the zip file: `c8y microservices update` can't change these values. The isolation can only be set when the microservice is created.
+
+To check the values which are used:
+
+<CodeExample>
+
+```bash
+c8y microservices get --id helloworld --select "manifest.resources.*,manifest.replicas" --output json
+```
+
+</CodeExample>
+
 ## Update
 
 ### Update the availability of the microservice to MARKET

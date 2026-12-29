@@ -95,6 +95,14 @@ func allowedDifferences() map[string]string {
 
 	add(newFlag,
 		"--paginationStrategy",
+		"microservices create --cpu",
+		"microservices create --isolation",
+		"microservices create --manifest",
+		"microservices create --memory",
+		"microservices create --replicas",
+		"microservices create --requestedCpu",
+		"microservices create --requestedMemory",
+		"microservices create --scale",
 	)
 
 	add(newCommand,
