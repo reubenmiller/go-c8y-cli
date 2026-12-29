@@ -6,7 +6,11 @@ Update user group
 
 ### Synopsis
 
-Update an existing user group
+Update an existing user group.
+
+The group keeps its applications, unless "applications" is part of the body. Use "c8y usergroups applications"
+to change them.
+
 
 ```
 c8y usergroups update [flags]

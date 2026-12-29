@@ -33,8 +33,8 @@ func NewUpsertCmd(f *cmdutil.Factory) *UpsertCmd {
 
 			The group is found by its name (--name) in the tenant (--tenant). A "*" is an error.
 
-			Only the given properties are updated (the name is sent with them). When the group already has all given
-			properties, no update is sent.
+			Only the given properties are updated (the name and the applications of the group are sent with them). When
+			the group already has all given properties, no update is sent.
 		`),
 		Example: heredoc.Doc(`
 $ c8y usergroups upsert --name "operators" --description "Operators of the plant"
@@ -132,6 +132,8 @@ func (n *UpsertCmd) RunE(cmd *cobra.Command, args []string) error {
 		}
 		opt := usergroups.UpsertOptions{Tenant: tenant, Body: body, KeepExisting: in.Bool(c8ystream.FlagCreateOnly)}
 		return func(ctx context.Context) any {
+			// an old list of applications of the cache would undo a change of them
+			ctx = cmdutil.WithoutCache(ctx)
 			return c8ystream.UpsertResult(ctx, r, client.UserGroups.Upsert(ctx, "name:"+name, opt))
 		}, nil
 	})

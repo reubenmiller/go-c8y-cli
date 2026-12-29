@@ -358,6 +358,9 @@ func (in *Resolver) isPrimary(name string) bool {
 	return name == in.r.primaryName && (!in.r.pipeOverride || in.r.Cmd.Flags().Changed(name))
 }
 
+// RefersToInput reports whether the flag reads the piped input, e.g. "--id -".
+func (r *Runner) RefersToInput(name string) bool { return r.flagRefersToInput(name) }
+
 // flagRefersToInput reports whether the value of the flag comes from the pipe
 // (`-` or `-.path`).
 func (r *Runner) flagRefersToInput(name string) bool {

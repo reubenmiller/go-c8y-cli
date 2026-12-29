@@ -123,6 +123,7 @@ import (
 	uiExtensionsCreateCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/ui/plugins/create"
 	uiExtensionsVersionsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/ui/plugins/versions"
 	usergroupsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups"
+	usergroupsApplicationsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups/applications"
 	usergroupsRolesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups/roles"
 	usergroupsUsersCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups/users"
 	userreferencesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/userreferences"
@@ -452,6 +453,7 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 	cmd.AddCommand(users)
 
 	usergroups := usergroupsCmd.NewSubCommand(f).GetCommand()
+	usergroups.AddCommand(usergroupsApplicationsCmd.NewSubCommand(f).GetCommand())
 	usergroups.AddCommand(usergroupsRolesCmd.NewSubCommand(f).GetCommand())
 	usergroups.AddCommand(usergroupsUsersCmd.NewSubCommand(f).GetCommand())
 	cmd.AddCommand(usergroups)

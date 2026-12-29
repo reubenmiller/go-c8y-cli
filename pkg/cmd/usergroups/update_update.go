@@ -1,7 +1,7 @@
 // v2-based user group update: the id flag drives iteration (pipe or --id) and the
 // body builder (name/description + --data/--template) is evaluated per item, then
-// both feed UserGroups.Update. The id may be a group id or a name (resolved via
-// c8ystream.UserGroupID).
+// both feed c8ystream.UpdateUserGroup. The id may be a group id or a name (resolved
+// via c8ystream.UserGroupID).
 
 package usergroups
 
@@ -14,7 +14,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
 	"github.com/spf13/cobra"
 )
 
@@ -33,7 +32,12 @@ func NewUpdateCmd(f *cmdutil.Factory) *UpdateCmd {
 	cmd := &cobra.Command{
 		Use:   "update",
 		Short: "Update user group",
-		Long:  `Update an existing user group`,
+		Long: heredoc.Doc(`
+			Update an existing user group.
+
+			The group keeps its applications, unless "applications" is part of the body. Use "c8y usergroups applications"
+			to change them.
+		`),
 		Example: heredoc.Doc(`
 $ c8y usergroups update --id 12345 --name "customGroup2"
 Update a user group
@@ -104,6 +108,8 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	dryRun := r.Config.ShouldUseDryRun(cmd.CommandPath())
+
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
@@ -117,9 +123,8 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := usergroups.UpdateOptions{Tenant: tenant, Body: body}
 		return func(ctx context.Context) any {
-			return client.UserGroups.Update(ctx, groupID, opt)
+			return c8ystream.UpdateUserGroup(ctx, client, tenant, groupID, body, dryRun)
 		}, nil
 	})
 }

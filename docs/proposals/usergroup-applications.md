@@ -1,6 +1,6 @@
 # Proposal: manage the applications of a user group
 
-Status: draft of 2026-12-29, not decided. Q1 to Q6 are open. The checks on a real tenant are done, see [What the platform does](#what-the-platform-does). They found a bug in `usergroups update` (Q5).
+Status: accepted on 2026-12-29 with answer (a) to Q1 to Q6. Steps 0, 1a, 1b and 1c are built, step 2 is open. The checks of the platform were made on a real tenant, see [What the platform does](#what-the-platform-does). They found a bug in `usergroups update` (Q5). The new commands were run against the fake server only.
 
 Issue: [reubenmiller/go-c8y-cli#130](https://github.com/reubenmiller/go-c8y-cli/issues/130). It builds on [user-and-role-commands.md](user-and-role-commands.md).
 
@@ -10,7 +10,7 @@ Issue: [reubenmiller/go-c8y-cli#130](https://github.com/reubenmiller/go-c8y-cli/
 - Add `set` for the second case of the issue: replace the whole list in one request.
 - Add `--application` to `usergroups list`, to find the groups which have an application (Q6).
 - The platform has no request for a single application of a group. Each change reads the group and sends the whole list, as `users inventoryroles` does.
-- Fix `usergroups update` and `upsert` first: today they remove all applications of the group, unless the list is given (Q5).
+- Fix `usergroups update` and `upsert` first: before, they removed all applications of the group, unless the list was given (Q5).
 - The SDK has the requests already. Its fake server and its `Upsert` for groups need work.
 
 A user group is called a global role in the web UI.
