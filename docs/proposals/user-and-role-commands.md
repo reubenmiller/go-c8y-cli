@@ -1,6 +1,6 @@
 # Proposal: one place for user groups and roles
 
-Status: accepted on 2026-12-28, with the recommended answer (a) to Q1 to Q5. Step 1 is implemented on a branch. Step 2 (inventory roles) is not started. Nothing has been tried on a real tenant yet.
+Status: accepted on 2026-12-28, with the recommended answer (a) to Q1 to Q5. Step 1 is merged ([PR 986](https://github.com/reubenmiller/go-c8y-cli/pull/986)). Step 2 (inventory roles) is implemented on a branch, on requests which were checked on a real tenant. The new commands themselves have only run against test servers.
 
 Issue: [reubenmiller/go-c8y-cli#173](https://github.com/reubenmiller/go-c8y-cli/issues/173). The related [reubenmiller/go-c8y-cli#172](https://github.com/reubenmiller/go-c8y-cli/issues/172) (inventory roles) is step 2.
 
@@ -95,18 +95,35 @@ A policy of `c8y mcp serve` names commands by their path, so new paths matter:
 
 ## Step 2: inventory roles
 
-An inventory role gives a user permissions for one device or device group. The CLI can only read the roles today (`users listInventoryRoles`, `users getInventoryRole`).
+An inventory role gives a user permissions for one device or device group. Before, the CLI could only read the roles (`users listInventoryRoles`, `users getInventoryRole`).
 
 | Command | Does |
 |---|---|
 | `c8y inventoryroles list`, `get`, `create`, `update`, `delete` | manage the roles. `--id` also accepts a name |
 | `c8y users inventoryroles list`, `assign`, `unassign` | the roles of a user for a device or device group |
 
-The go-c8y SDK has all the requests. Three things have to be checked on a real tenant first:
+`users listInventoryRoles` and `users getInventoryRole` send the same requests as `inventoryroles list` and `get`. They are hidden and deprecated, as the commands of step 1.
 
-- The platform keeps one assignment per user and managed object, with a list of roles. `assign` has to add to that list and not replace it. The API description does not say what a second `POST` for the same managed object does.
-- `unassign` of one role has to read the assignment, and then update it, or delete it when no role is left.
-- The name of the flag for the device or device group. `--group` means a user group in these commands.
+### What the platform does
+
+Checked on a real tenant on 2026-12-29:
+
+| Request | Result |
+|---|---|
+| a second `POST` for the same user and object, also with another role | 409 `users/Duplicate`, nothing changes |
+| `PUT` of an assignment | replaces the whole list of roles |
+| `PUT` with an empty list | keeps an assignment without roles |
+| `PUT` with an unknown role | 404, nothing changes |
+| `DELETE` of an inventory role which is assigned | 422, the role stays |
+| the list of a user's assignments | all in one response: `currentPage=2` returns the same ones. Not checked with more assignments than the page size, so the CLI asks for 2000 |
+
+### Rules
+
+1. **`assign` adds.** It reads the assignment and sends the merged list. If the user has all the roles already, nothing is sent. After a 409, because someone else was faster, it reads the assignment again and adds to that one.
+2. **`unassign` removes one role after the other**, each with its own confirmation. The last role deletes the assignment.
+3. **`--device` and `--devicegroup`** (decided on 2026-12-29): each flag looks up the names of its own kind. At least one is required, and both can be used together. For `list` they are optional filters.
+4. **A pattern is matched against what is assigned**, for the role and also for the device or device group. `--device "*" --devicegroup "*" --role "*"` removes everything. A device or group which the user of the CLI may not read has no name, so a pattern does not find it. Its id works.
+5. Changes of the same assignment run one after the other, also with `--workers`, as each one sends the whole list. Two people who change the same assignment at the same moment can still overwrite each other. The read before a change never comes from the cache (`--cache`), as an old list would remove roles.
 
 ## Work
 
@@ -114,11 +131,11 @@ The go-c8y SDK has all the requests. Three things have to be checked on a real t
 |---|---|---|
 | 1a | The ten commands, the old ones on top of the same code, `role.id` in the pipe of the old `addRoleTo...` commands | works offline, tested with the fake server |
 | 1b | Hide and deprecate the old commands, the deny rule of the MCP server, PowerShell cmdlets, docs, upgrade page | closes #173 |
-| 2 | Inventory roles, after the checks above | closes #172 |
+| 2 | Inventory roles | closes #172 |
 
 - Step 1 needs no change of the SDK.
 - `internal/clisurface/compat_test.go` lists each difference from `v2.60.0`. The new commands are added there, and the ten old ones and the `userreferences` group as "deprecated". The test keeps failing for a removed command.
-- Tests: `pkg/c8ystream/memberships_cli_test.go` has the requests of the new commands, with several values and with `-`, and the lists under both names. The two copy examples run against the fake server (`tests/offline/userroles/memberships.yaml`).
+- Tests: `pkg/c8ystream/memberships_cli_test.go` has the requests of the new commands, with several values and with `-`, and the lists under both names. The two copy examples run against the fake server (`tests/offline/userroles/memberships.yaml`). Step 2 has `pkg/c8ystream/inventoryroles_cli_test.go`, with a test server which answers as in the table above, and `tests/offline/userroles/inventoryroles.yaml`.
 - One check on a real tenant: the role link which `addRoleToGroup` sends in the copy case.
 
 ## Questions

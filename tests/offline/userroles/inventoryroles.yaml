@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+# It changes the inventory roles of the tenant and of users, so it only runs against the fake server
+tests:
+  It manages inventory roles by their name:
+    command: |
+      c8y inventoryroles create --name invrole1 --template "{permissions: [{scope: 'ALARM', type: '*', permission: 'READ'}]}" --force > /dev/null
+      c8y inventoryroles get --id invrole1 --select name,permissions.0.scope --output csv
+      c8y inventoryroles update --id invrole1 --name invrole2 --description changed --force > /dev/null
+      c8y inventoryroles list --pageSize 100 --filter "name like invrole*" --select name,description --output csv
+      c8y inventoryroles delete --id invrole2 --force
+      c8y inventoryroles list --pageSize 100 --filter "name like invrole*" --select name --output csv
+      c8y inventoryroles get --id invrole2 2> /dev/null
+    exit-code: 4
+    stdout:
+      exactly: |
+        invrole1,ALARM
+        invrole2,changed
+
+  It adds and removes the inventory roles of a user:
+    command: |
+      c8y users create --userName invuser1 --force > /dev/null
+      c8y devicegroups create --name invgroup1 --force > /dev/null
+      c8y inventoryroles create --name invadd1 --force > /dev/null
+      c8y inventoryroles create --name invadd2 --force > /dev/null
+      c8y inventoryroles create --name invadd3 --force > /dev/null
+      show() { c8y users inventoryroles list --user invuser1 --devicegroup invgroup1 --select "roles.*.name" --output csv; }
+      c8y users inventoryroles assign --user invuser1 --devicegroup invgroup1 --role invadd1 --force > /dev/null
+      c8y users inventoryroles assign --user invuser1 --devicegroup invgroup1 --role invadd2,invadd3 --force > /dev/null
+      show
+      c8y users inventoryroles unassign --user invuser1 --devicegroup invgroup1 --role invadd1 --force
+      show
+      c8y users inventoryroles unassign --user invuser1 --devicegroup invgroup1 --role "*" --dry 2> /dev/null > /dev/null
+      show
+      c8y users inventoryroles unassign --user invuser1 --devicegroup invgroup1 --role "*" --force
+      echo "--"
+      c8y users inventoryroles list --user invuser1
+      c8y users inventoryroles unassign --user invuser1 --devicegroup invgroup1 --role "*" --force 2> /dev/null
+    exit-code: 4
+    stdout:
+      exactly: |
+        invadd1,invadd2,invadd3
+        invadd2,invadd3
+        invadd2,invadd3
+        --
+
+  It copies the inventory roles of a user:
+    command: |
+      c8y users create --userName invcopy1 --force > /dev/null
+      c8y users create --userName invcopy2 --force > /dev/null
+      c8y devices create --name invdevice1 --force > /dev/null
+      c8y devices create --name invdevice2 --force > /dev/null
+      c8y devicegroups create --name invgroup2 --force > /dev/null
+      c8y inventoryroles create --name invcopyrole1 --force > /dev/null
+      c8y inventoryroles create --name invcopyrole2 --force > /dev/null
+      c8y devices list --name "invdevice*" | c8y users inventoryroles assign --user invcopy1 --device - --role invcopyrole1,invcopyrole2 --force > /dev/null
+      c8y users inventoryroles assign --user invcopy1 --devicegroup invgroup2 --role invcopyrole1 --force > /dev/null
+      c8y users inventoryroles list --user invcopy1 | c8y users inventoryroles assign --user invcopy2 --device - --role - --force > /dev/null
+      c8y users inventoryroles list --user invcopy2 --select "roles.*.name" --output csv
+      echo "--"
+      c8y users inventoryroles unassign --user invcopy2 --device "*" --role "*" --force
+      c8y users inventoryroles list --user invcopy2 --select "roles.*.name" --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        invcopyrole1,invcopyrole2
+        invcopyrole1,invcopyrole2
+        invcopyrole1
+        --
+        invcopyrole1

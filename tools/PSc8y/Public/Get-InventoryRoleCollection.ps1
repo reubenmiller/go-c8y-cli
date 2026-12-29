@@ -8,7 +8,7 @@ Get inventory role collection
 Get a list of inventory roles
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_listInventoryRoles
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/inventoryroles_list
 
 .EXAMPLE
 PS> Get-InventoryRoleCollection
@@ -35,7 +35,7 @@ Get list of inventory roles
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "users listInventoryRoles"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "inventoryroles list"
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = "application/vnd.com.nsn.cumulocity.inventoryrolecollection+json"
@@ -47,11 +47,11 @@ Get list of inventory roles
     Process {
 
         if ($ClientOptions.ConvertToPS) {
-            c8y users listInventoryRoles $c8yargs `
+            c8y inventoryroles list $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
-            c8y users listInventoryRoles $c8yargs
+            c8y inventoryroles list $c8yargs
         }
     }
 

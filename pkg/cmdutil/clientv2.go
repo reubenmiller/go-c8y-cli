@@ -266,6 +266,9 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 				if strings.Contains(req.URL.Path, "/tenant/oauth") {
 					return false
 				}
+				if isWithoutCache(req.Context()) {
+					return false
+				}
 				return strings.Contains(cachableMethods, req.Method)
 			},
 			c8ycache.CacheOptions{

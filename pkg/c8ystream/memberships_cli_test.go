@@ -150,7 +150,8 @@ func TestFormerMembershipCommands(t *testing.T) {
 	for _, command := range all {
 		path := strings.TrimPrefix(command.CommandPath(), "c8y ")
 		if path == "userroles list" || path == "userroles upsert" ||
-			!strings.HasPrefix(path, "userroles ") && !strings.HasPrefix(path, "userreferences ") && path != "users listUserMembership" {
+			!strings.HasPrefix(path, "userroles ") && !strings.HasPrefix(path, "userreferences ") && path != "users listUserMembership" &&
+				path != "users listInventoryRoles" && path != "users getInventoryRole" {
 			continue
 		}
 		former++
@@ -160,7 +161,7 @@ func TestFormerMembershipCommands(t *testing.T) {
 			t.Errorf("%s: hidden %t, new name %q", path, command.Hidden, name)
 		}
 	}
-	if former != 10 {
-		t.Errorf("found %d old commands, want 10", former)
+	if former != 12 {
+		t.Errorf("found %d old commands, want 12", former)
 	}
 }

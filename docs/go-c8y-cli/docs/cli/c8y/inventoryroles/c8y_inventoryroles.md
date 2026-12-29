@@ -1,30 +1,16 @@
 ---
-category: users
-title: c8y users getInventoryRole
+category: inventoryroles
+title: c8y inventoryroles
 ---
-Get inventory role
+Cumulocity inventory roles
 
 ### Synopsis
 
-Get a specific inventory role
+Manage the inventory roles of the tenant. An inventory role is a list of permissions which a user gets for one
+device or device group.
 
-```
-c8y users getInventoryRole [flags]
-```
+To assign them to users, use "c8y users inventoryroles".
 
-### Examples
-
-```
-$ c8y users getInventoryRole --id 12345
-Get an inventory role
-        
-```
-
-### Options
-
-```
-      --id strings   Role id. Note: lookup by name is not yet supported (required) (accepts pipeline)
-```
 
 ### Options inherited from parent commands
 

@@ -9,7 +9,16 @@ group:
 
 commands:
   # Inventory Roles
+  #
+  # Kept for the PowerShell cmdlets: the go commands are the hand-written
+  # "c8y inventoryroles list" and "c8y inventoryroles get"
+  #
   - name: getInventoryRoleCollection
+    hidden: true
+    deprecated: "please use 'c8y inventoryroles list' instead"
+    deprecatedAt: "2026-12-29"
+    powershell:
+      command: inventoryroles list
     description: Get inventory role collection
     descriptionLong: Get a list of inventory roles
     method: GET
@@ -29,6 +38,11 @@ commands:
           command: c8y users listInventoryRoles
 
   - name: getInventoryRole
+    hidden: true
+    deprecated: "please use 'c8y inventoryroles get' instead"
+    deprecatedAt: "2026-12-29"
+    powershell:
+      command: inventoryroles get
     description: Get inventory role
     descriptionLong: Get a specific inventory role
     method: GET
@@ -49,7 +63,7 @@ commands:
         type: id[]
         required: true
         pipeline: true
-        description: 'Role id. Note: lookup by name is not yet supported'
+        description: Inventory role id or name
 
   # Users
   - name: getUserCollection

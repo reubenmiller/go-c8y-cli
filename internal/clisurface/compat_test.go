@@ -184,23 +184,26 @@ func allowedDifferences() map[string]string {
 		add(newCommand, "userroles upsert --"+flag)
 	}
 	for command, flags := range map[string][]string{
-		"users groups list":         {"user", "tenant"},
-		"users groups assign":       {"user", "group", "tenant", "data", "template", "templateVars", "processingMode"},
-		"users groups unassign":     {"user", "group", "tenant", "processingMode"},
-		"users roles list":          {"user", "tenant"},
-		"users roles assign":        {"user", "role", "tenant", "data", "template", "templateVars", "processingMode"},
-		"users roles unassign":      {"user", "role", "tenant", "processingMode"},
-		"usergroups users list":     {"group", "tenant"},
-		"usergroups roles list":     {"group", "tenant"},
-		"usergroups roles assign":   {"group", "role", "tenant", "data", "template", "templateVars", "processingMode"},
-		"usergroups roles unassign": {"group", "role", "tenant", "processingMode"},
+		"users groups list":             {"user", "tenant"},
+		"users groups assign":           {"user", "group", "tenant", "data", "template", "templateVars", "processingMode"},
+		"users groups unassign":         {"user", "group", "tenant", "processingMode"},
+		"users roles list":              {"user", "tenant"},
+		"users roles assign":            {"user", "role", "tenant", "data", "template", "templateVars", "processingMode"},
+		"users roles unassign":          {"user", "role", "tenant", "processingMode"},
+		"usergroups users list":         {"group", "tenant"},
+		"usergroups roles list":         {"group", "tenant"},
+		"usergroups roles assign":       {"group", "role", "tenant", "data", "template", "templateVars", "processingMode"},
+		"usergroups roles unassign":     {"group", "role", "tenant", "processingMode"},
+		"users inventoryroles list":     {"user", "device", "devicegroup", "tenant"},
+		"users inventoryroles assign":   {"user", "device", "devicegroup", "role", "tenant", "processingMode"},
+		"users inventoryroles unassign": {"user", "device", "devicegroup", "role", "tenant", "processingMode"},
 	} {
 		add(newCommand, command)
 		for _, flag := range flags {
 			add(newCommand, command+" --"+flag)
 		}
 	}
-	add(newCommand, "users groups", "users roles", "usergroups users", "usergroups roles")
+	add(newCommand, "users groups", "users roles", "usergroups users", "usergroups roles", "users inventoryroles")
 	add(deprecated,
 		"userreferences",
 		"userreferences addUserToGroup",
@@ -213,13 +216,15 @@ func allowedDifferences() map[string]string {
 		"userroles getRoleReferenceCollectionFromGroup",
 		"userroles getRoleReferenceCollectionFromUser",
 		"users listUserMembership",
+		"users listInventoryRoles",
+		"users getInventoryRole",
 	)
 	return allowed
 }
 
 // newGroups are the top level commands which v2.60.0 did not have at all.
 // Everything below them is new.
-var newGroups = []string{"mqtt", "smartrest"}
+var newGroups = []string{"mqtt", "smartrest", "inventoryroles"}
 
 func inNewGroup(key string) bool {
 	words := strings.Fields(key)
