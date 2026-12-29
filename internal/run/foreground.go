@@ -75,3 +75,9 @@ func ExitIfInterrupted(err error) {
 		raiseInterrupt()
 	}
 }
+
+// ExitInterrupted ends c8y like a program which was ended by Ctrl+C
+func ExitInterrupted() {
+	raiseInterrupt()
+	os.Exit(128 + int(syscall.SIGINT))
+}

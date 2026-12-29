@@ -2,6 +2,7 @@ package connect
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/MakeNowJust/heredoc/v2"
+	"github.com/reubenmiller/go-c8y-cli/v2/internal/run"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/remoteaccess/rasession"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
@@ -99,13 +101,13 @@ func NewCmdRun(f *cmdutil.Factory) *CmdRun {
 // configuration, and runs the command given after "--" against it.
 func (n *CmdRun) RunE(cmd *cobra.Command, args []string) error {
 	// Build the command before connecting, so a missing one fails fast
-	run := ""
+	program := ""
 	var runArgs []string
 	if dashIdx := cmd.ArgsLenAtDash(); dashIdx > -1 && dashIdx < len(args) {
-		run = args[dashIdx]
+		program = args[dashIdx]
 		runArgs = args[dashIdx+1:]
 	}
-	if run == "" {
+	if program == "" {
 		return cmderrors.NewUserError("Missing run command")
 	}
 
@@ -168,7 +170,7 @@ func (n *CmdRun) RunE(cmd *cobra.Command, args []string) error {
 				expandedArgs = append(expandedArgs, v)
 			}
 
-			runCmd := exec.CommandContext(ctx, run, expandedArgs...)
+			runCmd := exec.CommandContext(ctx, program, expandedArgs...)
 			// Add the target and port to the environment, so they can be used by
 			// more complex scripts. WSLENV exposes them to WSL
 			runCmd.Env = append(os.Environ(),
@@ -181,16 +183,24 @@ func (n *CmdRun) RunE(cmd *cobra.Command, args []string) error {
 			runCmd.Stdin = n.factory.IOStreams.In
 			runCmd.Stderr = n.factory.IOStreams.ErrOut
 
-			log.Infof("Executing command: %s %s\n", run, strings.Join(expandedArgs, " "))
+			log.Infof("Executing command: %s %s\n", program, strings.Join(expandedArgs, " "))
 
 			cs := n.factory.IOStreams.ColorScheme()
 			fmt.Fprintln(n.factory.IOStreams.ErrOut, cs.Green(fmt.Sprintf("Starting external command on %s (%s)\n", deviceID, rasession.CumulocityURL(client))))
 
 			start := time.Now()
-			runErr := runCmd.Run()
+			caught, runErr := run.Foreground(runCmd)
+			if run.IsInterrupted(runErr) || (caught && runCmd.ProcessState != nil && runCmd.ProcessState.ExitCode() == int(cmderrors.ExitInterrupted)) {
+				// Don't go on with the next device
+				run.ExitInterrupted()
+			}
 			fmt.Fprintf(n.factory.IOStreams.ErrOut, "Duration: %s\n", time.Since(start).Truncate(time.Millisecond))
 
 			// Use the exit code of the command
+			var sigErr *run.SignalError
+			if errors.As(runErr, &sigErr) {
+				return cmderrors.NewErrorWithExitCode(cmderrors.ExitCode(sigErr.ExitCode()), runErr)
+			}
 			if runCmd.ProcessState != nil && runCmd.ProcessState.ExitCode() != 0 {
 				return cmderrors.NewErrorWithExitCode(cmderrors.ExitCode(runCmd.ProcessState.ExitCode()), runErr)
 			}

@@ -3,6 +3,9 @@
 package cmd
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -89,7 +92,7 @@ type terminal struct {
 	seen int
 }
 
-func newTerminal(t *testing.T) *terminal {
+func newTerminal(t *testing.T, env ...string) *terminal {
 	t.Helper()
 	bash, err := exec.LookPath("bash")
 	if err != nil {
@@ -132,6 +135,7 @@ func newTerminal(t *testing.T) *terminal {
 		"BASH_SILENCE_DEPRECATION_WARNING=1",
 		envRunMain + "=true",
 	}
+	shell.Env = append(shell.Env, env...)
 	tty, err := pty.Start(shell)
 	require.NoError(t, err)
 	term := &terminal{t: t, tty: tty}
@@ -265,6 +269,48 @@ func TestExtensionExitsAfterInterrupt(t *testing.T) {
 			term.send(ctrlC)
 			output := term.waitExitCode("130")
 			require.Equal(t, "\r\n^C", strings.TrimRight(output, "\r\n"), "c8y should print nothing")
+		})
+	}
+}
+
+// remoteAccessHost is a platform where every device has a passthrough configuration
+func remoteAccessHost(t *testing.T) string {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `[{"id":"1","name":"pass","protocol":"PASSTHROUGH","hostname":"127.0.0.1","port":22}]`)
+	}))
+	t.Cleanup(server.Close)
+	return "C8Y_HOST=" + server.URL
+}
+
+func TestRemoteAccessRunHandlesInterrupt(t *testing.T) {
+	t.Parallel()
+	term := newTerminal(t, remoteAccessHost(t))
+	term.send("c8y remoteaccess connect run --device 11 -- $TEST_EXTENSION/commands/handler; echo \"exit code: <$?>\"\n")
+	term.wait("extension is ready")
+	term.send(ctrlC)
+	output := term.wait("SIGINT was handled")
+	// If the shell was back, it would read this line
+	term.send("hello\n")
+	output += term.wait("extension got: hello")
+	term.send("quit\n")
+	output += term.wait("extension got: quit")
+	require.NotContains(t, output, prompt)
+	term.wait("exit code: <7>\r\n")
+	term.wait(prompt)
+}
+
+func TestRemoteAccessRunStopsAfterInterrupt(t *testing.T) {
+	for _, name := range []string{"default", "ownexit"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			term := newTerminal(t, remoteAccessHost(t))
+			term.send("c8y remoteaccess connect run --device 11 --device 12 -- $TEST_EXTENSION/commands/" + name + "\n")
+			term.wait("extension is ready")
+			term.send(ctrlC)
+			// Not started again for the second device
+			output := term.waitExitCode("130")
+			require.NotContains(t, output, "extension is ready")
 		})
 	}
 }
