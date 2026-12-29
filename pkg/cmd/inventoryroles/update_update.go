@@ -12,7 +12,6 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventoryroles"
 	"github.com/spf13/cobra"
 )
 
@@ -31,7 +30,12 @@ func NewUpdateCmd(f *cmdutil.Factory) *UpdateCmd {
 	cmd := &cobra.Command{
 		Use:   "update",
 		Short: "Update an inventory role",
-		Long:  `Update an inventory role. Use --template for the permissions, see "c8y inventoryroles create --help"`,
+		Long: heredoc.Doc(`
+			Update an inventory role. The properties which you do not give stay as they are.
+
+			Use --template for the permissions, see "c8y inventoryroles create --help". They replace all permissions of
+			the role.
+		`),
 		Example: heredoc.Doc(`
 $ c8y inventoryroles update --id "Restart devices" --name "Restart and update devices"
 Rename an inventory role
@@ -107,9 +111,8 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
-		opt := inventoryroles.UpdateOptions{Body: body}
 		return func(ctx context.Context) any {
-			return client.UserRoles.Inventory.Update(ctx, id, opt)
+			return c8ystream.UpdateInventoryRole(ctx, client, id, body)
 		}, nil
 	})
 }

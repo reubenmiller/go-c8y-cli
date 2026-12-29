@@ -71,7 +71,11 @@ func (s *inventoryRoleServer) String() string {
 }
 
 func inventoryRoleJSON(id int) string {
-	return fmt.Sprintf(`{"id":%d,"name":%q,"permissions":[{"id":1,"scope":"*","type":"*","permission":"READ"}]}`, id, inventoryRoleNames[id])
+	description := ""
+	if id == 1 { // the other roles have none
+		description = `"description":"d1",`
+	}
+	return fmt.Sprintf(`{"id":%d,`+description+`"name":%q,"permissions":[{"id":1,"scope":"*","type":"*","permission":"READ"}]}`, id, inventoryRoleNames[id])
 }
 
 func (a *assignment) json() string {
@@ -407,7 +411,14 @@ func TestInventoryRoles(t *testing.T) {
 		{name: "create", args: `inventoryroles|create|--name|x|--description|d|--template|{permissions: [{scope: 'ALARM', type: '*', permission: 'READ'}]}|--select|id`,
 			sent: []string{`POST {"description":"d","name":"x","permissions":[{"permission":"READ","scope":"ALARM","type":"*"}]}`}, out: "1\n"},
 		{name: "create without a name", args: "inventoryroles|create", code: 101},
-		{name: "update by name", args: "inventoryroles|update|--id|Manager|--name|x|--select|id", sent: []string{`PUT 2 {"name":"x"}`}, out: "2\n"},
+		{name: "update by name", args: "inventoryroles|update|--id|Manager|--name|x|--select|id", sent: []string{`PUT 2 {"name":"x","permissions":[{"scope":"*","type":"*","permission":"READ"}]}`}, out: "2\n"},
+		{name: "update the permissions", args: "inventoryroles|update|--id|2|--template|{permissions: []}|--select|id", sent: []string{`PUT 2 {"name":"Manager","permissions":[]}`}, out: "2\n"},
+		{name: "update keeps the description", args: "inventoryroles|update|--id|1|--name|x|--select|id", sent: []string{`PUT 1 {"description":"d1","name":"x","permissions":[{"scope":"*","type":"*","permission":"READ"}]}`}, out: "1\n"},
+		{name: "update piped roles", stdin: "2\n3\n", args: "inventoryroles|update|--description|d|--select|id", sent: []string{
+			`PUT 2 {"description":"d","name":"Manager","permissions":[{"scope":"*","type":"*","permission":"READ"}]}`,
+			`PUT 3 {"description":"d","name":"Operations: All","permissions":[{"scope":"*","type":"*","permission":"READ"}]}`}, out: "2\n3\n"},
+		{name: "update an unknown id", args: "inventoryroles|update|--id|99|--name|x", code: 4},
+		{name: "a dry run of update sends nothing", args: "inventoryroles|update|--id|2|--name|x|--dry|--dryFormat|dump", out: "*"},
 		{name: "delete by name", args: "inventoryroles|delete|--id|Reader,name:Manager", sent: []string{"DELETE 1", "DELETE 2"}},
 		{name: "delete an unknown name", args: "inventoryroles|delete|--id|nope", code: 4},
 		{name: "old: list", args: "users|listInventoryRoles|--select|id", out: "1\n2\n3\n4\n5\n"},
@@ -422,7 +433,7 @@ func TestInventoryRoles(t *testing.T) {
 				stdin = noPipe
 			}
 			out, code, message, _ := c.run(t, stdin, append(strings.Split(tc.args, "|"), "--force", "--output", "csv")...)
-			if int(code) != tc.code || out != tc.out {
+			if int(code) != tc.code || tc.out != "*" && out != tc.out {
 				t.Errorf("exit code %d (%s), output %q, want %d and %q", code, message, out, tc.code, tc.out)
 			}
 			if !slices.Equal(s.sent, tc.sent) {

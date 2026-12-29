@@ -107,6 +107,45 @@ func InventoryRoleID(ctx context.Context, client *apiv2.Client, value string) (s
 	return first, nil
 }
 
+// UpdateInventoryRole changes the given properties of an inventory role. The
+// platform replaces the whole role, so without its permissions in the request,
+// every user would lose them. The properties which are not in the body are
+// therefore the ones which the role has.
+func UpdateInventoryRole(ctx context.Context, client *apiv2.Client, id string, body json.RawMessage) any {
+	given := map[string]json.RawMessage{}
+	if len(body) > 0 {
+		if err := json.Unmarshal(body, &given); err != nil {
+			return cmderrors.NewUserError("the body of an inventory role must be an object: ", err)
+		}
+	}
+	// never from the cache (--cache): an old role would undo a change
+	role := client.UserRoles.Inventory.Get(cmdutil.WithoutCache(apiv2.ResolutionContext(ctx)), id, inventoryroles.GetOptions{})
+	if role.Err != nil {
+		return role.Err
+	}
+	type permission struct {
+		Scope      string `json:"scope"`
+		Type       string `json:"type"`
+		Permission string `json:"permission"`
+	}
+	current := struct {
+		Name        string       `json:"name"`
+		Description *string      `json:"description,omitempty"`
+		Permissions []permission `json:"permissions"`
+	}{Permissions: []permission{}}
+	if err := json.Unmarshal(role.Data.Bytes(), &current); err != nil {
+		return err
+	}
+	merged := map[string]any{"name": current.Name, "permissions": current.Permissions}
+	if current.Description != nil {
+		merged["description"] = *current.Description
+	}
+	for name, value := range given {
+		merged[name] = value
+	}
+	return client.UserRoles.Inventory.Update(ctx, id, inventoryroles.UpdateOptions{Body: merged})
+}
+
 // inventoryRoleValues returns the values of a list flag with inventory roles. An
 // assignment of the input has a list of roles, which are all used.
 func (in *Resolver) inventoryRoleValues(flag string) ([]string, error) {

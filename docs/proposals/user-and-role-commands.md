@@ -1,6 +1,6 @@
 # Proposal: one place for user groups and roles
 
-Status: accepted on 2026-12-28, with the recommended answer (a) to Q1 to Q5. Step 1 is merged ([PR 986](https://github.com/reubenmiller/go-c8y-cli/pull/986)). Step 2 (inventory roles) is implemented on a branch, on requests which were checked on a real tenant. The new commands themselves have only run against test servers.
+Status: accepted on 2026-12-28, with the recommended answer (a) to Q1 to Q5. Step 1 is merged ([PR 986](https://github.com/reubenmiller/go-c8y-cli/pull/986)). Step 2 (inventory roles) is implemented on a branch, and its commands were run on a real tenant.
 
 Issue: [reubenmiller/go-c8y-cli#173](https://github.com/reubenmiller/go-c8y-cli/issues/173). The related [reubenmiller/go-c8y-cli#172](https://github.com/reubenmiller/go-c8y-cli/issues/172) (inventory roles) is step 2.
 
@@ -115,7 +115,8 @@ Checked on a real tenant on 2026-12-29:
 | `PUT` with an empty list | keeps an assignment without roles |
 | `PUT` with an unknown role | 404, nothing changes |
 | `DELETE` of an inventory role which is assigned | 422, the role stays |
-| the list of a user's assignments | all in one response: `currentPage=2` returns the same ones. Not checked with more assignments than the page size, so the CLI asks for 2000 |
+| the list of a user's assignments | all in one response: `currentPage=2` returns the same ones. Also with `pageSize=1`, two assignments came back |
+| `PUT` of an inventory role without its permissions | removes all permissions of the role |
 
 ### Rules
 
@@ -123,7 +124,8 @@ Checked on a real tenant on 2026-12-29:
 2. **`unassign` removes one role after the other**, each with its own confirmation. The last role deletes the assignment.
 3. **`--device` and `--devicegroup`** (decided on 2026-12-29): each flag looks up the names of its own kind. At least one is required, and both can be used together. For `list` they are optional filters.
 4. **A pattern is matched against what is assigned**, for the role and also for the device or device group. `--device "*" --devicegroup "*" --role "*"` removes everything. A device or group which the user of the CLI may not read has no name, so a pattern does not find it. Its id works.
-5. Changes of the same assignment run one after the other, also with `--workers`, as each one sends the whole list. Two people who change the same assignment at the same moment can still overwrite each other. The read before a change never comes from the cache (`--cache`), as an old list would remove roles.
+5. **`inventoryroles update` keeps what is not given.** It reads the role and sends it back with the changes, so that a new name does not remove the permissions.
+6. Changes of the same assignment run one after the other, also with `--workers`, as each one sends the whole list. Two people who change the same assignment at the same moment can still overwrite each other. The read before a change never comes from the cache (`--cache`), as an old list would remove roles.
 
 ## Work
 

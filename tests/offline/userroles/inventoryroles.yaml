@@ -7,7 +7,7 @@ tests:
       c8y inventoryroles create --name invrole1 --template "{permissions: [{scope: 'ALARM', type: '*', permission: 'READ'}]}" --force > /dev/null
       c8y inventoryroles get --id invrole1 --select name,permissions.0.scope --output csv
       c8y inventoryroles update --id invrole1 --name invrole2 --description changed --force > /dev/null
-      c8y inventoryroles list --pageSize 100 --filter "name like invrole*" --select name,description --output csv
+      c8y inventoryroles list --pageSize 100 --filter "name like invrole*" --select name,description,permissions.0.scope --output csv
       c8y inventoryroles delete --id invrole2 --force
       c8y inventoryroles list --pageSize 100 --filter "name like invrole*" --select name --output csv
       c8y inventoryroles get --id invrole2 2> /dev/null
@@ -15,7 +15,7 @@ tests:
     stdout:
       exactly: |
         invrole1,ALARM
-        invrole2,changed
+        invrole2,changed,ALARM
 
   It adds and removes the inventory roles of a user:
     command: |

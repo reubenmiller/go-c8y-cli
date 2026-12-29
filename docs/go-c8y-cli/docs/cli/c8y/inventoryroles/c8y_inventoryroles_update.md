@@ -6,7 +6,11 @@ Update an inventory role
 
 ### Synopsis
 
-Update an inventory role. Use --template for the permissions, see "c8y inventoryroles create --help"
+Update an inventory role. The properties which you do not give stay as they are.
+
+Use --template for the permissions, see "c8y inventoryroles create --help". They replace all permissions of
+the role.
+
 
 ```
 c8y inventoryroles update [flags]
