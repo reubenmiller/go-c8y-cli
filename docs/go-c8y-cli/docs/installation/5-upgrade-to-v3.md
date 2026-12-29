@@ -43,7 +43,6 @@ In version 3, `%2B` is searched as the three characters `%2B`. In the URL of `c8
 | An unsupported `--filter` operator | A warning, the request is sent | Error, nothing is sent |
 | `userreferences addUserToGroup` without `--user` | Exit code 101 | Exit code 100 |
 | `features tenants enable`, `disable`, `update` or `delete` with piped input which has no key | Exit code 100 | Exit code 4 |
-| `users getInventoryRole` with an id which is not a number | Sends the request, exit code 4 | Exit code 101, nothing is sent |
 | `notification2 subscriptions subscribe` when the platform refuses a reconnect | Tries again until `--duration` ends | Error, exit code 100 |
 
 ### Commands which now stop before they send a request
@@ -131,7 +130,7 @@ These commands use every given value too. Version 2 used the first one and ignor
 
 ## New names of the user group and role commands
 
-The commands for the groups and roles of users have new names. The old ones still work in version 3, but they are not shown in the help, and print a message on stderr that they are deprecated.
+The commands for the groups and roles of users, and for inventory roles, have new names. The old ones still work in version 3, but they are not shown in the help, and print a message on stderr that they are deprecated.
 
 | Old name | New name | Change your script |
 |---|---|---|
@@ -145,11 +144,13 @@ The commands for the groups and roles of users have new names. The old ones stil
 | `userroles addRoleToGroup` | `usergroups roles assign` | add `--role -` if you pipe roles |
 | `userroles deleteRoleFromGroup` | `usergroups roles unassign` | add `--role -` if you pipe roles |
 | `userroles getRoleReferenceCollectionFromGroup` | `usergroups roles list` | |
+| `users listInventoryRoles` | `inventoryroles list` | |
+| `users getInventoryRole` | `inventoryroles get` | `--id` also accepts a name, under both names |
 
 - With `--user a,b --group -`, the new commands use every piped group for every user. The old ones use the first group for the first user, the second group for the second user, and so on.
 - With a name pattern, `unassign` removes everything which the user or group has and which matches. `--role "*"` removes all its roles, and `--group "*"` removes the user from all its groups. `deleteUserFromGroup --group "a*"` uses the first group of the tenant which matches, and `deleteRoleFromUser` does not support patterns.
 - The PowerShell cmdlets, such as `Add-UserToGroup`, keep their names and parameters. They use the new commands, so `Remove-RoleFromUser -User jdoe -Role "*"` removes all roles, and `Remove-UserFromGroup -User jdoe -Group "*"` removes the user from all its groups.
-- If you restrict the [MCP server](../concepts/ai-agents.md): a `--deny` pattern for an old name also denies the new one. `--allow users` and `--allow usergroups` now also allow the agent to assign roles and groups. Add `--deny "users roles"`, `--deny "users groups"` and `--deny "usergroups roles"` to prevent it.
+- If you restrict the [MCP server](../concepts/ai-agents.md): a `--deny` pattern for an old name also denies the new one. `--allow users` and `--allow usergroups` now also allow the agent to assign roles and groups. Add `--deny "users roles"`, `--deny "users groups"`, `--deny "users inventoryroles"` and `--deny "usergroups roles"` to prevent it.
 
 ## New in version 3
 

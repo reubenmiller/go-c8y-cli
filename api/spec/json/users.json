@@ -8,6 +8,12 @@
   "commands": [
     {
       "name": "getInventoryRoleCollection",
+      "hidden": true,
+      "deprecated": "please use 'c8y inventoryroles list' instead",
+      "deprecatedAt": "2026-12-29",
+      "powershell": {
+        "command": "inventoryroles list"
+      },
       "description": "Get inventory role collection",
       "descriptionLong": "Get a list of inventory roles",
       "method": "GET",
@@ -36,6 +42,12 @@
     },
     {
       "name": "getInventoryRole",
+      "hidden": true,
+      "deprecated": "please use 'c8y inventoryroles get' instead",
+      "deprecatedAt": "2026-12-29",
+      "powershell": {
+        "command": "inventoryroles get"
+      },
       "description": "Get inventory role",
       "descriptionLong": "Get a specific inventory role",
       "method": "GET",
@@ -65,7 +77,7 @@
           "type": "id[]",
           "required": true,
           "pipeline": true,
-          "description": "Role id. Note: lookup by name is not yet supported"
+          "description": "Inventory role id or name"
         }
       ]
     },

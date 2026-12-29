@@ -114,6 +114,70 @@ c8y users groups list --user jdoe --includeAll |
 
 </CodeExample>
 
+### Give inventory roles to users
+
+An inventory role gives a user permissions for one device (`--device`) or device group (`--devicegroup`), and everything below it.
+
+<CodeExample>
+
+```bash
+c8y inventoryroles list
+c8y users inventoryroles assign --user jdoe,bkim --devicegroup "Building 1" --role "Reader,Operations: Restart Device"
+```
+
+</CodeExample>
+
+- The roles are added. The user keeps the other roles for the device group.
+- `--device` only finds the names of devices, and `--devicegroup` only the names of device groups. You can use both in one command.
+
+Give a user a role for a list of devices:
+
+<CodeExample>
+
+```bash
+c8y devices list --name "pump*" --includeAll |
+    c8y users inventoryroles assign --user jdoe --role Reader --device -
+```
+
+</CodeExample>
+
+List the inventory roles of a user, and copy them to another user:
+
+<CodeExample>
+
+```bash
+c8y users inventoryroles list --user jdoe --select "managedObject,roles.*.name"
+c8y users inventoryroles list --user jdoe |
+    c8y users inventoryroles assign --user bkim --device - --role -
+```
+
+</CodeExample>
+
+Remove one role, or all inventory roles of the user:
+
+<CodeExample>
+
+```bash
+c8y users inventoryroles unassign --user bkim --devicegroup "Building 1" --role Reader
+c8y users inventoryroles unassign --user bkim --device "*" --devicegroup "*" --role "*"
+```
+
+</CodeExample>
+
+Each role is confirmed on its own, unless you use `--force`.
+
+### Create an inventory role
+
+<CodeExample>
+
+```bash
+c8y inventoryroles create --name "Restart devices" --template "{permissions: [{scope: 'OPERATION', type: 'c8y_Restart', permission: 'ADMIN'}]}"
+```
+
+</CodeExample>
+
+A role which is assigned to a user cannot be deleted. Unassign it first.
+
 ### Compare the groups of two users
 
 ```bash

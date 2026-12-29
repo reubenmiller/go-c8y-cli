@@ -3,7 +3,7 @@ category: Role
 external help file: PSc8y-help.xml
 id: Get-InventoryRole
 Module Name: PSc8y
-online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_getInventoryRole
+online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/inventoryroles_get
 schema: 2.0.0
 slug: /docs/cli/psc8y/Role/get-inventoryrole
 title: Get-InventoryRole
@@ -81,8 +81,7 @@ Get an inventory role (using pipeline)
 ## PARAMETERS
 
 ### -Id
-Role id.
-Note: lookup by name is not yet supported (required)
+Inventory role id or name (required)
 
 ```yaml
 Type: Object[]
@@ -793,5 +792,5 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_getInventoryRole](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_getInventoryRole)
+[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/inventoryroles_get](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/inventoryroles_get)
 

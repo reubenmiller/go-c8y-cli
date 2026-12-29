@@ -8,7 +8,7 @@ Get inventory role
 Get a specific inventory role
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_getInventoryRole
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/inventoryroles_get
 
 .EXAMPLE
 PS> Get-InventoryRoleCollection -PageSize 1 | Get-InventoryRole
@@ -22,7 +22,7 @@ Get an inventory role (using pipeline)
     [Alias()]
     [OutputType([object])]
     Param(
-        # Role id. Note: lookup by name is not yet supported (required)
+        # Inventory role id or name (required)
         [Parameter(Mandatory = $true,
                    ValueFromPipeline=$true,
                    ValueFromPipelineByPropertyName=$true)]
@@ -40,7 +40,7 @@ Get an inventory role (using pipeline)
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "users getInventoryRole"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "inventoryroles get"
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = "application/vnd.com.nsn.cumulocity.inventoryrole+json"
@@ -54,13 +54,13 @@ Get an inventory role (using pipeline)
         if ($ClientOptions.ConvertToPS) {
             $Id `
             | Group-ClientRequests `
-            | c8y users getInventoryRole $c8yargs `
+            | c8y inventoryroles get $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
             $Id `
             | Group-ClientRequests `
-            | c8y users getInventoryRole $c8yargs
+            | c8y inventoryroles get $c8yargs
         }
         
     }

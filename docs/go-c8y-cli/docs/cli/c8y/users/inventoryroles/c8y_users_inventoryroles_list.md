@@ -1,23 +1,43 @@
 ---
-category: users
-title: c8y users listInventoryRoles
+category: inventoryroles
+title: c8y users inventoryroles list
 ---
-Get inventory role collection
+List the inventory roles of a user
 
 ### Synopsis
 
-Get a list of inventory roles
+List the inventory roles of a user. There is one item for each device or device group, with all roles which
+the user has for it. The property managedObject is the id of the device or device group.
+
+Use --device and --devicegroup to list the roles for some of them only. A name with * is each device or
+device group which matches.
+
 
 ```
-c8y users listInventoryRoles [flags]
+c8y users inventoryroles list [flags]
 ```
 
 ### Examples
 
 ```
-$ c8y users listInventoryRoles
-Get list of inventory roles
+$ c8y users inventoryroles list --user jdoe
+List the inventory roles of a user
+
+$ c8y users inventoryroles list --user jdoe --devicegroup "Building 1"
+List the inventory roles of a user for a device group
+
+$ c8y users list | c8y users inventoryroles list --select "managedObject,roles.*.name"
+List the inventory roles of a list of users (using pipeline)
         
+```
+
+### Options
+
+```
+      --device strings        Only the roles for this device: an id or name, or a comma-separated list of them
+      --devicegroup strings   Only the roles for this device group: an id or name, or a comma-separated list of them
+      --tenant string         Tenant
+      --user strings          User (required) (accepts pipeline)
 ```
 
 ### Options inherited from parent commands

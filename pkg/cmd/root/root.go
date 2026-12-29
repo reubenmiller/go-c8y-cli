@@ -79,6 +79,7 @@ import (
 	inventoryParentsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/inventory/parents"
 	inventorySubscribeCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/inventory/subscribe"
 	inventoryWaitCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/inventory/wait"
+	inventoryrolesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/inventoryroles"
 	mcpCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/mcp"
 	measurementsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/measurements"
 	measurementsAssertCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/measurements/assert"
@@ -128,6 +129,7 @@ import (
 	userrolesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/userroles"
 	usersCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/users"
 	usersGroupsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/users/groups"
+	usersInventoryrolesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/users/inventoryroles"
 	usersRolesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/users/roles"
 	utilCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/util"
 	versionCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/version"
@@ -415,6 +417,7 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 		currentapplicationCmd.NewSubCommand(f).GetCommand(),
 		databrokerCmd.NewSubCommand(f).GetCommand(),
 		identityCmd.NewSubCommand(f).GetCommand(),
+		inventoryrolesCmd.NewSubCommand(f).GetCommand(),
 		retentionrulesCmd.NewSubCommand(f).GetCommand(),
 		sessionsCmd.NewSubCommand(f).GetCommand(),
 		systemoptionsCmd.NewSubCommand(f).GetCommand(),
@@ -445,6 +448,7 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 	users := usersCmd.NewSubCommand(f).GetCommand()
 	users.AddCommand(usersGroupsCmd.NewSubCommand(f).GetCommand())
 	users.AddCommand(usersRolesCmd.NewSubCommand(f).GetCommand())
+	users.AddCommand(usersInventoryrolesCmd.NewSubCommand(f).GetCommand())
 	cmd.AddCommand(users)
 
 	usergroups := usergroupsCmd.NewSubCommand(f).GetCommand()

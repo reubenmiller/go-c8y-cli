@@ -245,6 +245,8 @@ var formerCommands = map[string]string{
 	"usergroups roles unassign": "userroles deleteRoleFromGroup",
 	"usergroups roles list":     "userroles getRoleReferenceCollectionFromGroup",
 	"usergroups users list":     "userreferences listGroupMembership",
+	"inventoryroles list":       "users listInventoryRoles",
+	"inventoryroles get":        "users getInventoryRole",
 }
 
 // CheckCommand checks if the command is allowed by the allow/deny lists
