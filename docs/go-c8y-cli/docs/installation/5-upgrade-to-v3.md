@@ -128,6 +128,12 @@ These commands use every given value too. Version 2 used the first one and ignor
 
 `tenants applications enable` and `disable` use every application of `--application a,b`. Version 2 used one of them and ignored the others.
 
+## User groups keep their applications
+
+`usergroups update` no longer removes the applications of the user group. The platform removes all of them when an update does not send them, so version 2 took the access to the applications away when you only changed the description. Version 3 sends them again, which needs one more request to read the group.
+
+To remove all applications, use `c8y usergroups applications unassign --group mygroup --application "*"`. An update with `--template "{applications: []}"` also still removes them.
+
 ## New names of the user group and role commands
 
 The commands for the groups and roles of users, and for inventory roles, have new names. The old ones still work in version 3, but they are not shown in the help, and print a message on stderr that they are deprecated.
@@ -150,7 +156,7 @@ The commands for the groups and roles of users, and for inventory roles, have ne
 - With `--user a,b --group -`, the new commands use every piped group for every user. The old ones use the first group for the first user, the second group for the second user, and so on.
 - With a name pattern, `unassign` removes everything which the user or group has and which matches. `--role "*"` removes all its roles, and `--group "*"` removes the user from all its groups. `deleteUserFromGroup --group "a*"` uses the first group of the tenant which matches, and `deleteRoleFromUser` does not support patterns.
 - The PowerShell cmdlets, such as `Add-UserToGroup`, keep their names and parameters. They use the new commands, so `Remove-RoleFromUser -User jdoe -Role "*"` removes all roles, and `Remove-UserFromGroup -User jdoe -Group "*"` removes the user from all its groups.
-- If you restrict the [MCP server](../concepts/ai-agents.md): a `--deny` pattern for an old name also denies the new one. `--allow users` and `--allow usergroups` now also allow the agent to assign roles and groups. Add `--deny "users roles"`, `--deny "users groups"`, `--deny "users inventoryroles"` and `--deny "usergroups roles"` to prevent it.
+- If you restrict the [MCP server](../concepts/ai-agents.md): a `--deny` pattern for an old name also denies the new one. `--allow users` and `--allow usergroups` now also allow the agent to assign roles, groups and applications. Add `--deny "users roles"`, `--deny "users groups"`, `--deny "users inventoryroles"`, `--deny "usergroups roles"` and `--deny "usergroups applications"` to prevent it.
 
 ## New in version 3
 

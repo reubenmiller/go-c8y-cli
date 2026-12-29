@@ -6,7 +6,11 @@ Get user group collection
 
 ### Synopsis
 
-Get collection of (user) groups
+Get collection of (user) groups.
+
+With --application, all user groups are read, and the ones which have the application are returned. Users
+who have the application on their own are not shown.
+
 
 ```
 c8y usergroups list [flags]
@@ -17,13 +21,17 @@ c8y usergroups list [flags]
 ```
 $ c8y usergroups list
 Get a list of user groups for the current tenant
+
+$ c8y usergroups list --application helloworld --select id,name
+Get the user groups which give access to an application
         
 ```
 
 ### Options
 
 ```
-      --tenant string   Tenant (accepts pipeline)
+      --application strings   Only user groups which have the application: its ID or name (a name with * or ? is each match), or a comma-separated list of them
+      --tenant string         Tenant (accepts pipeline)
 ```
 
 ### Options inherited from parent commands

@@ -10,8 +10,8 @@ Update the user group, or create it when it does not exist. Running the command 
 
 The group is found by its name (--name) in the tenant (--tenant). A "*" is an error.
 
-Only the given properties are updated (the name is sent with them). When the group already has all given
-properties, no update is sent.
+Only the given properties are updated (the name and the applications of the group are sent with them). When
+the group already has all given properties, no update is sent.
 
 
 ```

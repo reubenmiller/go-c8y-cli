@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+
+# It changes the applications of user groups, so it only runs against the fake server
+tests:
+  It adds, replaces and removes the applications of a user group:
+    command: |
+      c8y applications create --name grpapp1 --key grpapp1 --type HOSTED --contextPath grpapp1 --force > /dev/null
+      c8y usergroups create --name appgroup1 --force > /dev/null
+      show() { c8y usergroups applications list --group appgroup1 --select name --output csv; echo "--"; }
+      c8y usergroups applications assign --group appgroup1 --application cockpit --force > /dev/null
+      c8y usergroups applications assign --group appgroup1 --application grpapp1 --force > /dev/null
+      show
+      c8y usergroups applications set --group appgroup1 --application grpapp1,devicemanagement --force > /dev/null
+      show
+      c8y usergroups applications unassign --group appgroup1 --application grpapp1 --force
+      show
+      c8y usergroups applications unassign --group appgroup1 --application "*" --force
+      show
+      c8y usergroups applications unassign --group appgroup1 --application "*" --force 2> /dev/null
+    exit-code: 4
+    stdout:
+      exactly: |
+        cockpit
+        grpapp1
+        --
+        grpapp1
+        devicemanagement
+        --
+        devicemanagement
+        --
+        --
+
+  It keeps the applications when the user group is updated:
+    command: |
+      c8y usergroups create --name appgroup2 --force > /dev/null
+      c8y usergroups applications assign --group appgroup2 --application cockpit,devicemanagement --force > /dev/null
+      c8y usergroups update --id appgroup2 --name appgroup2 --description new --force > /dev/null
+      c8y usergroups upsert --name appgroup2 --description newer --force > /dev/null
+      c8y usergroups get --id appgroup2 --select "description,applications.*.name" --output csv
+    exit-code: 0
+    stdout:
+      exactly: |
+        newer,cockpit,devicemanagement
+
+  It gives an application to several groups and finds them again:
+    command: |
+      c8y applications create --name grpapp3 --key grpapp3 --type HOSTED --contextPath grpapp3 --force > /dev/null
+      for name in appops-1 appops-2 appops-3; do c8y usergroups create --name "$name" --force > /dev/null; done
+      c8y usergroups list --includeAll --filter "name like appops-*" | c8y usergroups applications assign --application grpapp3 --force > /dev/null
+      c8y usergroups applications list --group appops-1 | c8y usergroups applications assign --group appops-2 --application - --force > /dev/null
+      c8y usergroups list --application grpapp3 --select name --output csv
+      echo "--"
+      c8y usergroups list --application grpapp3 | c8y usergroups applications unassign --application grpapp3 --force
+      c8y usergroups list --application grpapp3 --select name --output csv
+      c8y usergroups list --application grpapp3-unknown 2> /dev/null
+    exit-code: 4
+    stdout:
+      exactly: |
+        appops-1
+        appops-2
+        appops-3
+        --

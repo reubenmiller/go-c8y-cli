@@ -244,7 +244,7 @@ func TestGroupAndCertificateNames(t *testing.T) {
 	}{
 		{[]string{"usergroups", "get", "--id", "adm*"}, []string{groups, "GET /user/t12345/groups/7"}},
 		{[]string{"usergroups", "delete", "--id", "ADMINS"}, []string{groups, "DELETE /user/t12345/groups/7"}},
-		{[]string{"usergroups", "update", "--id", "admins", "--name", "x"}, []string{groups, "PUT /user/t12345/groups/7"}},
+		{[]string{"usergroups", "update", "--id", "admins", "--name", "x"}, []string{groups, "GET /user/t12345/groups/7", "PUT /user/t12345/groups/7"}},
 		{[]string{"userreferences", "listGroupMembership", "--id", "adm*"}, []string{groups, "GET /user/t12345/groups/7/users"}},
 		{[]string{"usergroups", "get", "--id", "name:admins"}, []string{groups, "GET /user/t12345/groups/7"}},
 		{[]string{"usergroups", "delete", "--id", "id:7"}, []string{"DELETE /user/t12345/groups/7"}},

@@ -103,6 +103,86 @@ c8y usergroups roles unassign --group readers --role "*"
 
 Each role is confirmed on its own, unless you use `--force`. Write the quotes, so that your shell does not replace the `*`.
 
+### Give user groups access to applications
+
+A user group is called a global role in the web UI. The group keeps the applications which it has.
+
+<CodeExample>
+
+```bash
+c8y usergroups applications assign --group "Global Manager" --application helloworld
+c8y usergroups applications assign --group business,readers --application cockpit,devicemanagement
+```
+
+</CodeExample>
+
+Give the group exactly these applications, and remove all others:
+
+<CodeExample>
+
+```bash
+c8y usergroups applications set --group "Global Manager" --application helloworld,cockpit,devicemanagement
+```
+
+</CodeExample>
+
+Give an application to all groups which match. Use `--includeAll`, as `--filter` only sees the groups which were read:
+
+<CodeExample>
+
+```bash
+c8y usergroups list --includeAll --filter "name like ops-*" |
+    c8y usergroups applications assign --application helloworld
+```
+
+</CodeExample>
+
+List the applications of a group, and copy them to another group:
+
+<CodeExample>
+
+```bash
+c8y usergroups applications list --group business
+c8y usergroups applications list --group business |
+    c8y usergroups applications assign --group readers --application -
+```
+
+</CodeExample>
+
+Remove one application, or all of them:
+
+<CodeExample>
+
+```bash
+c8y usergroups applications unassign --group readers --application cockpit
+c8y usergroups applications unassign --group readers --application "*"
+```
+
+</CodeExample>
+
+### Find the user groups which have an application
+
+For example, before you delete the application. Users who have the application on their own are not shown.
+
+<CodeExample>
+
+```bash
+c8y usergroups list --application helloworld --select id,name
+```
+
+</CodeExample>
+
+Remove the application from all of these groups:
+
+<CodeExample>
+
+```bash
+c8y usergroups list --application helloworld |
+    c8y usergroups applications unassign --application helloworld
+```
+
+</CodeExample>
+
 ### Copy the groups of a user to another user
 
 <CodeExample>

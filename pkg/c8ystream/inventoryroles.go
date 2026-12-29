@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -411,40 +410,18 @@ func ListInventoryRoleAssignments(ctx context.Context, client *apiv2.Client, ten
 type InventoryRoleAssigner struct {
 	runner *Runner
 	client *apiv2.Client
-
-	mu     sync.Mutex
-	states map[assignmentKey]*assignmentState
+	lists  changedLists[assignmentKey, string] // the ids of the roles
 }
 
 type assignmentKey struct{ tenant, user, object string }
 
-type assignmentState struct {
-	sync.Mutex
-	// dryRoles are the roles which a dry run would have left. The platform does
-	// not have them, and the next request of the dry run is based on them.
-	dryRoles []string
-	isDry    bool
-}
-
 // NewInventoryRoleAssigner returns the assigner of a command.
 func NewInventoryRoleAssigner(r *Runner, client *apiv2.Client) *InventoryRoleAssigner {
-	return &InventoryRoleAssigner{runner: r, client: client, states: map[assignmentKey]*assignmentState{}}
-}
-
-func (a *InventoryRoleAssigner) lock(key assignmentKey) *assignmentState {
-	a.mu.Lock()
-	state, ok := a.states[key]
-	if !ok {
-		state = &assignmentState{}
-		a.states[key] = state
-	}
-	a.mu.Unlock()
-	state.Lock()
-	return state
+	return &InventoryRoleAssigner{runner: r, client: client}
 }
 
 // find returns the assignment of a user for an object and the ids of its roles.
-func (a *InventoryRoleAssigner) find(ctx context.Context, key assignmentKey, state *assignmentState) (assignment jsonmodels.InventoryRoleAssignment, roles []string, found bool, err error) {
+func (a *InventoryRoleAssigner) find(ctx context.Context, key assignmentKey, state *changedList[string]) (assignment jsonmodels.InventoryRoleAssignment, roles []string, found bool, err error) {
 	assignments, err := inventoryRoleAssignments(ctx, a.client, key.tenant, key.user)
 	if err != nil {
 		return assignment, nil, false, err
@@ -456,21 +433,18 @@ func (a *InventoryRoleAssigner) find(ctx context.Context, key assignmentKey, sta
 		for _, id := range assignment.Get("roles.#.id").Array() {
 			roles = append(roles, id.String())
 		}
-		if state.isDry {
-			roles = slices.Clone(state.dryRoles)
-		}
-		return assignment, roles, true, nil
+		return assignment, state.current(roles), true, nil
 	}
 	return assignment, nil, false, nil
 }
 
-func (a *InventoryRoleAssigner) update(ctx context.Context, key assignmentKey, state *assignmentState, id string, roles []string) op.Result[jsonmodels.InventoryRoleAssignment] {
+func (a *InventoryRoleAssigner) update(ctx context.Context, key assignmentKey, state *changedList[string], id string, roles []string) op.Result[jsonmodels.InventoryRoleAssignment] {
 	res := a.client.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, key.user, id, devicepermissions.UpdateInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: key.tenant},
 		Body:              map[string]any{"roles": roleReferences(roles)},
 	})
 	if res.DryRun {
-		state.isDry, state.dryRoles = true, roles
+		state.setDry(roles)
 	}
 	return res
 }
@@ -488,7 +462,7 @@ func roleReferences(ids []string) []map[string]json.Number {
 // sent when the user has all of them.
 func (a *InventoryRoleAssigner) Assign(ctx context.Context, tenant, user string, object NamedID, roles []NamedID) any {
 	key := assignmentKey{tenant, user, object.ID}
-	state := a.lock(key)
+	state := a.lists.lock(key)
 	defer state.Unlock()
 
 	for retried := false; ; retried = true {
@@ -524,7 +498,7 @@ func (a *InventoryRoleAssigner) Assign(ctx context.Context, tenant, user string,
 // without any.
 func (a *InventoryRoleAssigner) Unassign(ctx context.Context, tenant, user string, removal InventoryRoleRemoval) any {
 	key := assignmentKey{tenant, user, removal.Object.ID}
-	state := a.lock(key)
+	state := a.lists.lock(key)
 	defer state.Unlock()
 
 	assignment, assigned, found, err := a.find(ctx, key, state)
