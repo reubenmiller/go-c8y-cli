@@ -26,7 +26,7 @@ Create bulk operation for a group (using pipeline)
 ### Options
 
 ```
-      --creationRampSec float32    Delay between every operation creation.
+      --creationRampSec float      Delay between every operation creation.
   -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --group strings              Identifies the target group on which this operation should be performed. (accepts pipeline) Multiple groups fan out one bulk operation per group.
       --operation string           Operation prototype to send to each device in the group

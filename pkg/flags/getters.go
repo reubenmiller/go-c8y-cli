@@ -830,7 +830,7 @@ func WithIntValue(opts ...string) GetOption {
 	}
 }
 
-// WithFloatValue adds a float (float32) value from cli arguments
+// WithFloatValue adds a float (float64) value from cli arguments
 func WithFloatValue(opts ...string) GetOption {
 	return func(cmd *cobra.Command, inputIterators *RequestInputIterators) (string, interface{}, error) {
 		src, dst, format := UnpackGetterOptions("", opts...)
@@ -847,7 +847,7 @@ func WithFloatValue(opts ...string) GetOption {
 			return "", "", nil
 		}
 
-		value, err := cmd.Flags().GetFloat32(src)
+		value, err := cmd.Flags().GetFloat64(src)
 		return dst, value, err
 	}
 }

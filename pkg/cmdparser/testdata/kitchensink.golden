@@ -104,7 +104,7 @@ file: body_basic.yaml
       flag: --processingMode (string) default=
       flag: --template (string) default=
       flag: --templateVars (stringArray) default=[]
-      flag: --value (float32) default=0
+      flag: --value (float64) default=0
     cmd: integer
       short: Create object
       hidden: false
