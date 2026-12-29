@@ -1,6 +1,6 @@
 # Proposal: manage the applications of a user group
 
-Status: accepted on 2026-12-29 with answer (a) to Q1 to Q6. Steps 0, 1a, 1b and 1c are built, step 2 is open. The checks of the platform were made on a real tenant, see [What the platform does](#what-the-platform-does). They found a bug in `usergroups update` (Q5). The new commands were run against the fake server only.
+Status: accepted on 2026-12-29 with answer (a) to Q1 to Q6. Steps 0, 1a, 1b and 1c are built, step 2 is open. The checks of the platform were made on a real tenant, see [What the platform does](#what-the-platform-does). They found a bug in `usergroups update` (Q5). The new commands and the fix were then run on a tenant too, on 2026-12-29 with one temporary group: `list`, `assign`, `set`, `unassign`, `usergroups list --application`, and that `update` and `upsert` keep the applications and the roles. Changes to several groups at once, and copying the applications of a group, were run against the fake server only.
 
 Issue: [reubenmiller/go-c8y-cli#130](https://github.com/reubenmiller/go-c8y-cli/issues/130). It builds on [user-and-role-commands.md](user-and-role-commands.md).
 
