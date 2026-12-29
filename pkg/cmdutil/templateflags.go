@@ -114,6 +114,10 @@ func (f *Factory) WithTemplateFlag(cmd *cobra.Command) flags.Option {
 			if err != nil {
 				return nil, cobra.ShellCompDirectiveNoSpace
 			}
+			// microservices create has its template in --manifest
+			if manifest := cmd.Flags().Lookup("manifest"); manifest != nil && templateFlag == "" {
+				templateFlag = manifest.Value.String()
+			}
 
 			matches, err := f.ResolveTemplates(templateFlag, true)
 			// matches, err := pathresolver.ResolvePaths(templatePath, templateFlag, []string{".jsonnet"}, "ignore")

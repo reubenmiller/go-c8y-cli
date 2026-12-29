@@ -33,7 +33,9 @@ func NewCmdCreate(f *cmdutil.Factory) *CmdCreate {
 		Short: "Create microservice",
 		Long: heredoc.Doc(`Create a new microservice or update the application binary of an existing microservice
 
-			Note: Named lookups of microservices will only include microservices which 
+			The manifest (cumulocity.json) of the zip file can be changed for the deployment, e.g. to use other CPU and
+			memory limits for each environment. The given file is not changed. The platform also uses the new values for an existing
+			microservice, and replaces its running instances. Only the isolation can not be changed afterwards.
 		`),
 		Example: heredoc.Doc(`
 $ c8y microservices create --file ./myapp.zip
@@ -44,6 +46,18 @@ Create or update a microservice using an explicit name
 
 $ c8y microservices create --file ./manifest/cumulocity.json
 Create or update an existing microservice using it's manifest file. This will set the requiredRoles and roles defined in the given manifest file
+
+$ c8y microservices create --file ./myapp.zip --cpu 0.5 --memory 1Gi
+Create or update a microservice with other limits than the ones in its manifest
+
+$ c8y microservices create --file ./myapp.zip --cpu 2 --memory 4Gi --replicas 2 --scale AUTO
+Create or update a microservice which has at least two instances, and more under high load
+
+$ c8y microservices create --file ./myapp.zip --manifest "{requiredRoles+: ['ROLE_ALARM_READ'], livenessProbe: null}"
+Change any value of the manifest: add a required role, and remove the liveness probe
+
+$ c8y microservices create --file ./myapp.zip --manifest ./production.jsonnet --memory 8Gi --dry
+Show the manifest and the requests when using the changes from a file and a flag
 		`),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return f.CreateModeEnabled(cmd)
@@ -62,6 +76,8 @@ Create or update an existing microservice using it's manifest file. This will se
 
 	cmd.Flags().BoolVar(&ccmd.skipSubscription, "skipSubscription", false, "Skip microservice subscription when creating the new microservice")
 	cmd.Flags().BoolVar(&ccmd.skipUpload, "skipUpload", false, "Skip uploading the binary to the platform")
+
+	addManifestFlags(cmd, f)
 
 	flags.WithOptions(
 		cmd,
@@ -89,6 +105,14 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	// v2.60.0 has these flags, but never used them
+	for _, name := range []string{flags.FlagDataName, flags.FlagDataTemplateName} {
+		if cmd.Flags().Changed(name) {
+			if log, err := n.factory.Logger(); err == nil {
+				log.Warnf("--%s has no effect in this command. Use --%s to change the manifest", name, flagManifest)
+			}
+		}
+	}
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		// as v2.60.0: a missing manifest exits 100, a missing zip file 101 (from
 		// the SDK)
@@ -100,6 +124,11 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return nil, err
 		}
+		upload := !n.skipUpload && strings.HasSuffix(path, ".zip")
+		patch, err := manifestPatch(r, in, path, upload)
+		if err != nil {
+			return nil, err
+		}
 		opt := microservices.DeployOptions{
 			File:             path,
 			Availability:     types.ApplicationAvailability(in.String("availability")),
@@ -107,6 +136,14 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 			ResourceURL:      in.String("resourcesUrl"),
 			SkipSubscription: n.skipSubscription,
 			SkipUpload:       n.skipUpload,
+		}
+		if patch != nil {
+			opt.ManifestPatch = patch
+			if r.Config.ShouldUseDryRun(cmd.CommandPath()) {
+				if err := showManifest(r, path, patch); err != nil {
+					return nil, err
+				}
+			}
 		}
 		key, name := in.String("key"), in.String("name")
 		return func(ctx context.Context) any {

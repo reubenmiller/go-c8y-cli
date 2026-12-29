@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# Uploads microservices with a changed manifest, so it only runs against the fake server,
+# which takes the manifest and the roles from the uploaded file as the platform does.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+
+tests:
+  It creates a microservice with other limits and more instances:
+    command: |
+      c8y microservices create --file "manual/microservices/helloworld3-0.0.1-SNAPSHOT.zip" --name manifest1 --cpu 0.5 --memory 1Gi --requestedCpu 100m --requestedMemory 128Mi --replicas 2 --scale AUTO > /dev/null
+      c8y microservices get --id manifest1 --select "manifest.version,manifest.resources,manifest.requestedResources,manifest.replicas,manifest.scale,requiredRoles"
+    exit-code: 0
+    stdout:
+      json:
+        manifest.version: 1.0.0
+        manifest.resources.cpu: "0.5"
+        manifest.resources.memory: 1Gi
+        manifest.requestedResources.cpu: 100m
+        manifest.requestedResources.memory: 128Mi
+        manifest.replicas: "2"
+        manifest.scale: AUTO
+        requiredRoles.0: ROLE_ALARM_READ
+
+  It changes an existing microservice with a template:
+    command: |
+      c8y microservices create --file "manual/microservices/helloworld3-0.0.1-SNAPSHOT.zip" --name manifest1 --manifest "{requiredRoles+: [var('role')], livenessProbe: null, readinessProbe: {periodSeconds: 30}, version: manifest.version + '-large'}" --templateVars role=ROLE_EVENT_READ --cpu 2 > /dev/null
+      c8y microservices get --id manifest1 --select "manifest,requiredRoles"
+    exit-code: 0
+    stdout:
+      json:
+        manifest.version: 1.0.0-large
+        manifest.resources.cpu: "2"
+        manifest.readinessProbe.periodSeconds: "30"
+        manifest.readinessProbe.httpGet.path: /health
+        requiredRoles.0: ROLE_ALARM_READ
+        requiredRoles.1: ROLE_EVENT_READ
+      not-contains:
+        - livenessProbe
+
+  It sends nothing for a value which is not valid:
+    command: |
+      c8y microservices create --file "manual/microservices/helloworld3-0.0.1-SNAPSHOT.zip" --name manifest2 --memory 1024m || code=$?
+      c8y microservices get --id manifest2 --silentStatusCodes 404 2> /dev/null
+      exit $code
+    exit-code: 101
+    stdout:
+      exactly: ""
+    stderr:
+      contains:
+        - invalid value for --memory
