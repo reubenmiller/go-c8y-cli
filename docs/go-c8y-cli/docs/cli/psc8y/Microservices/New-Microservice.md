@@ -24,6 +24,14 @@ New-Microservice
 	[[-Availability] <String>]
 	[[-ContextPath] <String>]
 	[[-ResourcesUrl] <String>]
+	[[-Cpu] <String>]
+	[[-Memory] <String>]
+	[[-RequestedCpu] <String>]
+	[[-RequestedMemory] <String>]
+	[[-Replicas] <Int32>]
+	[[-Scale] <String>]
+	[[-Isolation] <String>]
+	[[-Manifest] <String>]
 	[-SkipUpload]
 	[-SkipSubscription]
 	[-Data <Object>]
@@ -120,6 +128,21 @@ The microservice's bootstrap credentials can be retrieved using `Get-Microservic
 
 This example is usefully for local development only, when you want to run the microservice locally (not hosted in Cumulocity).
 
+### EXAMPLE 4
+```
+New-Microservice -File "myapp.zip" -Cpu 0.5 -Memory 1Gi
+```
+
+Upload microservice binary with other limits than the ones in its manifest.
+The given file is not changed.
+
+### EXAMPLE 5
+```
+New-Microservice -File "myapp.zip" -Manifest "{requiredRoles+: ['ROLE_ALARM_READ'], livenessProbe: null}"
+```
+
+Upload microservice binary with a changed manifest: add a required role, and remove the liveness probe
+
 ## PARAMETERS
 
 ### -File
@@ -212,6 +235,129 @@ Aliases:
 
 Required: False
 Position: 6
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Cpu
+CPU limit, e.g. 0.5 or 500m (manifest: resources.cpu)
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 7
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Memory
+Memory limit, e.g. 512Mi or 1G (manifest: resources.memory)
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 8
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequestedCpu
+Minimum CPU to reserve, e.g. 100m (manifest: requestedResources.cpu)
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 9
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequestedMemory
+Minimum memory to reserve, e.g. 128Mi (manifest: requestedResources.memory)
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 10
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Replicas
+Number of instances.
+With -Scale AUTO it is the minimum number (manifest: replicas)
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 11
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Scale
+Scaling policy (manifest: scale)
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 12
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Isolation
+Isolation.
+It can not be changed for an existing microservice (manifest: isolation)
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 13
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Manifest
+Changes to the manifest (cumulocity.json) of the given file, as json, jsonnet or a file with it.
+Objects are merged and null removes a property.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 14
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

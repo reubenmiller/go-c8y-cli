@@ -41,6 +41,16 @@ The microservice's bootstrap credentials can be retrieved using `Get-Microservic
 
 This example is usefully for local development only, when you want to run the microservice locally (not hosted in Cumulocity).
 
+.EXAMPLE
+PS> New-Microservice -File "myapp.zip" -Cpu 0.5 -Memory 1Gi
+
+Upload microservice binary with other limits than the ones in its manifest. The given file is not changed.
+
+.EXAMPLE
+PS> New-Microservice -File "myapp.zip" -Manifest "{requiredRoles+: ['ROLE_ALARM_READ'], livenessProbe: null}"
+
+Upload microservice binary with a changed manifest: add a required role, and remove the liveness probe
+
 #>
     [cmdletbinding(PositionalBinding=$true, HelpUri='')]
     [Alias()]
@@ -78,6 +88,49 @@ This example is usefully for local development only, when you want to run the mi
         [Parameter()]
         [string]
         $ResourcesUrl,
+
+        # CPU limit, e.g. 0.5 or 500m (manifest: resources.cpu)
+        [Parameter()]
+        [string]
+        $Cpu,
+
+        # Memory limit, e.g. 512Mi or 1G (manifest: resources.memory)
+        [Parameter()]
+        [string]
+        $Memory,
+
+        # Minimum CPU to reserve, e.g. 100m (manifest: requestedResources.cpu)
+        [Parameter()]
+        [string]
+        $RequestedCpu,
+
+        # Minimum memory to reserve, e.g. 128Mi (manifest: requestedResources.memory)
+        [Parameter()]
+        [string]
+        $RequestedMemory,
+
+        # Number of instances. With -Scale AUTO it is the minimum number (manifest: replicas)
+        [Parameter()]
+        [int]
+        $Replicas,
+
+        # Scaling policy (manifest: scale)
+        [Parameter()]
+        [ValidateSet('AUTO','NONE')]
+        [string]
+        $Scale,
+
+        # Isolation. It can not be changed for an existing microservice (manifest: isolation)
+        [Parameter()]
+        [ValidateSet('MULTI_TENANT','PER_TENANT')]
+        [string]
+        $Isolation,
+
+        # Changes to the manifest (cumulocity.json) of the given file, as json, jsonnet or a file with it.
+        # Objects are merged and null removes a property.
+        [Parameter()]
+        [string]
+        $Manifest,
 
         # Skip the uploading of the microservice binary. This is helpful if you want to run the microservice locally
         # and you only need the microservice place holder in order to create microservice bootstrap credentials.

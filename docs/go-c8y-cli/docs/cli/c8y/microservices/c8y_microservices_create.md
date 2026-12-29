@@ -8,7 +8,9 @@ Create microservice
 
 Create a new microservice or update the application binary of an existing microservice
 
-Note: Named lookups of microservices will only include microservices which 
+The manifest (cumulocity.json) of the zip file can be changed for the deployment, e.g. to use other CPU and
+memory limits for each environment. The given file is not changed. The platform also uses the new values for an existing
+microservice, and replaces its running instances. Only the isolation can not be changed afterwards.
 
 
 ```
@@ -26,6 +28,18 @@ Create or update a microservice using an explicit name
 
 $ c8y microservices create --file ./manifest/cumulocity.json
 Create or update an existing microservice using it's manifest file. This will set the requiredRoles and roles defined in the given manifest file
+
+$ c8y microservices create --file ./myapp.zip --cpu 0.5 --memory 1Gi
+Create or update a microservice with other limits than the ones in its manifest
+
+$ c8y microservices create --file ./myapp.zip --cpu 2 --memory 4Gi --replicas 2 --scale AUTO
+Create or update a microservice which has at least two instances, and more under high load
+
+$ c8y microservices create --file ./myapp.zip --manifest "{requiredRoles+: ['ROLE_ALARM_READ'], livenessProbe: null}"
+Change any value of the manifest: add a required role, and remove the liveness probe
+
+$ c8y microservices create --file ./myapp.zip --manifest ./production.jsonnet --memory 8Gi --dry
+Show the manifest and the requests when using the changes from a file and a flag
 		
 ```
 
@@ -34,12 +48,20 @@ Create or update an existing microservice using it's manifest file. This will se
 ```
       --availability string             Access level for other tenants. Possible values are : MARKET, PRIVATE (default)
       --contextPath string              contextPath of the hosted application. Required when application type is HOSTED
+      --cpu string                      CPU limit, e.g. 0.5 or 500m (manifest: resources.cpu)
   -d, --data stringArray                static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
       --file string                     Microservice file to be uploaded (or Cumulocity.json) file
+      --isolation string                Isolation: MULTI_TENANT or PER_TENANT. It can not be changed for an existing microservice (manifest: isolation)
       --key string                      Shared secret of application
+      --manifest string                 Changes to the manifest (cumulocity.json) of the given file, as json, jsonnet or a file with it. Objects are merged and null removes a property. The original manifest is available in the variable 'manifest', and --templateVars can be used
+      --memory string                   Memory limit, e.g. 512Mi or 1G (manifest: resources.memory)
       --name string                     Name of application
       --processingMode string           Cumulocity processing mode
+      --replicas int                    Number of instances. With --scale AUTO it is the minimum number (manifest: replicas)
+      --requestedCpu string             Minimum CPU to reserve, e.g. 100m (manifest: requestedResources.cpu)
+      --requestedMemory string          Minimum memory to reserve, e.g. 128Mi (manifest: requestedResources.memory)
       --resourcesUrl string             URL to application base directory hosted on an external server. Required when application type is HOSTED
+      --scale string                    Scaling policy: AUTO or NONE (manifest: scale)
       --skipSubscription[=true|false]   Skip microservice subscription when creating the new microservice
       --skipUpload[=true|false]         Skip uploading the binary to the platform
       --template string                 Body template
