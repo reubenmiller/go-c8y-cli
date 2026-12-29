@@ -3,7 +3,7 @@ category: Users
 external help file: PSc8y-help.xml
 id: Get-UserGroupMembershipCollection
 Module Name: PSc8y
-online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_listGroupMembership
+online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_users_list
 schema: 2.0.0
 slug: /docs/cli/psc8y/Users/get-usergroupmembershipcollection
 title: Get-UserGroupMembershipCollection
@@ -911,5 +911,5 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_listGroupMembership](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_listGroupMembership)
+[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_users_list](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_users_list)
 

@@ -40,9 +40,10 @@ func NewAddRoleToUserCmd(f *cmdutil.Factory) *AddRoleToUserCmd {
 		factory: f,
 	}
 	cmd := &cobra.Command{
-		Use:   "addRoleToUser",
-		Short: "Add Role to user",
-		Long:  `Add a role to an existing user. A role which the user has already is not an error`,
+		Use:    "addRoleToUser",
+		Hidden: true,
+		Short:  "Add Role to user",
+		Long:   `Add a role to an existing user. A role which the user has already is not an error`,
 		Example: heredoc.Doc(`
 $ c8y userroles addRoleToUser --user "peterpi@example.com" --role "ROLE_ALARM_READ"
 Add a role (ROLE_ALARM_READ) to a user
@@ -74,10 +75,10 @@ Add several roles to several users
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
-		flags.WithExtendedPipelineSupport("role", "role.self", false, "self", "id"),
+		flags.WithExtendedPipelineSupport("role", "role.self", false, "role.id", "self", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
-		flags.WithPipelineAliases("role", "self", "id"),
-		flags.WithPowershellName("Add-RoleToUser"),
+		flags.WithPipelineAliases("role", "role.id", "self", "id"),
+		flags.WithDeprecationNotice("please use 'c8y users roles assign' instead"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.roleReference+json", ""),
 	)
 

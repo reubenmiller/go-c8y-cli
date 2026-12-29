@@ -12,6 +12,11 @@ Describe -Name "Remove-RoleFromUser" {
         $LASTEXITCODE | Should -Be 0
     }
 
+    It "Remove all roles from the given user" {
+        $Response = PSc8y\Remove-RoleFromUser -User $User.id -Role "*"
+        $LASTEXITCODE | Should -Be 0
+    }
+
 
     AfterEach {
         PSc8y\Remove-User -Id $User.id

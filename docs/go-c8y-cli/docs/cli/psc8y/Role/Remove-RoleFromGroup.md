@@ -3,7 +3,7 @@ category: Role
 external help file: PSc8y-help.xml
 id: Remove-RoleFromGroup
 Module Name: PSc8y
-online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_deleteRoleFromGroup
+online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_roles_unassign
 schema: 2.0.0
 slug: /docs/cli/psc8y/Role/remove-rolefromgroup
 title: Remove-RoleFromGroup
@@ -83,6 +83,13 @@ Remove-RoleFromGroup -Group $UserGroup.id -Role "ROLE_MEASUREMENT_READ"
 
 Remove a role from the given user group
 
+### EXAMPLE 2
+```
+Remove-RoleFromGroup -Group $UserGroup.id -Role "*"
+```
+
+Remove all roles from the given user group
+
 ## PARAMETERS
 
 ### -Group
@@ -102,7 +109,8 @@ Accept wildcard characters: False
 
 ### -Role
 Role name, e.g.
-ROLE_TENANT_MANAGEMENT_ADMIN (required)
+ROLE_TENANT_MANAGEMENT_ADMIN.
+A name with * is each matching role of the group (required)
 
 ```yaml
 Type: Object[]
@@ -874,5 +882,5 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_deleteRoleFromGroup](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_deleteRoleFromGroup)
+[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_roles_unassign](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_roles_unassign)
 

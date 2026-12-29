@@ -1,30 +1,44 @@
 ---
-category: userroles
-title: c8y userroles getRoleReferenceCollectionFromGroup
+category: roles
+title: c8y usergroups roles assign
 ---
-Get role references from user group
+Assign roles to user groups
 
 ### Synopsis
 
-Get collection of user role references from a group
+Assign roles to user groups. A role which the user group has already is not an error.
+
+The piped input is used for --group. Use "--role -" to pipe the roles instead.
+
 
 ```
-c8y userroles getRoleReferenceCollectionFromGroup [flags]
+c8y usergroups roles assign [flags]
 ```
 
 ### Examples
 
 ```
-$ c8y userroles getRoleReferenceCollectionFromGroup --group "12345"
-Get a list of role references for a user group
+$ c8y usergroups roles assign --group operators --role ROLE_ALARM_READ
+Assign a role to a user group
+
+$ c8y usergroups roles assign --group operators,readers --role ROLE_ALARM_READ,ROLE_EVENT_READ
+Assign several roles to several user groups
+
+$ c8y usergroups roles list --group operators | c8y usergroups roles assign --group readers --role -
+Assign all roles of a user group to another one (using pipeline)
         
 ```
 
 ### Options
 
 ```
-      --group strings   Group id (required) (accepts pipeline)
-      --tenant string   Tenant
+  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
+      --group strings              Group ID or name, or a comma-separated list of them (required) (accepts pipeline)
+      --processingMode string      Cumulocity processing mode
+      --role strings               Role name (a name with * uses the first match), or a comma-separated list of them (required)
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --tenant string              Tenant
 ```
 
 ### Options inherited from parent commands

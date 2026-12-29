@@ -1,107 +1,28 @@
-// v2-based user role-reference list: the user flag drives iteration (pipe or
-// --user), and each user's assigned role references are listed (paginated) via
-// UserRoles.Users.ListAll. The user id is the username, so it is passed through
-// without resolution. Output is the role reference collection (collectionProperty
-// "references"), matching v1.
-
 package userroles
 
 import (
-	"context"
-	"strings"
-
 	"github.com/MakeNowJust/heredoc/v2"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
 	"github.com/spf13/cobra"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/users/roles"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 )
 
-// GetRoleReferenceCollectionFromUserCmd command
-type GetRoleReferenceCollectionFromUserCmd struct {
-	*subcommand.SubCommand
-
-	factory *cmdutil.Factory
-}
-
-// NewGetRoleReferenceCollectionFromUserCmd creates a command to Get role references from user
-func NewGetRoleReferenceCollectionFromUserCmd(f *cmdutil.Factory) *GetRoleReferenceCollectionFromUserCmd {
-	ccmd := &GetRoleReferenceCollectionFromUserCmd{
-		factory: f,
-	}
-	cmd := &cobra.Command{
-		Use:   "getRoleReferenceCollectionFromUser",
-		Short: "Get role references from user",
-		Long:  `Get collection of user role references from a user`,
-		Example: heredoc.Doc(`
+// NewGetRoleReferenceCollectionFromUserCmd creates the deprecated name of `c8y users roles list`
+func NewGetRoleReferenceCollectionFromUserCmd(f *cmdutil.Factory) *cobra.Command {
+	ccmd := roles.NewListCmd(f)
+	cmd := ccmd.GetCommand()
+	cmd.Use = "getRoleReferenceCollectionFromUser"
+	cmd.Hidden = true
+	cmd.Short = "Get role references from user"
+	cmd.Long = `Get collection of user role references from a user`
+	cmd.Example = heredoc.Doc(`
 $ c8y userroles getRoleReferenceCollectionFromUser --user "peterpi@example.com"
 Get a list of role references for a user
-        `),
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return nil
-		},
-		RunE: ccmd.RunE,
-	}
-
-	cmd.SilenceUsage = true
-
-	cmd.Flags().String("tenant", "", "Tenant")
-	cmd.Flags().StringSlice("user", []string{""}, "User (required) (accepts pipeline)")
-
-	completion.WithOptions(
+        `)
+	return flags.WithOptions(
 		cmd,
-		completion.WithTenantID("tenant", ccmd.factory.ClientV2),
-		completion.WithUser("user", ccmd.factory.ClientV2),
+		flags.WithDeprecationNotice("please use 'c8y users roles list' instead"),
 	)
-
-	flags.WithOptions(
-		cmd,
-		flags.WithExtendedPipelineSupport("user", "user", true, "id"),
-		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
-		flags.WithCollectionProperty("references"),
-		flags.WithPowershellName("Get-RoleReferenceCollectionFromUser"),
-		flags.WithOutputType("application/vnd.com.nsn.cumulocity.roleReferenceCollection+json", "application/vnd.com.nsn.cumulocity.roleReference+json"),
-	)
-
-	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
-
-	return ccmd
-}
-
-// RunE executes the command
-func (n *GetRoleReferenceCollectionFromUserCmd) RunE(cmd *cobra.Command, args []string) error {
-	r, err := c8ystream.NewRunner(cmd, n.factory)
-	if err != nil {
-		return err
-	}
-
-	if err := r.InputFlag("user"); err != nil {
-		return err
-	}
-
-	client, err := r.Client()
-	if err != nil {
-		return err
-	}
-
-	paging, err := r.Pagination()
-	if err != nil {
-		return err
-	}
-
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		tenant := in.String("tenant")
-		if tenant == "" {
-			tenant = n.factory.GetTenant()
-		}
-		opt := roleusers.ListOptions{Tenant: tenant}
-		user := strings.TrimSpace(in.String("user"))
-		opt.PaginationOptions = paging
-		return func(ctx context.Context) any {
-			return client.UserRoles.Users.ListAll(ctx, user, opt)
-		}, nil
-	})
 }

@@ -25,6 +25,18 @@ func serveRoles(t *testing.T, c *cli) *[]string {
 				_, _ = io.WriteString(w, `{"users":[{"id":"jdoe","userName":"jdoe"}]}`)
 				return
 			}
+			if p == "/user/t12345/users/a/roles" || p == "/user/t12345/groups/2/roles" {
+				_, _ = io.WriteString(w, `{"references":[{"role":{"id":"ROLE_ALARM_READ"}},{"role":{"id":"ROLE_ALARM_ADMIN"}},{"role":{"id":"R1"}}]}`)
+				return
+			}
+			if p == "/user/t12345/users/a/groups" {
+				_, _ = io.WriteString(w, `{"references":[{"group":{"id":3,"name":"three"}},{"group":{"id":5,"name":"five"}}]}`)
+				return
+			}
+			if p == "/user/t12345/users/b/roles" || p == "/user/t12345/users/b/groups" {
+				_, _ = io.WriteString(w, `{"references":[]}`)
+				return
+			}
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = io.WriteString(w, `{"error":"x/Not Found","message":"gone"}`)
 			return

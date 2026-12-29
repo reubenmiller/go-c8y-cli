@@ -23,6 +23,13 @@ func renderCmdlet(command *codegen.Value, noun string) (string, error) {
 	resultType := command.Get("accept").Str()
 	resultItemType := command.Get("collectionType").Str()
 	verb := command.Get("alias").Get("go").Str()
+
+	// The c8y command which the cmdlet runs. It is another one when the command
+	// of the spec is deprecated: the cmdlet keeps its name and its parameters.
+	c8yCommand := nounLower + " " + verb
+	if v := command.Get("powershell").Get("command").Str(); v != "" {
+		c8yCommand = v
+	}
 	documentationLink := command.Get("link").Str()
 
 	//
@@ -55,7 +62,7 @@ func renderCmdlet(command *codegen.Value, noun string) (string, error) {
 
 	// Link go command
 	doc.WriteString(".LINK\n")
-	pageName := strings.ReplaceAll(nounLower+"_"+verb, " ", "_")
+	pageName := strings.ReplaceAll(c8yCommand, " ", "_")
 	doc.WriteString(docBaseURL + "/" + pageName + "\n\n")
 
 	//
@@ -65,6 +72,11 @@ func renderCmdlet(command *codegen.Value, noun string) (string, error) {
 
 	var cmdletParameters []string
 	iteratorVariable := ""
+	pipelineFlag := ""
+
+	// names of the flags which differ from the ones of the parameters
+	flagNames := command.Get("powershell").Get("flags")
+	var renamed []string
 
 	// An argument explicitly marked as "pipeline" takes precedence. Only fall
 	// back to treating an "id" argument as the pipeline argument when no other
@@ -101,6 +113,10 @@ func renderCmdlet(command *codegen.Value, noun string) (string, error) {
 				item.Type = "object[]"
 			}
 			iteratorVariable = "$" + item.Name
+			pipelineFlag = item.Name
+		}
+		if flagName := flagNames.Get(name).Str(); flagName != "" {
+			renamed = append(renamed, item.Name+" = \""+flagName+"\"")
 		}
 
 		// Parameter definition
@@ -182,7 +198,20 @@ func renderCmdlet(command *codegen.Value, noun string) (string, error) {
 	b.WriteString("            Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState\n")
 	b.WriteString("        }\n")
 	b.WriteString("\n")
-	b.WriteString("        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command \"" + nounLower + " " + verb + "\"\n")
+	b.WriteString("        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command \"" + c8yCommand + "\"")
+	if len(renamed) > 0 {
+		b.WriteString(" -FlagNames @{ " + strings.Join(renamed, "; ") + " }")
+	}
+	pipeWithDash := command.Get("powershell").Get("pipeWithDash").Truthy() && pipelineFlag != ""
+	if pipeWithDash {
+		b.WriteString(" -Exclude \"" + pipelineFlag + "\"")
+	}
+	b.WriteString("\n")
+	if pipeWithDash {
+		// The values are always piped, also the ones of the parameter. With both,
+		// the command would use all values of the flag for each piped item.
+		b.WriteString("        $null = $c8yargs.Add(\"--" + strings.ToLower(pipelineFlag[:1]) + pipelineFlag[1:] + "=-\")\n")
+	}
 	b.WriteString("        $ClientOptions = Get-ClientOutputOption $PSBoundParameters\n")
 	b.WriteString("        $TypeOptions = @{\n")
 	b.WriteString("            Type = \"" + resultType + "\"\n")
@@ -192,7 +221,7 @@ func renderCmdlet(command *codegen.Value, noun string) (string, error) {
 	b.WriteString("    }\n")
 	b.WriteString("\n")
 	b.WriteString("    Process {\n")
-	b.WriteString(renderProcessBody(nounLower, verb, iteratorVariable) + "\n")
+	b.WriteString(renderProcessBody(c8yCommand, iteratorVariable) + "\n")
 	b.WriteString("    }\n")
 	b.WriteString("\n")
 	b.WriteString("    End {}\n")
@@ -261,8 +290,8 @@ func collectArgumentSources(command *codegen.Value) []*codegen.Value {
 // renderProcessBody ports the New-Body2 function. The confirmation statement
 // branch is disabled in the original script, so the body only depends on
 // whether a pipeline iterator variable exists.
-func renderProcessBody(nounLower, verb, iteratorVariable string) string {
-	c8yCommand := "c8y " + nounLower + " " + verb + " $c8yargs"
+func renderProcessBody(command, iteratorVariable string) string {
+	c8yCommand := "c8y " + command + " $c8yargs"
 
 	b := &strings.Builder{}
 	b.WriteString("\n")

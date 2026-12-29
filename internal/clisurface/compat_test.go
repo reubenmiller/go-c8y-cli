@@ -32,6 +32,8 @@ const (
 	newCommand  = "additive: new command"
 	// float32 changed 0.02 into 0.019999999552965164 in the request
 	floatPrecision = "fix: float flags keep the given precision"
+	// Hidden and with a notice, but it works as before
+	deprecated = "deprecated: the command has a new name"
 )
 
 // allowedDifferences names every command and flag which differs from v2.60.0,
@@ -187,6 +189,37 @@ func allowedDifferences() map[string]string {
 	for _, flag := range []string{"tenant", "user", "group", "role", "processingMode"} {
 		add(newCommand, "userroles upsert --"+flag)
 	}
+	for command, flags := range map[string][]string{
+		"users groups list":         {"user", "tenant"},
+		"users groups assign":       {"user", "group", "tenant", "data", "template", "templateVars", "processingMode"},
+		"users groups unassign":     {"user", "group", "tenant", "processingMode"},
+		"users roles list":          {"user", "tenant"},
+		"users roles assign":        {"user", "role", "tenant", "data", "template", "templateVars", "processingMode"},
+		"users roles unassign":      {"user", "role", "tenant", "processingMode"},
+		"usergroups users list":     {"group", "tenant"},
+		"usergroups roles list":     {"group", "tenant"},
+		"usergroups roles assign":   {"group", "role", "tenant", "data", "template", "templateVars", "processingMode"},
+		"usergroups roles unassign": {"group", "role", "tenant", "processingMode"},
+	} {
+		add(newCommand, command)
+		for _, flag := range flags {
+			add(newCommand, command+" --"+flag)
+		}
+	}
+	add(newCommand, "users groups", "users roles", "usergroups users", "usergroups roles")
+	add(deprecated,
+		"userreferences",
+		"userreferences addUserToGroup",
+		"userreferences deleteUserFromGroup",
+		"userreferences listGroupMembership",
+		"userroles addRoleToGroup",
+		"userroles addRoleToUser",
+		"userroles deleteRoleFromGroup",
+		"userroles deleteRoleFromUser",
+		"userroles getRoleReferenceCollectionFromGroup",
+		"userroles getRoleReferenceCollectionFromUser",
+		"users listUserMembership",
+	)
 	return allowed
 }
 

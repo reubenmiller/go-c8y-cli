@@ -1,32 +1,32 @@
 ---
-category: userreferences
-title: c8y userreferences listGroupMembership
+category: roles
+title: c8y usergroups roles list
 ---
-Get users in group
+List the roles of a user group
 
 ### Synopsis
 
-Get all users in a user group
+List the roles which are assigned to a user group
 
 ```
-c8y userreferences listGroupMembership [flags]
+c8y usergroups roles list [flags]
 ```
 
 ### Examples
 
 ```
-$ c8y userreferences listGroupMembership --id 1
-List the users within a user group
+$ c8y usergroups roles list --group operators
+List the roles of a user group
 
-$ c8y usergroups list | c8y userreferences listGroupMembership
-List users in user groups (using pipeline)
+$ c8y usergroups list | c8y usergroups roles list --select role.id
+List the ids of the roles of a list of user groups (using pipeline)
         
 ```
 
 ### Options
 
 ```
-      --id strings      Group ID (required) (accepts pipeline)
+      --group strings   Group ID or name (required) (accepts pipeline)
       --tenant string   Tenant
 ```
 

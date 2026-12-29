@@ -1,35 +1,33 @@
 ---
-category: userroles
-title: c8y userroles deleteRoleFromUser
+category: groups
+title: c8y users groups list
 ---
-Unassign role from user
+List the user groups of a user
 
 ### Synopsis
 
-Unassign/delete role from a user
+List the user groups which a user is assigned to
 
 ```
-c8y userroles deleteRoleFromUser [flags]
+c8y users groups list [flags]
 ```
 
 ### Examples
 
 ```
-$ c8y userroles deleteRoleFromUser --user "peterpi@example.com" --role "ROLE_MEASUREMENT_READ"
-Remove a role from the given user
+$ c8y users groups list --user jdoe
+List the user groups of a user
 
-$ c8y userroles deleteRoleFromUser --user "peterpi@example.com,jdoe" --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
-Remove several roles from several users
+$ c8y users list | c8y users groups list
+List the user groups of a list of users (using pipeline)
         
 ```
 
 ### Options
 
 ```
-      --processingMode string   Cumulocity processing mode
-      --role strings            Role name (required) (accepts pipeline)
-      --tenant string           Tenant
-      --user strings            Username (a name with * uses the first match), or a comma-separated list of them (required)
+      --tenant string   Tenant
+      --user strings    User (required) (accepts pipeline)
 ```
 
 ### Options inherited from parent commands

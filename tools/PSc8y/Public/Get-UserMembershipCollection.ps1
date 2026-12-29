@@ -8,7 +8,7 @@ get user membership collection
 Get information about all groups that a user is a member of
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_listUserMembership
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_groups_list
 
 .EXAMPLE
 PS> Get-UserMembershipCollection -Id $User.id
@@ -45,7 +45,7 @@ Get a list of groups that a user belongs to
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "users listUserMembership"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "users groups list" -FlagNames @{ Id = "user" }
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = "application/vnd.com.nsn.cumulocity.groupReferenceCollection+json"
@@ -59,13 +59,13 @@ Get a list of groups that a user belongs to
         if ($ClientOptions.ConvertToPS) {
             $Id `
             | Group-ClientRequests `
-            | c8y users listUserMembership $c8yargs `
+            | c8y users groups list $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
             $Id `
             | Group-ClientRequests `
-            | c8y users listUserMembership $c8yargs
+            | c8y users groups list $c8yargs
         }
         
     }

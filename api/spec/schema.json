@@ -455,6 +455,24 @@
                 "type": "boolean",
                 "title": "Deprecated",
                 "description": "The command is no longer used"
+              },
+              "command": {
+                "type": "string",
+                "title": "Command which the cmdlet runs",
+                "description": "Command without c8y, e.g. 'users groups assign'. Use it when the command of the spec is deprecated: the cmdlet keeps its name and parameters, and runs this command. The cmdlet is also generated when the command is hidden"
+              },
+              "flags": {
+                "type": "object",
+                "title": "Flag names",
+                "description": "Names of the flags of the command which differ from the parameters, e.g. {\"id\": \"user\"}",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "pipeWithDash": {
+                "type": "boolean",
+                "title": "Pipe with -",
+                "description": "Pass the values of the piped parameter only by the pipe, using --<flag>=-, for a command which reads another flag from the pipe by default"
               }
             }
           },

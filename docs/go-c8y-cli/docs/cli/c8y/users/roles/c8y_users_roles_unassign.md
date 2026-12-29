@@ -1,44 +1,47 @@
 ---
-category: userreferences
-title: c8y userreferences addUserToGroup
+category: roles
+title: c8y users roles unassign
 ---
-Add user to group
+Unassign roles from users
 
 ### Synopsis
 
-Add an existing user to a group. A user who is in the group already is not an error
+Unassign roles from users. The roles which the user has as a member of a group are not changed.
+
+A role name with a wildcard is each role of the user which matches, so --role "*"
+unassigns all of them. Each role is confirmed on its own.
+
+The piped input is used for --user. Use "--role -" to pipe the roles instead.
+
 
 ```
-c8y userreferences addUserToGroup [flags]
+c8y users roles unassign [flags]
 ```
 
 ### Examples
 
 ```
-$ c8y userreferences addUserToGroup --group 1 --user peterpi@example.com
-Add a user to a user group
+$ c8y users roles unassign --user jdoe --role ROLE_ALARM_READ
+Unassign a role from a user
 
-$ c8y userreferences addUserToGroup --group business,admins --user peterpi@example.com
-Add a user to several user groups
+$ c8y users roles unassign --user jdoe,asmith --role ROLE_ALARM_READ,ROLE_EVENT_READ
+Unassign several roles from several users
 
-$ c8y users list | c8y userreferences addUserToGroup --group admins
-Add a list of users to admins group (using pipeline)
+$ c8y users roles unassign --user jdoe --role "ROLE_ALARM_*"
+Unassign the roles which match a pattern
 
-$ c8y users list | c8y userreferences addUserToGroup --group business | c8y userreferences addUserToGroup --group admins
-Add a list of users to business and admins group (using pipeline)
+$ c8y users roles unassign --user jdoe --role "*"
+Unassign all roles from a user
         
 ```
 
 ### Options
 
 ```
-  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
-      --group strings              Group ID or name, or a comma-separated list of them (required)
-      --processingMode string      Cumulocity processing mode
-      --template string            Body template
-      --templateVars stringArray   Body template variables
-      --tenant string              Tenant
-      --user strings               User id (required) (accepts pipeline)
+      --processingMode string   Cumulocity processing mode
+      --role strings            Role name, or a comma-separated list of them. A name with * or ? is each matching role of the user (required)
+      --tenant string           Tenant
+      --user strings            Username (a name with * uses the first match), or a comma-separated list of them (required) (accepts pipeline)
 ```
 
 ### Options inherited from parent commands

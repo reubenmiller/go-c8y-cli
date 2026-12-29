@@ -19,7 +19,10 @@ Function New-ClientArgument {
         [string] $Command,
 
         # List of names to exclude when parsing the parameters
-        [string[]] $Exclude
+        [string[]] $Exclude,
+
+        # Names of the flags which differ from the names of the parameters, e.g. @{ Id = "user" }
+        [hashtable] $FlagNames = @{}
     )
 
     Process {
@@ -51,6 +54,9 @@ Function New-ClientArgument {
 
             if ($null -ne $Value) {
                 $key = $iKey[0].ToString().ToLowerInvariant() + $iKey.SubString(1)
+                if ($FlagNames.ContainsKey($iKey)) {
+                    $key = $FlagNames[$iKey]
+                }
 
                 switch ($Value) {
                     # boolean

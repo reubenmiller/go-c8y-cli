@@ -1,31 +1,12 @@
 ---
-category: users
-title: c8y users listUserMembership
+category: roles
+title: c8y users roles
 ---
-get user membership collection
+Roles of a user
 
 ### Synopsis
 
-Get information about all groups that a user is a member of
-
-```
-c8y users listUserMembership [flags]
-```
-
-### Examples
-
-```
-$ c8y users listUserMembership --id "myuser"
-Get a list of groups that a user belongs to
-        
-```
-
-### Options
-
-```
-      --id strings      User (required) (accepts pipeline)
-      --tenant string   Tenant
-```
+List the roles of users, assign roles to users, and unassign them. See "c8y userroles list" for the available roles
 
 ### Options inherited from parent commands
 

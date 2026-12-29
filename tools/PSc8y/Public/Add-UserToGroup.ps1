@@ -8,7 +8,7 @@ Add user to group
 Add an existing user to a group. A user who is in the group already is not an error
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_addUserToGroup
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_groups_assign
 
 .EXAMPLE
 PS> Add-UserToGroup -Group $Group.id -User $User.id
@@ -50,7 +50,7 @@ Add a user to a user group
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "userreferences addUserToGroup"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "users groups assign"
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = "application/vnd.com.nsn.cumulocity.userReference+json"
@@ -64,13 +64,13 @@ Add a user to a user group
         if ($ClientOptions.ConvertToPS) {
             $User `
             | Group-ClientRequests `
-            | c8y userreferences addUserToGroup $c8yargs `
+            | c8y users groups assign $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
             $User `
             | Group-ClientRequests `
-            | c8y userreferences addUserToGroup $c8yargs
+            | c8y users groups assign $c8yargs
         }
         
     }

@@ -33,9 +33,10 @@ func NewDeleteRoleFromUserCmd(f *cmdutil.Factory) *DeleteRoleFromUserCmd {
 		factory: f,
 	}
 	cmd := &cobra.Command{
-		Use:   "deleteRoleFromUser",
-		Short: "Unassign role from user",
-		Long:  `Unassign/delete role from a user`,
+		Use:    "deleteRoleFromUser",
+		Hidden: true,
+		Short:  "Unassign role from user",
+		Long:   `Unassign/delete role from a user`,
 		Example: heredoc.Doc(`
 $ c8y userroles deleteRoleFromUser --user "peterpi@example.com" --role "ROLE_MEASUREMENT_READ"
 Remove a role from the given user
@@ -68,7 +69,7 @@ Remove several roles from several users
 		flags.WithExtendedPipelineSupport("role", "role", true, "id"),
 		flags.WithPipelineAliases("role", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
-		flags.WithPowershellName("Remove-RoleFromUser"),
+		flags.WithDeprecationNotice("please use 'c8y users roles unassign' instead"),
 	)
 
 	// Required flags

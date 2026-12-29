@@ -8,7 +8,7 @@ Delete user from group
 Delete an existing user from a user group
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userreferences_deleteUserFromGroup
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_groups_unassign
 
 .EXAMPLE
 PS> Remove-UserFromGroup -Group $Group.id -User $User.id
@@ -22,7 +22,7 @@ Delete a user from a user group
     [Alias()]
     [OutputType([object])]
     Param(
-        # Group ID or name, or a comma-separated list of them (required)
+        # Group ID or name, or a comma-separated list of them. A name with * is each matching group of the user (required)
         [Parameter(Mandatory = $true)]
         [object[]]
         $Group,
@@ -50,7 +50,7 @@ Delete a user from a user group
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "userreferences deleteUserFromGroup"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "users groups unassign"
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = ""
@@ -64,13 +64,13 @@ Delete a user from a user group
         if ($ClientOptions.ConvertToPS) {
             $User `
             | Group-ClientRequests `
-            | c8y userreferences deleteUserFromGroup $c8yargs `
+            | c8y users groups unassign $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
             $User `
             | Group-ClientRequests `
-            | c8y userreferences deleteUserFromGroup $c8yargs
+            | c8y users groups unassign $c8yargs
         }
         
     }

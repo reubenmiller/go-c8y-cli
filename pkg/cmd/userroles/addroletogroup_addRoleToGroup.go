@@ -43,9 +43,10 @@ func NewAddRoleToGroupCmd(f *cmdutil.Factory) *AddRoleToGroupCmd {
 		factory: f,
 	}
 	cmd := &cobra.Command{
-		Use:   "addRoleToGroup",
-		Short: "Add role to user group",
-		Long:  `Add a role to an existing user group. A role which the group has already is not an error`,
+		Use:    "addRoleToGroup",
+		Hidden: true,
+		Short:  "Add role to user group",
+		Long:   `Add a role to an existing user group. A role which the group has already is not an error`,
 		Example: heredoc.Doc(`
 $ c8y userroles addRoleToGroup --group "12345" --role "*ALARM*"
 Add a role to the admin group
@@ -77,11 +78,11 @@ Add several roles to several user groups
 		flags.WithProcessingMode(),
 		flags.WithData(),
 		f.WithTemplateFlag(cmd),
-		flags.WithExtendedPipelineSupport("role", "role.self", true, "self", "id"),
+		flags.WithExtendedPipelineSupport("role", "role.self", true, "role.id", "self", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
 		flags.WithPipelineAliases("group", "id"),
-		flags.WithPipelineAliases("role", "self", "id"),
-		flags.WithPowershellName("Add-RoleToGroup"),
+		flags.WithPipelineAliases("role", "role.id", "self", "id"),
+		flags.WithDeprecationNotice("please use 'c8y usergroups roles assign' instead"),
 		flags.WithOutputType("application/vnd.com.nsn.cumulocity.roleReference+json", ""),
 	)
 
