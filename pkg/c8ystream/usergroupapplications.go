@@ -61,12 +61,29 @@ func readUserGroup(ctx context.Context, client *apiv2.Client, tenant, id string)
 	return client.UserGroups.Get(cmdutil.WithoutCache(apiv2.ResolutionContext(ctx)), id, usergroups.GetOptions{Tenant: tenant})
 }
 
+// showWithoutRead reports whether a dry run shows the request of an update without
+// the values of the object, which could not be read, and warns about it. It does
+// when the user has no access: trying again does not help, and nothing is sent.
+// After any other error (a timeout, a 5xx) the next try can show the whole
+// request. An update which is sent always needs the values, as the platform
+// removes the ones which are missing.
+func (r *Runner) showWithoutRead(err error, object, missing string) bool {
+	if !core.ErrHasStatus(err, http.StatusUnauthorized, http.StatusForbidden) || !r.Config.ShouldUseDryRun(r.Cmd.CommandPath()) {
+		return false
+	}
+	if log, logErr := r.Factory.Logger(); logErr == nil {
+		log.Warnf("Could not read the %s, so the shown request may lack its %s. %s", object, missing, err)
+	}
+	return true
+}
+
 // UpdateUserGroup changes the given properties of a user group. The platform
 // removes all applications of the group when an update does not send them, so
 // they are sent as they are, unless the body has some.
 //
-// A dry run also shows the request for a group which does not exist.
-func UpdateUserGroup(ctx context.Context, client *apiv2.Client, tenant, id string, body json.RawMessage, dryRun bool) any {
+// A dry run also shows the request for a group which does not exist, or which the
+// user may not read (see showWithoutRead).
+func UpdateUserGroup(ctx context.Context, r *Runner, client *apiv2.Client, tenant, id string, body json.RawMessage) any {
 	opt := usergroups.UpdateOptions{Tenant: tenant, Body: body}
 	given := map[string]json.RawMessage{}
 	if len(body) > 0 {
@@ -78,8 +95,11 @@ func UpdateUserGroup(ctx context.Context, client *apiv2.Client, tenant, id strin
 		return client.UserGroups.Update(ctx, id, opt)
 	}
 	group := readUserGroup(ctx, client, tenant, id)
-	if group.Err != nil && !(dryRun && core.IsNotFound(group.Err)) {
-		return group.Err
+	if group.Err != nil {
+		unknown := core.IsNotFound(group.Err) && r.Config.ShouldUseDryRun(r.Cmd.CommandPath())
+		if !unknown && !r.showWithoutRead(group.Err, "user group "+id, "applications") {
+			return group.Err
+		}
 	}
 	references := usergroups.ApplicationReferences(group.Data)
 	if len(references) == 0 {
