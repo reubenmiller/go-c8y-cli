@@ -112,7 +112,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return c8ystream.UpdateInventoryRole(ctx, client, id, body)
+			return c8ystream.UpdateInventoryRole(ctx, r, client, id, body)
 		}, nil
 	})
 }

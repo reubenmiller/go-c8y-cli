@@ -110,7 +110,10 @@ func InventoryRoleID(ctx context.Context, client *apiv2.Client, value string) (s
 // platform replaces the whole role, so without its permissions in the request,
 // every user would lose them. The properties which are not in the body are
 // therefore the ones which the role has.
-func UpdateInventoryRole(ctx context.Context, client *apiv2.Client, id string, body json.RawMessage) any {
+//
+// A dry run also shows the request for a role which the user may not read (see
+// showWithoutRead).
+func UpdateInventoryRole(ctx context.Context, r *Runner, client *apiv2.Client, id string, body json.RawMessage) any {
 	given := map[string]json.RawMessage{}
 	if len(body) > 0 {
 		if err := json.Unmarshal(body, &given); err != nil {
@@ -120,6 +123,9 @@ func UpdateInventoryRole(ctx context.Context, client *apiv2.Client, id string, b
 	// never from the cache (--cache): an old role would undo a change
 	role := client.UserRoles.Inventory.Get(cmdutil.WithoutCache(apiv2.ResolutionContext(ctx)), id, inventoryroles.GetOptions{})
 	if role.Err != nil {
+		if r.showWithoutRead(role.Err, "inventory role "+id, "name, description and permissions") {
+			return client.UserRoles.Inventory.Update(ctx, id, inventoryroles.UpdateOptions{Body: given})
+		}
 		return role.Err
 	}
 	type permission struct {

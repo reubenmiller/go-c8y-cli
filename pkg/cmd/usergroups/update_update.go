@@ -108,8 +108,6 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	dryRun := r.Config.ShouldUseDryRun(cmd.CommandPath())
-
 	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
 		tenant := in.String("tenant")
 		if tenant == "" {
@@ -124,7 +122,7 @@ func (n *UpdateCmd) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		return func(ctx context.Context) any {
-			return c8ystream.UpdateUserGroup(ctx, client, tenant, groupID, body, dryRun)
+			return c8ystream.UpdateUserGroup(ctx, r, client, tenant, groupID, body)
 		}, nil
 	})
 }
