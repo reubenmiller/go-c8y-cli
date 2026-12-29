@@ -231,8 +231,29 @@ func matchAny(patterns []string, commandPath string) (string, bool) {
 	return "", false
 }
 
+// formerCommands are the commands which have a new name, with the old one. A deny
+// pattern for the old name also denies the new one, so that a policy which was
+// written before does not allow more than it did.
+var formerCommands = map[string]string{
+	"users groups assign":       "userreferences addUserToGroup",
+	"users groups unassign":     "userreferences deleteUserFromGroup",
+	"users groups list":         "users listUserMembership",
+	"users roles assign":        "userroles addRoleToUser",
+	"users roles unassign":      "userroles deleteRoleFromUser",
+	"users roles list":          "userroles getRoleReferenceCollectionFromUser",
+	"usergroups roles assign":   "userroles addRoleToGroup",
+	"usergroups roles unassign": "userroles deleteRoleFromGroup",
+	"usergroups roles list":     "userroles getRoleReferenceCollectionFromGroup",
+	"usergroups users list":     "userreferences listGroupMembership",
+}
+
 // CheckCommand checks if the command is allowed by the allow/deny lists
 func (p Policy) CheckCommand(commandPath string) error {
+	if former, ok := formerCommands[commandPath]; ok {
+		if pattern, denied := matchAny(p.Deny, former); denied {
+			return fmt.Errorf("command %q is denied by the MCP server policy (deny pattern: %q, for its former name %q)", commandPath, pattern, former)
+		}
+	}
 	if pattern, ok := matchAny(p.Deny, commandPath); ok {
 		return fmt.Errorf("command %q is denied by the MCP server policy (deny pattern: %q)", commandPath, pattern)
 	}

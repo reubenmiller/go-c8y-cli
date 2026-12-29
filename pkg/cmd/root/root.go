@@ -122,9 +122,13 @@ import (
 	uiExtensionsCreateCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/ui/plugins/create"
 	uiExtensionsVersionsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/ui/plugins/versions"
 	usergroupsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups"
+	usergroupsRolesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups/roles"
+	usergroupsUsersCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups/users"
 	userreferencesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/userreferences"
 	userrolesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/userroles"
 	usersCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/users"
+	usersGroupsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/users/groups"
+	usersRolesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/users/roles"
 	utilCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/util"
 	versionCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/version"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
@@ -416,10 +420,8 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 		systemoptionsCmd.NewSubCommand(f).GetCommand(),
 		tenantoptionsCmd.NewSubCommand(f).GetCommand(),
 		tenantstatisticsCmd.NewSubCommand(f).GetCommand(),
-		usergroupsCmd.NewSubCommand(f).GetCommand(),
 		userreferencesCmd.NewSubCommand(f).GetCommand(),
 		userrolesCmd.NewSubCommand(f).GetCommand(),
-		usersCmd.NewSubCommand(f).GetCommand(),
 		versionCmd.NewCmdVersion(f).GetCommand(),
 		completionCmd.NewCmdCompletion().GetCommand(),
 		templateCmd.NewSubCommand(f).GetCommand(),
@@ -438,6 +440,17 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 	}
 
 	cmd.AddCommand(commands...)
+
+	// users
+	users := usersCmd.NewSubCommand(f).GetCommand()
+	users.AddCommand(usersGroupsCmd.NewSubCommand(f).GetCommand())
+	users.AddCommand(usersRolesCmd.NewSubCommand(f).GetCommand())
+	cmd.AddCommand(users)
+
+	usergroups := usergroupsCmd.NewSubCommand(f).GetCommand()
+	usergroups.AddCommand(usergroupsRolesCmd.NewSubCommand(f).GetCommand())
+	usergroups.AddCommand(usergroupsUsersCmd.NewSubCommand(f).GetCommand())
+	cmd.AddCommand(usergroups)
 
 	tenants := tenantsCmd.NewSubCommand(f).GetCommand()
 	tenants.AddCommand(tenantsApplicationsCmd.NewSubCommand(f).GetCommand())

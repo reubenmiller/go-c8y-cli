@@ -20,7 +20,9 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdUserroles {
 	cmd := &cobra.Command{
 		Use:   "userroles",
 		Short: "Cumulocity user roles",
-		Long: `List the user roles, and assign them to users and user groups.
+		Long: `List the user roles.
+
+To assign them, use "c8y users roles" for users, and "c8y usergroups roles" for user groups.
 
 The roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.
 A global role of the Administration application is a user group: see "c8y usergroups create" and "c8y usergroups upsert".
@@ -34,8 +36,8 @@ A global role of the Administration application is a user group: see "c8y usergr
 	cmd.AddCommand(NewDeleteRoleFromUserCmd(f).GetCommand())
 	cmd.AddCommand(NewAddRoleToGroupCmd(f).GetCommand())
 	cmd.AddCommand(NewDeleteRoleFromGroupCmd(f).GetCommand())
-	cmd.AddCommand(NewGetRoleReferenceCollectionFromUserCmd(f).GetCommand())
-	cmd.AddCommand(NewGetRoleReferenceCollectionFromGroupCmd(f).GetCommand())
+	cmd.AddCommand(NewGetRoleReferenceCollectionFromUserCmd(f))
+	cmd.AddCommand(NewGetRoleReferenceCollectionFromGroupCmd(f))
 
 	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
 

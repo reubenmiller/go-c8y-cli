@@ -8,12 +8,17 @@ Unassign role from group
 Unassign/delete role from a group
 
 .LINK
-https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_deleteRoleFromGroup
+https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/usergroups_roles_unassign
 
 .EXAMPLE
 PS> Remove-RoleFromGroup -Group $UserGroup.id -Role "ROLE_MEASUREMENT_READ"
 
 Remove a role from the given user group
+
+.EXAMPLE
+PS> Remove-RoleFromGroup -Group $UserGroup.id -Role "*"
+
+Remove all roles from the given user group
 
 
 #>
@@ -27,7 +32,7 @@ Remove a role from the given user group
         [object[]]
         $Group,
 
-        # Role name, e.g. ROLE_TENANT_MANAGEMENT_ADMIN (required)
+        # Role name, e.g. ROLE_TENANT_MANAGEMENT_ADMIN. A name with * is each matching role of the group (required)
         [Parameter(Mandatory = $true,
                    ValueFromPipeline=$true,
                    ValueFromPipelineByPropertyName=$true)]
@@ -50,7 +55,8 @@ Remove a role from the given user group
             Use-CallerPreference -Cmdlet $PSCmdlet -SessionState $ExecutionContext.SessionState
         }
 
-        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "userroles deleteRoleFromGroup"
+        $c8yargs = New-ClientArgument -Parameters $PSBoundParameters -Command "usergroups roles unassign" -Exclude "Role"
+        $null = $c8yargs.Add("--role=-")
         $ClientOptions = Get-ClientOutputOption $PSBoundParameters
         $TypeOptions = @{
             Type = ""
@@ -64,13 +70,13 @@ Remove a role from the given user group
         if ($ClientOptions.ConvertToPS) {
             $Role `
             | Group-ClientRequests `
-            | c8y userroles deleteRoleFromGroup $c8yargs `
+            | c8y usergroups roles unassign $c8yargs `
             | ConvertFrom-ClientOutput @TypeOptions
         }
         else {
             $Role `
             | Group-ClientRequests `
-            | c8y userroles deleteRoleFromGroup $c8yargs
+            | c8y usergroups roles unassign $c8yargs
         }
         
     }

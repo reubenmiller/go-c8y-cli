@@ -1,110 +1,28 @@
-// v2-based group role-reference list: the group flag drives iteration (pipe or
-// --group), and each group's assigned role references are listed (paginated) via
-// UserRoles.Groups.ListAll. A group name reference is resolved to its id with
-// c8ystream.UserGroupID (under ResolveContext so it works under --dry). Output is
-// the role reference collection (collectionProperty "references"), matching v1.
-
 package userroles
 
 import (
-	"context"
-
 	"github.com/MakeNowJust/heredoc/v2"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/completion"
-	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
 	"github.com/spf13/cobra"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/usergroups/roles"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 )
 
-// GetRoleReferenceCollectionFromGroupCmd command
-type GetRoleReferenceCollectionFromGroupCmd struct {
-	*subcommand.SubCommand
-
-	factory *cmdutil.Factory
-}
-
-// NewGetRoleReferenceCollectionFromGroupCmd creates a command to Get role references from user group
-func NewGetRoleReferenceCollectionFromGroupCmd(f *cmdutil.Factory) *GetRoleReferenceCollectionFromGroupCmd {
-	ccmd := &GetRoleReferenceCollectionFromGroupCmd{
-		factory: f,
-	}
-	cmd := &cobra.Command{
-		Use:   "getRoleReferenceCollectionFromGroup",
-		Short: "Get role references from user group",
-		Long:  `Get collection of user role references from a group`,
-		Example: heredoc.Doc(`
+// NewGetRoleReferenceCollectionFromGroupCmd creates the deprecated name of `c8y usergroups roles list`
+func NewGetRoleReferenceCollectionFromGroupCmd(f *cmdutil.Factory) *cobra.Command {
+	ccmd := roles.NewListCmd(f)
+	cmd := ccmd.GetCommand()
+	cmd.Use = "getRoleReferenceCollectionFromGroup"
+	cmd.Hidden = true
+	cmd.Short = "Get role references from user group"
+	cmd.Long = `Get collection of user role references from a group`
+	cmd.Example = heredoc.Doc(`
 $ c8y userroles getRoleReferenceCollectionFromGroup --group "12345"
 Get a list of role references for a user group
-        `),
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return nil
-		},
-		RunE: ccmd.RunE,
-	}
-
-	cmd.SilenceUsage = true
-
-	cmd.Flags().String("tenant", "", "Tenant")
-	c8ystream.ReferenceFlag(cmd.Flags(), "group", []string{""}, "Group id (required) (accepts pipeline)")
-
-	completion.WithOptions(
+        `)
+	return flags.WithOptions(
 		cmd,
-		completion.WithTenantID("tenant", ccmd.factory.ClientV2),
-		completion.WithUserGroup("group", ccmd.factory.ClientV2),
+		flags.WithDeprecationNotice("please use 'c8y usergroups roles list' instead"),
 	)
-
-	flags.WithOptions(
-		cmd,
-		flags.WithExtendedPipelineSupport("group", "group", true, "id"),
-		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
-		flags.WithPipelineAliases("group", "id"),
-		flags.WithCollectionProperty("references"),
-		flags.WithPowershellName("Get-RoleReferenceCollectionFromGroup"),
-		flags.WithOutputType("application/vnd.com.nsn.cumulocity.roleReferenceCollection+json", "application/vnd.com.nsn.cumulocity.roleReference+json"),
-	)
-
-	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
-
-	return ccmd
-}
-
-// RunE executes the command
-func (n *GetRoleReferenceCollectionFromGroupCmd) RunE(cmd *cobra.Command, args []string) error {
-	r, err := c8ystream.NewRunner(cmd, n.factory)
-	if err != nil {
-		return err
-	}
-
-	if err := r.InputFlag("group"); err != nil {
-		return err
-	}
-
-	client, err := r.Client()
-	if err != nil {
-		return err
-	}
-
-	paging, err := r.Pagination()
-	if err != nil {
-		return err
-	}
-
-	return r.Run(func(in *c8ystream.Resolver) (c8ystream.Call, error) {
-		tenant := in.String("tenant")
-		if tenant == "" {
-			tenant = n.factory.GetTenant()
-		}
-		groupID, err := c8ystream.UserGroupID(in.ResolveContext(), client, tenant, in.String("group"))
-		if err != nil {
-			return nil, err
-		}
-		opt := rolegroups.ListOptions{Tenant: tenant}
-		opt.PaginationOptions = paging
-		return func(ctx context.Context) any {
-			return client.UserRoles.Groups.ListAll(ctx, groupID, opt)
-		}, nil
-	})
 }

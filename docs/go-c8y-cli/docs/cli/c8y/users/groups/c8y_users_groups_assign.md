@@ -1,38 +1,47 @@
 ---
-category: userreferences
-title: c8y userreferences deleteUserFromGroup
+category: groups
+title: c8y users groups assign
 ---
-Delete user from group
+Assign users to user groups
 
 ### Synopsis
 
-Delete an existing user from a user group
+Assign existing users to user groups. A user who is in the group already is not an error.
+
+The piped input is used for --user. Use "--group -" to pipe the groups instead.
+
 
 ```
-c8y userreferences deleteUserFromGroup [flags]
+c8y users groups assign [flags]
 ```
 
 ### Examples
 
 ```
-$ c8y userreferences deleteUserFromGroup --group 1 --user peterpi@example.com
-Delete a user from a user group
+$ c8y users groups assign --user jdoe --group operators
+Assign a user to a user group
 
-$ c8y userreferences deleteUserFromGroup --group business,admins --user peterpi@example.com
-Delete a user from several user groups
+$ c8y users groups assign --user jdoe,asmith --group operators,readers
+Assign several users to several user groups
 
-$ c8y users get --id peterpi@example.com | c8y userreferences deleteUserFromGroup --group 1
-Delete a user from a user group (using pipeline)
+$ c8y users list | c8y users groups assign --group operators
+Assign a list of users to a user group (using pipeline)
+
+$ c8y users groups list --user jdoe | c8y users groups assign --user asmith --group -
+Assign a user to all groups of another user (using pipeline)
         
 ```
 
 ### Options
 
 ```
-      --group strings           Group ID or name, or a comma-separated list of them (required)
-      --processingMode string   Cumulocity processing mode
-      --tenant string           Tenant
-      --user strings            User id/username (required) (accepts pipeline)
+  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
+      --group strings              Group ID or name, or a comma-separated list of them (required)
+      --processingMode string      Cumulocity processing mode
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --tenant string              Tenant
+      --user strings               User id, or a comma-separated list of them (required) (accepts pipeline)
 ```
 
 ### Options inherited from parent commands

@@ -1,30 +1,44 @@
 ---
-category: userroles
-title: c8y userroles getRoleReferenceCollectionFromUser
+category: roles
+title: c8y users roles assign
 ---
-Get role references from user
+Assign roles to users
 
 ### Synopsis
 
-Get collection of user role references from a user
+Assign roles to users. A role which the user has already is not an error.
+
+The piped input is used for --user. Use "--role -" to pipe the roles instead.
+
 
 ```
-c8y userroles getRoleReferenceCollectionFromUser [flags]
+c8y users roles assign [flags]
 ```
 
 ### Examples
 
 ```
-$ c8y userroles getRoleReferenceCollectionFromUser --user "peterpi@example.com"
-Get a list of role references for a user
+$ c8y users roles assign --user jdoe --role ROLE_ALARM_READ
+Assign a role to a user
+
+$ c8y users roles assign --user jdoe,asmith --role ROLE_ALARM_READ,ROLE_EVENT_READ
+Assign several roles to several users
+
+$ c8y users roles list --user jdoe | c8y users roles assign --user asmith --role -
+Assign all roles of a user to another one (using pipeline)
         
 ```
 
 ### Options
 
 ```
-      --tenant string   Tenant
-      --user strings    User (required) (accepts pipeline)
+  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
+      --processingMode string      Cumulocity processing mode
+      --role strings               Role name (a name with * uses the first match), or a comma-separated list of them (required)
+      --template string            Body template
+      --templateVars stringArray   Body template variables
+      --tenant string              Tenant
+      --user strings               Username (a name with * uses the first match), or a comma-separated list of them (required) (accepts pipeline)
 ```
 
 ### Options inherited from parent commands

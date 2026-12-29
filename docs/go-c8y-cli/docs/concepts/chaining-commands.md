@@ -275,19 +275,19 @@ echo -e "linuxdevice01\nlinuxdevice02" | c8y devices list --name -
 
 ### Assign multiple groups to the same user
 
-`c8y userreferences addUserToGroup` normally accepts piped input via the `--user` flag, which results in add a single group to multiple users.
+`c8y users groups assign` normally accepts piped input via the `--user` flag, which results in add a single group to multiple users.
 
 However if you would like to assign multiple groups to a single user, then the piped input can be assigned to the `--group` flag using the example below.
 
 ```bash
 # Add assign multiple groups to a single user
-echo -e "admins\nbusiness" | c8y userreferences addUserToGroup --user myuser@example.com --group -
+echo -e "admins\nbusiness" | c8y users groups assign --user myuser@example.com --group -
 
 # The same without a pipe
-c8y userreferences addUserToGroup --user myuser@example.com --group admins,business
+c8y users groups assign --user myuser@example.com --group admins,business
 
 # Or assign multiple users to a single group
-echo -e "user01\nuser02" | c8y userreferences addUserToGroup --group admins
+echo -e "user01\nuser02" | c8y users groups assign --group admins
 ```
 
 ## Examples

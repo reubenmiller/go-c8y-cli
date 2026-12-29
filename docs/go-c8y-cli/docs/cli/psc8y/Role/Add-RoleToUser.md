@@ -3,7 +3,7 @@ category: Role
 external help file: PSc8y-help.xml
 id: Add-RoleToUser
 Module Name: PSc8y
-online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_addRoleToUser
+online version: https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_assign
 schema: 2.0.0
 slug: /docs/cli/psc8y/Role/add-roletouser
 title: Add-RoleToUser
@@ -937,5 +937,5 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## RELATED LINKS
 
-[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_addRoleToUser](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/userroles_addRoleToUser)
+[https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_assign](https://reubenmiller.github.io/go-c8y-cli/docs/cli/c8y/users_roles_assign)
 

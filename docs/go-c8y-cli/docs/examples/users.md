@@ -14,7 +14,7 @@ The user gets an email to set the password. The new user can be piped to the nex
 
 ```bash
 c8y users create --userName "jdoe" --email "jdoe@example.com" --firstName "Jane" --lastName "Doe" --sendPasswordResetEmail |
-    c8y userreferences addUserToGroup --group business
+    c8y users groups assign --group business
 ```
 
 </CodeExample>
@@ -32,7 +32,7 @@ bkim,bkim@example.com,Bo,Kim
 ```bash
 c8y util repeatcsv users.csv |
     c8y users create --template "input.value" --sendPasswordResetEmail |
-    c8y userreferences addUserToGroup --group business
+    c8y users groups assign --group business
 ```
 
 </CodeExample>
@@ -46,7 +46,7 @@ Every user is added to every group. A user who is in the group already is not an
 <CodeExample>
 
 ```bash
-c8y userreferences addUserToGroup --group business,readers --user jdoe,bkim
+c8y users groups assign --group business,readers --user jdoe,bkim
 ```
 
 </CodeExample>
@@ -59,30 +59,57 @@ Remove them again:
 <CodeExample>
 
 ```bash
-c8y userreferences deleteUserFromGroup --group business,readers --user jdoe,bkim
+c8y users groups unassign --group business,readers --user jdoe,bkim
 ```
 
 </CodeExample>
 
+With `--group "*"`, a user is removed from all of its groups. A name such as `--group "dev-*"` is every group of the user which matches.
+
 ### Give roles to several groups or users
 
-Every role is given to every group. Use `addRoleToUser --user` for users.
+Every role is given to every group. Use `c8y users roles assign --user` for users.
 
 <CodeExample>
 
 ```bash
-c8y userroles addRoleToGroup --group business,readers --role ROLE_ALARM_READ,ROLE_EVENT_READ
+c8y usergroups roles assign --group business,readers --role ROLE_ALARM_READ,ROLE_EVENT_READ
 ```
 
 </CodeExample>
+
+List them, and copy them to another group:
+
+<CodeExample>
+
+```bash
+c8y usergroups roles list --group business
+c8y usergroups roles list --group business --includeAll |
+    c8y usergroups roles assign --group readers --role -
+```
+
+</CodeExample>
+
+Remove the roles which match a pattern, or all of them:
+
+<CodeExample>
+
+```bash
+c8y usergroups roles unassign --group readers --role "ROLE_ALARM_*"
+c8y usergroups roles unassign --group readers --role "*"
+```
+
+</CodeExample>
+
+Each role is confirmed on its own, unless you use `--force`. Write the quotes, so that your shell does not replace the `*`.
 
 ### Copy the groups of a user to another user
 
 <CodeExample>
 
 ```bash
-c8y users listUserMembership --id jdoe --includeAll |
-    c8y userreferences addUserToGroup --group -.id --user bkim
+c8y users groups list --user jdoe --includeAll |
+    c8y users groups assign --user bkim --group -
 ```
 
 </CodeExample>
@@ -90,8 +117,8 @@ c8y users listUserMembership --id jdoe --includeAll |
 ### Compare the groups of two users
 
 ```bash
-diff <(c8y users listUserMembership --id jdoe --select name -o csv) \
-     <(c8y users listUserMembership --id bkim --select name -o csv)
+diff <(c8y users groups list --user jdoe --select name -o csv) \
+     <(c8y users groups list --user bkim --select name -o csv)
 ```
 
 ### Disable users

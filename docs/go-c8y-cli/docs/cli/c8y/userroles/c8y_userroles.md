@@ -6,7 +6,9 @@ Cumulocity user roles
 
 ### Synopsis
 
-List the user roles, and assign them to users and user groups.
+List the user roles.
+
+To assign them, use "c8y users roles" for users, and "c8y usergroups roles" for user groups.
 
 The roles (ROLE_ALARM_READ etc.) are defined by the platform, so they cannot be created, updated or deleted.
 A global role of the Administration application is a user group: see "c8y usergroups create" and "c8y usergroups upsert".

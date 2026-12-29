@@ -50,7 +50,7 @@ One option is to add the permission to the existing "admins" user group, and the
 <CodeExample>
 
 ```sh
-c8y userroles addRoleToGroup --group admins --role ROLE_REMOTE_ACCESS_ADMIN
+c8y usergroups roles assign --group admins --role ROLE_REMOTE_ACCESS_ADMIN
 ```
 
 </CodeExample>
@@ -61,7 +61,7 @@ Alternatively, you can create a new custom user group, and only assign the permi
 
 ```sh
 c8y usergroups create --name "devmgmt-powerusers"
-c8y userroles addRoleToGroup --group  "devmgmt-powerusers" --role ROLE_REMOTE_ACCESS_ADMIN
+c8y usergroups roles assign --group  "devmgmt-powerusers" --role ROLE_REMOTE_ACCESS_ADMIN
 ```
 
 </CodeExample>
@@ -72,7 +72,7 @@ You can add users to the user group to grant them access to this feature using t
 <CodeExample>
 
 ```sh
-c8y userreferences addUserToGroup --group devmgmt-powerusers --user "myuser@example.com"
+c8y users groups assign --group devmgmt-powerusers --user "myuser@example.com"
 ```
 
 </CodeExample>

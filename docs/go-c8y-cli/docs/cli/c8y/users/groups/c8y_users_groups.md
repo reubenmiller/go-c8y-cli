@@ -1,36 +1,12 @@
 ---
-category: userroles
-title: c8y userroles deleteRoleFromGroup
+category: groups
+title: c8y users groups
 ---
-Unassign role from group
+User groups of a user
 
 ### Synopsis
 
-Unassign/delete role from a group
-
-```
-c8y userroles deleteRoleFromGroup [flags]
-```
-
-### Examples
-
-```
-$ c8y userroles deleteRoleFromGroup --group 12345 --role "ROLE_MEASUREMENT_READ"
-Remove a role from the given user group
-
-$ c8y userroles deleteRoleFromGroup --group business,admins --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
-Remove several roles from several user groups
-        
-```
-
-### Options
-
-```
-      --group strings           Group ID or name, or a comma-separated list of them (required)
-      --processingMode string   Cumulocity processing mode
-      --role strings            Role name, e.g. ROLE_TENANT_MANAGEMENT_ADMIN (required) (accepts pipeline)
-      --tenant string           Tenant
-```
+List the user groups of users, assign users to user groups, and unassign them
 
 ### Options inherited from parent commands
 

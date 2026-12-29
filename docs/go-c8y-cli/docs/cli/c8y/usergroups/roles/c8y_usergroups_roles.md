@@ -1,39 +1,12 @@
 ---
-category: userroles
-title: c8y userroles addRoleToGroup
+category: roles
+title: c8y usergroups roles
 ---
-Add role to user group
+Roles of a user group
 
 ### Synopsis
 
-Add a role to an existing user group. A role which the group has already is not an error
-
-```
-c8y userroles addRoleToGroup [flags]
-```
-
-### Examples
-
-```
-$ c8y userroles addRoleToGroup --group "12345" --role "*ALARM*"
-Add a role to the admin group
-
-$ c8y userroles addRoleToGroup --group business,admins --role "ROLE_ALARM_READ,ROLE_EVENT_READ"
-Add several roles to several user groups
-        
-```
-
-### Options
-
-```
-  -d, --data stringArray           static data to be applied to body. accepts json or shorthand json, i.e. --data 'value1=1,my.nested.value=100'
-      --group strings              Group ID or name, or a comma-separated list of them (required)
-      --processingMode string      Cumulocity processing mode
-      --role strings               User role id (required) (accepts pipeline)
-      --template string            Body template
-      --templateVars stringArray   Body template variables
-      --tenant string              Tenant
-```
+List the roles of user groups, assign roles to user groups, and unassign them. See "c8y userroles list" for the available roles
 
 ### Options inherited from parent commands
 

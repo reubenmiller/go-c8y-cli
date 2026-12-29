@@ -51,7 +51,8 @@ func GenerateSpec(data []byte) ([]GeneratedFile, error) {
 		if command.Get("skip").StrEquals("true") {
 			continue
 		}
-		if command.Get("hidden").Truthy() {
+		// a hidden command has no cmdlet, unless the cmdlet runs its replacement
+		if command.Get("hidden").Truthy() && command.Get("powershell").Get("command").Str() == "" {
 			continue
 		}
 

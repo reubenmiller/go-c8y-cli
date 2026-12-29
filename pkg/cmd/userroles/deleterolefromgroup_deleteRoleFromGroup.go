@@ -34,9 +34,10 @@ func NewDeleteRoleFromGroupCmd(f *cmdutil.Factory) *DeleteRoleFromGroupCmd {
 		factory: f,
 	}
 	cmd := &cobra.Command{
-		Use:   "deleteRoleFromGroup",
-		Short: "Unassign role from group",
-		Long:  `Unassign/delete role from a group`,
+		Use:    "deleteRoleFromGroup",
+		Hidden: true,
+		Short:  "Unassign role from group",
+		Long:   `Unassign/delete role from a group`,
 		Example: heredoc.Doc(`
 $ c8y userroles deleteRoleFromGroup --group 12345 --role "ROLE_MEASUREMENT_READ"
 Remove a role from the given user group
@@ -70,7 +71,7 @@ Remove several roles from several user groups
 		flags.WithPipelineAliases("group", "id"),
 		flags.WithPipelineAliases("role", "id"),
 		flags.WithPipelineAliases("tenant", "tenant", "owner.tenant.id"),
-		flags.WithPowershellName("Remove-RoleFromGroup"),
+		flags.WithDeprecationNotice("please use 'c8y usergroups roles unassign' instead"),
 	)
 
 	// Required flags

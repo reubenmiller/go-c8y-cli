@@ -157,7 +157,9 @@ var pipelineAliases = map[string][]string{
 		"microservices loglevels list --name",
 		"microservices loglevels set --name",
 	},
-	"self,id": {
+	// v2.60.0 read self and id only, so a role reference (the output of the role
+	// lists) gave the link of the reference, and not the one of the role
+	"role.id,self,id": {
 		"userroles addRoleToGroup --role",
 		"userroles addRoleToUser --role",
 	},

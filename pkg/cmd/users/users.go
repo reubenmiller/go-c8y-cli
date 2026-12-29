@@ -35,7 +35,7 @@ func NewSubCommand(f *cmdutil.Factory) *SubCmdUsers {
 	cmd.AddCommand(NewUpdateCmd(f).GetCommand())
 	cmd.AddCommand(NewResetUserPasswordCmd(f).GetCommand())
 	cmd.AddCommand(NewRevokeTOTPSecretCmd(f).GetCommand())
-	cmd.AddCommand(NewListUserMembershipCmd(f).GetCommand())
+	cmd.AddCommand(NewListUserMembershipCmd(f))
 
 	ccmd.SubCommand = subcommand.NewSubCommand(cmd)
 
