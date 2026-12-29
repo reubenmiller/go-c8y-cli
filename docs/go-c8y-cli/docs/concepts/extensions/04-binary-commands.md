@@ -157,6 +157,10 @@ fi
 
 c8y commands ignore this variable, so pipes between c8y commands within the extension still work. Extension commands which the extension runs inherit it. The c8y MCP server sets `-n` when it runs an extension command without input.
 
+### Ctrl+C
+
+c8y waits until the extension has ended, also when the user presses Ctrl+C (or Ctrl+\\). The terminal sends the signal to the extension, so the extension decides what to do: it can handle the signal and continue, for example in a full-screen program or a prompt. c8y then returns the exit code of the extension. If the extension does not handle the signal, both end and the exit code is 130.
+
 ## Tab completion
 
 With `completion: cobra`, c8y forwards tab completion requests to the binary by running it with cobra's hidden `__complete` command. Binaries built with [cobra](https://github.com/spf13/cobra) (including the [Go SDK](#go-sdk)) support this without any extra code. With `completion: none` (the default), the binary is never started for tab completion.

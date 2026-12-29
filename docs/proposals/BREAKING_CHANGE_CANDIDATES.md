@@ -131,6 +131,7 @@ Websocket commands are: `alarms|events|measurements|operations|inventory subscri
   - name-not-found has three texts: `reference by name: no matches found` (flag; exit 100 for a path flag, 101 for a body or query flag in `v2.59.0`), `referenceByName: no matching items found. name=x  ::StatusCode=404` (pipeline or path, exit 4) and the SDK text `application not found with name: x`; one text and one exit code, with the candidate list, would be clearer. Firmware, configuration, device group, smart group, device profile, agent and device service names now report `referenceByName` like the others (before #842 the SDK text was printed);
   - one rule for a failed lookup ("could not reach the server", one text, one exit code) instead of the per-resource texts and the 100/101 split of path and body flags;
   - `ui applications plugins list --application <unknown>` exits 0 with no output on `v2.59.0`; an error would be clearer (v3 already exits 4 for an unknown name);
+  - a shell alias (`!`) whose program fails exits 107 with `Could not expand aliases`, whatever the exit code of the program is; the exit code of the program would be clearer. Only a program which ends after Ctrl+C keeps its own exit code on v3;
 - **Breaks**: scripts that match the exit codes or messages that change.
 - **Source**: CLI#828, CLI#831.
 
