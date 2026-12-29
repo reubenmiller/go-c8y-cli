@@ -23,6 +23,8 @@ var referencesNotRead = map[string]string{
 	"--template":     "a template reads the piped object as input.value: a reference is an error, as v2.60.0",
 	"--templateVars": "a template reads the piped object as input.value: a reference is an error, as v2.60.0",
 
+	"usergroups applications set --application": "each piped application would replace the one before: a reference is an error",
+
 	"--duration": "a setting of the command, and not of an item: a reference is an error",
 	"--interval": "a setting of the command, and not of an item: a reference is an error",
 

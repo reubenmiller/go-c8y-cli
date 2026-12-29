@@ -161,6 +161,26 @@ func readApplication(ctx context.Context, client *apiv2.Client, value string) (G
 	}, nil
 }
 
+// applicationExists returns the error of readApplication for an application which
+// does not exist. A name is compared as in matchApplications, so the case of it
+// does not matter.
+func applicationExists(ctx context.Context, client *apiv2.Client, value string) error {
+	_, err := readApplication(ctx, client, value)
+	name, isName := strings.CutPrefix(NameOrID(value), schemeName+":")
+	if _, _, unknown := core.NameNotFound(err); !unknown || !isName {
+		return err
+	}
+	for application, listErr := range client.Applications.ListAll(apiv2.ResolutionContext(ctx), applications.ListOptions{PaginationOptions: LookupPages()}).Items() {
+		if listErr != nil {
+			return listErr
+		}
+		if matchesName(application.Name(), name, "") {
+			return nil
+		}
+	}
+	return err
+}
+
 // matchApplications returns the applications which a flag value names: the one
 // with the id, or each one with the name, ignoring the case and with "*" and "?"
 // as wildcards. Names are not unique: the platform and the tenant can both have
@@ -389,7 +409,7 @@ func (in *Resolver) GroupsWithApplication(client *apiv2.Client, tenant, flag str
 				if used[i] || isApplicationPattern(value) {
 					continue
 				}
-				if _, err := readApplication(ctx, client, value); err != nil {
+				if err := applicationExists(ctx, client, value); err != nil {
 					if _, _, unknown := core.NameNotFound(err); unknown {
 						err = cmderrors.NewUserErrorWithExitCode(cmderrors.ExitNotFound404,
 							fmt.Sprintf("--%s %q: application not found", flag, value))

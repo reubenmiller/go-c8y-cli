@@ -9,6 +9,8 @@ Set the applications of user groups
 Replace the applications of user groups, so that each one has exactly the given applications. Nothing is sent
 when a user group has them already.
 
+If several applications have the same name, use the id. The confirmation shows which one is used.
+
 The piped input is used for --group. The applications cannot be piped, as each one would replace the one before.
 Use "c8y usergroups applications unassign --application '*'" to remove all applications.
 

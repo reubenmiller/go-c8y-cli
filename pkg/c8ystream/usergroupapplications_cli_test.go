@@ -240,6 +240,7 @@ func TestListUserGroupApplications(t *testing.T) {
 		{name: "all groups are read", given: "4;4;7", args: "list|--application|7|--select|name|--pageSize|1", out: "g3"},
 		{name: "piped applications", given: "4;7", stdin: applicationJSON("7") + "\n4\n", args: "list|--application|-|--select|name", out: "g2\ng1"},
 		{name: "an application of no group", given: "4", args: "list|--application|helloworld|--select|name"},
+		{name: "an application of no group in another case", given: "4", args: "list|--application|HelloWorld|--select|name"},
 		{name: "a pattern of no group", given: "4", args: "list|--application|x*|--select|name"},
 		{name: "an unknown name", given: "4", args: "list|--application|cockpitt", code: 4},
 		{name: "an unknown id", given: "4", args: "list|--application|99", code: 4},

@@ -36,6 +36,8 @@ func NewAssignCmd(f *cmdutil.Factory) *AssignCmd {
 			Give the users of user groups access to applications. The user groups keep the applications which they have,
 			and nothing is sent when a user group has all given ones.
 
+			If several applications have the same name, use the id. The confirmation shows which one is used.
+
 			The piped input is used for --group. Use "--application -" to pipe the applications instead.
 		`),
 		Example: heredoc.Doc(`

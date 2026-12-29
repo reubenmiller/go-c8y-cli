@@ -116,7 +116,7 @@ The rules of `usergroups roles` apply: `--group` reads the pipe, `-` works for e
 3. **`assign` sends one request for each group**, with all new applications. If the group has them all, nothing is sent and the message is `Unchanged`. With `--application -` it is one request for each piped application.
 4. **`unassign` looks in the group, not in the tenant.** A name, with or without `*`, is compared with the applications which the group has. This matters because names are not unique. On the tenant which was checked, `applications get --id devicemanagement` returns the tenant's own copy, while the groups have the one of the platform. A lookup in the tenant would not find the assigned one.
 5. **Each removal is confirmed on its own**, as for roles. If nothing matches, or an application is not assigned, the exit code is 4.
-6. **`assign` and `set` look a name up as `applications get` does**: own applications first, and one result. The confirmation shows the id too, as in `devicemanagement (5)`.
+6. **`assign` and `set` look a name up as `applications get` does**: the first application with the name in the order of the platform. If the tenant and the platform both have one with the name, use the id. The confirmation shows it too, as in `devicemanagement (5)`.
 7. **`set` does not accept `--application -`.** Each piped line would replace the one before, and only the last application would be left. It also refuses an empty list; that is `unassign --application "*"`. The confirmation shows what is added and what is removed.
 8. **The read before a change never comes from the cache**, and changes of the same group run one after the other, also with `--workers`. Two people who change the same group at the same moment can still overwrite each other, as the platform has no version check here.
 
@@ -132,7 +132,7 @@ The nearest command today is `c8y usergroups list --includeAll --filter "applica
 
 1. **All groups are read**, whatever the page size is, and the client picks the matching ones. The platform has no such filter in the parts of its API description which were read. `--currentPage`, `--totalPages`, `--withTotalElements` and `--withTotalPages` are refused together with `--application`, as the platform would count all groups.
 2. **The value is an id, a name or a name with `*`**, and is compared with the applications which the groups have (see rule 4). If two applications have the same name, the groups of both are returned; an id is exact.
-3. **Several values** return the groups which have at least one of them, each group once.
+3. **Several values** return the groups which have at least one of them, each group once. With `--application -`, each piped application is a lookup of its own, so a group can be returned more than once.
 4. **No match is an empty list with exit code 0**, if the application exists. If no group matches a name or an id, it is looked up in the tenant, and an unknown one is an error with exit code 4. Otherwise a typing error would look like "no group uses it", and the application might be removed for that reason.
 5. **It returns groups**, so the output can be piped to the next `usergroups` command.
 
