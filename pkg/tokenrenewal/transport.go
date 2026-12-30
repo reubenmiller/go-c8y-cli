@@ -13,8 +13,12 @@ import (
 // request again. A larger request is not sent again.
 const maxReplayBody = 32 << 20
 
-// Transport sends the requests with the token of the session, renews an expired
-// token before a request, and sends a refused request once again with a new one.
+// logoutPath ends the session of the token
+const logoutPath = "/user/logout"
+
+// Transport sends the requests with the token of the session, takes over a token
+// which the platform sends in place of it, renews an expired token before a
+// request, and sends a refused request once again with a new one.
 // Requests with other credentials pass through.
 type Transport struct {
 	Base    http.RoundTripper
@@ -30,8 +34,8 @@ type Transport struct {
 func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	sent, found := strings.CutPrefix(req.Header.Get("Authorization"), "Bearer ")
 	current := t.Renewer.Current()
-	if !found || (sent != t.Renewer.Original() && sent != current) || !strings.EqualFold(req.URL.Host, t.BaseURL.Host) {
-		return t.Base.RoundTrip(req)
+	if !found || !t.Renewer.Holds(sent) || !strings.EqualFold(req.URL.Host, t.BaseURL.Host) {
+		return (&WithoutToken{Base: t.Base}).RoundTrip(req)
 	}
 
 	token := current
@@ -56,6 +60,10 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		return resp, err
 	}
 	resp.Request = req
+	t.follow(resp, token)
+	if req.Method == http.MethodPost && req.URL.Path == logoutPath && resp.StatusCode < 300 {
+		t.Renewer.Forget(token)
+	}
 	if resp.StatusCode != http.StatusUnauthorized {
 		return resp, nil
 	}
@@ -76,6 +84,7 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 			return resp, err
 		}
 		resp.Request = req
+		t.follow(resp, newToken)
 	}
 	if resp.StatusCode == http.StatusUnauthorized {
 		if reason := t.Renewer.Err(); reason != nil && t.Failed != nil {
@@ -83,6 +92,16 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		}
 	}
 	return resp, nil
+}
+
+// follow takes over the token which the platform sent in place of the one of the
+// request
+func (t *Transport) follow(resp *http.Response, sent string) {
+	if token := replacement(resp, sent); token != "" {
+		// the response of a microservice can have a cookie of its own
+		check := strings.HasPrefix(resp.Request.URL.Path, "/service/")
+		t.Renewer.Follow(resp.Request.Context(), sent, token, check)
+	}
 }
 
 // replayable prepares the request so that it can be sent a second time, and

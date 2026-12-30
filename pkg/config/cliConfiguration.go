@@ -204,6 +204,9 @@ const (
 	// SettingsStorageStoreToken controls if the token is saved to the session file or not
 	SettingsStorageStoreToken = "settings.storage.storeToken"
 
+	// SettingsStorageUseKeyring controls if renewed tokens are kept in the keyring of the operating system
+	SettingsStorageUseKeyring = "settings.storage.useKeyring"
+
 	// SettingsStorageStorePassword controls if the password is saved to the session file or not
 	SettingsStorageStorePassword = "settings.storage.storePassword"
 
@@ -578,6 +581,7 @@ func (c *Config) bindSettings() {
 		WithBindEnv(SettingsIncludeAllPageSize, 2000),
 		WithBindEnv(SettingsStorageStorePassword, true),
 		WithBindEnv(SettingsStorageStoreToken, true),
+		WithBindEnv(SettingsStorageUseKeyring, true),
 		WithBindEnv(SettingsModeConfirmation, "PUT POST DELETE"),
 		WithBindEnv(SettingsProcessingMode, nil),
 		WithBindEnv(SettingsMQTTCoreURL, ""),
@@ -718,6 +722,12 @@ func (c *Config) CheckEncryption(encryptedText ...string) (string, error) {
 	pass, err := c.prompter.EncryptionPassphrase(secretText, EnvPassphrase, c.Passphrase, "")
 	c.Passphrase = pass
 	return pass, err
+}
+
+// PinEntryPassphrase gets the passphrase which decrypts encryptedText from the pin
+// entry command, and never asks in the terminal
+func (c *Config) PinEntryPassphrase(encryptedText string, message string) (string, error) {
+	return c.prompter.PinEntryPassphrase(encryptedText, EnvPassphrase, message)
 }
 
 // PromptPassphrase prompts the user for the passphrase if it is not already set
@@ -1595,6 +1605,11 @@ func (c *Config) GetProcessingMode() string {
 // StoreToken controls if the tokens are saved to the session file or not
 func (c *Config) StoreToken() bool {
 	return c.viper.GetBool(SettingsStorageStoreToken)
+}
+
+// UseKeyring controls if renewed tokens are kept in the keyring of the operating system
+func (c *Config) UseKeyring() bool {
+	return c.viper.GetBool(SettingsStorageUseKeyring)
 }
 
 // StorePassword controls if the password is saved to the session file or not
@@ -2485,6 +2500,9 @@ func (c *Config) HideSensitiveInformationIfActive(client *ClientSession, message
 	return c.HideSensitiveInformation(client, message)
 }
 
+// a token is long, so a text such as "Bearer token" stays as it is
+var bearerAuthMatcher = regexp.MustCompile(`(Bearer) +[A-Za-z0-9._~+/=-]{20,}`)
+
 func (c *Config) HideSensitiveInformation(client *ClientSession, message string) string {
 	if client == nil {
 		return message
@@ -2513,6 +2531,8 @@ func (c *Config) HideSensitiveInformation(client *ClientSession, message string)
 
 	basicAuthMatcher := regexp.MustCompile(`(Basic)\s+[A-Za-z0-9=]+`)
 	message = basicAuthMatcher.ReplaceAllString(message, "$1 {base64 tenant/username:password}")
+	// also a token which replaced the one of the session
+	message = bearerAuthMatcher.ReplaceAllString(message, "$1 {token}")
 
 	return message
 }

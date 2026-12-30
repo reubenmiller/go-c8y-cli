@@ -46,7 +46,7 @@ func TestLoginIsNotRedirectedToAnotherHost(t *testing.T) {
 	}))
 	defer other.Close()
 	p := newPlatform(t)
-	p.loginLocation = other.URL + "/tenant/oauth/token"
+	p.loginLocation = other.URL + "/tenant/oauth"
 	s := newTerminal(t, p, userToken("peter", -time.Minute), nil)
 
 	res := s.run(list...)

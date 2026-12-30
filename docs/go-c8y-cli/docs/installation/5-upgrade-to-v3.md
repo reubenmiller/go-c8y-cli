@@ -10,7 +10,7 @@ Version 3 keeps the commands and flags of v2.60.0. Commands, output, exit codes 
 
 ### Expired tokens are renewed
 
-Version 3 renews the token of a session when it has expired, and saves the new token in the session file. A script which relied on the command failing then, or which reads `C8Y_PASSWORD` after `set-session` of a session with a token, needs a change. To turn the renewal off, set `session.autoRenewToken` to `false`. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens).
+Version 3 renews the token of a session when it has expired, and saves the new token in the session file. It also takes over a new token which the platform sends for an active session. A script which relied on the command failing then, or which reads `C8Y_PASSWORD` after `set-session` of a session with a token, needs a change. To turn the renewal off, set `session.autoRenewToken` to `false`. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens).
 
 ### Query values are percent-encoded once
 
@@ -160,7 +160,8 @@ The commands for the groups and roles of users, and for inventory roles, have ne
 
 ## New in version 3
 
-- An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.
+- An active session stays signed in: **c8y** takes over the new token which the platform sends after the renewal timeout. In version 2, the token was refused then.
+- An expired or revoked token is renewed with the password of the session, so you don't need to run `set-session` again. For an encrypted session, the `pinEntry` command can give the passphrase. Set `session.autoRenewToken` to `false` to turn it off. For a session with a token, `C8Y_PASSWORD` is no longer set in your terminal.
 - If a script sets `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` itself, an expired token causes a login. Version 2 failed with status 401.
 - A flag which takes a device, a group or another object also accepts an external id (`ext:c8y_Serial:ABC123`) or an inventory query (`query:...`), see [reference by name](../concepts/reference-by-name.md).
 - `upsert` commands create an object or update the existing one, for example `c8y devices upsert --id ext:c8y_Serial:ABC123 --name "Pump 01"`. They exist for devices, inventory, alarms, software, firmware, configuration, users, user groups, applications and more. With `--createOnly`, most of them return an existing object unchanged.

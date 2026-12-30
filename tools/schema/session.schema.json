@@ -153,6 +153,12 @@
                             "title": "Store the session token to file. Enabled by default",
                             "type": "boolean",
                             "default": "true"
+                        },
+                        "useKeyring": {
+                            "title": "Keep the renewed token of a session in the keyring of the operating system. Enabled by default",
+                            "description": "If it is disabled, or there is no keyring, the token is kept in an encrypted file",
+                            "type": "boolean",
+                            "default": "true"
                         }
                     }
                 },

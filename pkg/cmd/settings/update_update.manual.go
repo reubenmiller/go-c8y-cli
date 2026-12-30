@@ -124,6 +124,10 @@ var updateSettingsOptions = map[string]argumentHandler{
 		"true",
 		"false",
 	}, nil, cobra.ShellCompDirectiveNoFileComp},
+	"storage.useKeyring": {"storage.useKeyring", "bool", config.SettingsStorageUseKeyring, []string{
+		"true",
+		"false",
+	}, nil, cobra.ShellCompDirectiveNoFileComp},
 
 	// Include All
 	"includeAll.pageSize": {"includeAll.pageSize", "int", config.SettingsIncludeAllPageSize, []string{

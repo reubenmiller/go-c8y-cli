@@ -18,6 +18,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/tokenrenewal"
 	"github.com/spf13/viper"
 )
 
@@ -122,6 +123,11 @@ type InteractiveLogin struct {
 	// passphrase) and return its last error. It is called while the login is locked
 	Renew func(ctx context.Context, login func(ctx context.Context, secrets LoginSecrets) error) error
 
+	// Replacement optional function which returns the token which replaced token, or
+	// token itself. The platform replaces the token of a session by itself, and the
+	// command which gets the new one keeps it.
+	Replacement func(info map[string]string, token string) string
+
 	mu        sync.Mutex
 	env       []string
 	expiresAt *time.Time
@@ -170,6 +176,13 @@ func (l *InteractiveLogin) login(ctx context.Context, secrets LoginSecrets) erro
 			return err
 		}
 	}
+	if l.Provider != "" || l.SessionFile == "" {
+		// the commands can not store a new token, so the platform must not replace it
+		if cmd.Env == nil {
+			cmd.Env = os.Environ()
+		}
+		cmd.Env = append(cmd.Env, envNoTokenRenewal)
+	}
 	stdout := &bytes.Buffer{}
 	cmd.Stdout = stdout
 	if err := cmd.Run(); err != nil {
@@ -207,6 +220,11 @@ func (l *InteractiveLogin) login(ctx context.Context, secrets LoginSecrets) erro
 	}
 
 	if l.SessionFile != "" {
+		// The commands get a copy of the file. They share the token of the file itself,
+		// so they store a new one which the platform sends.
+		if token != "" {
+			env = append(env, tokenrenewal.EnvSessionFile+"="+l.SessionFile)
+		}
 		sanitized, err := l.writeSanitizedSession()
 		if err != nil {
 			return err
@@ -233,6 +251,7 @@ func (l *InteractiveLogin) AuthEnv(ctx context.Context) ([]string, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
+	l.followToken()
 	renewBefore := l.RenewBefore
 	if renewBefore == 0 {
 		renewBefore = 2 * time.Minute
@@ -252,6 +271,29 @@ func (l *InteractiveLogin) AuthEnv(ctx context.Context) ([]string, error) {
 		}
 	}
 	return append([]string{}, l.env...), nil
+}
+
+// followToken uses the token which replaced the one of the login
+func (l *InteractiveLogin) followToken() {
+	if l.Replacement == nil || !l.usesToken {
+		return
+	}
+	values := map[string]string{}
+	index := -1
+	for i, item := range l.env {
+		key, value, _ := strings.Cut(item, "=")
+		values[key] = value
+		if key == "C8Y_TOKEN" {
+			index = i
+		}
+	}
+	if index < 0 {
+		return
+	}
+	if token := l.Replacement(values, values["C8Y_TOKEN"]); token != "" && token != values["C8Y_TOKEN"] {
+		l.env[index] = "C8Y_TOKEN=" + token
+		l.expiresAt = TokenExpiresAt(token)
+	}
 }
 
 // ExpiresAt returns when the current token expires (if known)

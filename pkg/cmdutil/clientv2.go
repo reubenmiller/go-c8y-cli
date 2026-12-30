@@ -18,6 +18,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/tokenrenewal"
 	c8ycache "github.com/reubenmiller/go-c8y/v2/pkg/c8y"
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
@@ -227,6 +228,8 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 		if renewer := f.tokenRenewer(cfg, baseURL, opts.Auth); renewer != nil {
 			opts.Auth.Token = renewer.Current()
 			opts.Transport = f.renewalTransport(cfg, renewer, baseURL, opts.Transport)
+		} else {
+			opts.Transport = &tokenrenewal.WithoutToken{Base: opts.Transport}
 		}
 	}
 

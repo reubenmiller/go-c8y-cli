@@ -460,7 +460,7 @@ Enable `POST` commands. If set to `false` then all `POST` related commands will 
 
 ### session.autoRenewToken: boolean
 
-Renew the token of the session when it has expired or the platform refuses it (default `true`). The new token comes from the session file, if another command renewed it already, or from one login with the password of the session. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens).
+Renew the token of the session when it has expired or the platform refuses it (default `true`). The new token comes from the platform, which replaces the token of an active session by itself, from the keyring or the session file, if another command renewed it already, or from one login with the password of the session. If it is `false`, `set-session` gets a token which the platform does not replace. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens).
 
 ```bash
 c8y settings update session.autoRenewToken false
@@ -482,6 +482,14 @@ Enable storage of your password in your session file. Disable if you do not want
 ### storage.storetoken: boolean
 
 Enable storage of your OAUTH token in your session file. The token automatically generated when using `set-session` if the tenant uses OAUTH2_INTERNAL.
+
+### storage.useKeyring: boolean
+
+Keep the renewed token of a session in the keyring of the operating system (default `true`), so that the next commands find it. If it is `false`, or there is no keyring, the token is kept in an encrypted file. See [Where the new token is kept](../concepts/sessions.md#where-the-new-token-is-kept).
+
+```bash
+c8y settings update storage.useKeyring false
+```
 
 ### template.path: string
 

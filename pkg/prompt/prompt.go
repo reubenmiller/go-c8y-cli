@@ -73,6 +73,9 @@ func (p *CommandLinePrompter) Exists() (bool, error) {
 type ExternalPrompter struct {
 	Command string
 	Args    []string
+	// NoStdin keeps the standard input from the command, as it can be the piped
+	// input of c8y
+	NoStdin bool
 }
 
 func NewErrPrompt(err error, message string) *ErrPrompt {
@@ -110,7 +113,9 @@ func (p *ExternalPrompter) Prompt(attempt int, maxAttempts int) (string, error) 
 	cmd := exec.CommandContext(ctx, commandPath, p.Args...)
 
 	var errBuf, outBuf bytes.Buffer
-	cmd.Stdin = os.Stdin
+	if !p.NoStdin {
+		cmd.Stdin = os.Stdin
+	}
 	cmd.Stdout = &outBuf
 	cmd.Stderr = &errBuf
 
@@ -218,6 +223,28 @@ func (p *Prompt) EncryptionPassphrase(encryptedData string, key string, initPass
 		p.ShowMessage(message)
 	}
 	return promptWrapper.Run()
+}
+
+// PinEntryPassphrase gets the passphrase which decrypts encryptedData from the pin
+// entry command. Unlike EncryptionPassphrase it never asks in the terminal, and it
+// does not read the standard input.
+func (p *Prompt) PinEntryPassphrase(encryptedData string, key string, message string) (string, error) {
+	external, ok := WithExternalPrompt(p.PinEntry, key)(p.Logger).(*ExternalPrompter)
+	if !ok {
+		return "", ErrNoPrompter
+	}
+	external.NoStdin = true
+	if message != "" {
+		p.ShowMessage(message)
+	}
+	passphrase, err := external.Prompt(1, 1)
+	if err != nil {
+		return "", err
+	}
+	if _, err := encrypt.NewSecureData("{encrypted}").DecryptString(encryptedData, passphrase); err != nil {
+		return "", err
+	}
+	return passphrase, nil
 }
 
 type UserPrompter func(*logger.Logger) Prompter

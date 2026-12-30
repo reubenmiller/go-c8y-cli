@@ -1,14 +1,17 @@
 package cmdutil
 
 import (
+	"context"
 	"encoding/base64"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -52,4 +55,27 @@ func TestRenewExpiredTokenOfAWebsocket(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, renewed, client.Auth().Token)
 	assert.Equal(t, 1, logins)
+}
+
+// The context of a renewal is the one of the refused request. Its approver must not
+// ask the user to confirm the login, for example of a command which only reads.
+func TestRenewalLoginNeedsNoConfirmation(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"access_token":"new"}`)
+	}))
+	defer server.Close()
+	f := newClientTestFactory(t, map[string]any{"host": server.URL})
+	cfg, err := f.Config()
+	require.NoError(t, err)
+	baseURL, err := url.Parse(server.URL)
+	require.NoError(t, err)
+
+	ctx := apiv2.WithRequestApprover(context.Background(), func(req *http.Request) (bool, error) {
+		t.Errorf("asked to confirm %s %s", req.Method, req.URL.Path)
+		return false, nil
+	})
+	token, err := (&renewalPlatform{cfg: cfg, baseURL: baseURL}).Login(ctx, "t1", "peter", "secret")
+	require.NoError(t, err)
+	assert.Equal(t, "new", token)
 }

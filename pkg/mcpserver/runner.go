@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/tokenrenewal"
 )
 
 // ciEnvVars environment variables which would activate the CI mode in c8y
@@ -55,6 +56,7 @@ var controlledEnvPrefixes = []string{
 	"C8Y_SETTINGS_DEFAULTS_INSECURE=",
 	"C8Y_EXTENSION_NULL_INPUT=",
 	EnvDeniedPaths + "=",
+	tokenrenewal.EnvSessionFile + "=",
 }
 
 // envNoTokenRenewal turns the renewal of the token off for the started commands

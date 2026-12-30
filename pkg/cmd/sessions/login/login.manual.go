@@ -391,6 +391,17 @@ func (n *CmdLogin) runProviderWithStdin(argv []string, env []string, format stri
 	return n.FromReader(bytes.NewReader(output), format)
 }
 
+// ownExecutable returns the running c8y for the command c8y, as the first one of the
+// PATH can be another version. The binary of a go test is not c8y: it would run its
+// tests again, which start it again, without an end.
+func ownExecutable(name string, running string) string {
+	if (name != "c8y" && name != "c8y.exe") || running == "" ||
+		strings.HasSuffix(strings.TrimSuffix(running, ".exe"), ".test") {
+		return name
+	}
+	return running
+}
+
 func (n *CmdLogin) FromExternalProvider(args []string) (*c8ysession.CumulocitySession, error) {
 	cfg, err := n.factory.Config()
 	if err != nil {
@@ -423,6 +434,7 @@ func (n *CmdLogin) FromExternalProvider(args []string) (*c8ysession.CumulocitySe
 	}
 	providerCommand := make([]string, 0, len(cmdArgs))
 	providerCommand = append(providerCommand, cmdArgs...)
+	providerCommand[0] = ownExecutable(providerCommand[0], n.factory.Executable)
 	providerCommand = append(providerCommand, n.providerFlags(cfg)...)
 	providerCommand = append(providerCommand, args...)
 
@@ -846,6 +858,15 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 			authType = authentication.AuthTypeNone
 		}
 
+		cmdutil.CleanUpTokens(cfg)
+		// another command may have a newer token, which it could not write to the file
+		sharedFile := session.Path
+		if sharedFile == "" {
+			sharedFile = session.SessionUri
+		}
+		shared, renewable := cmdutil.SharedTokenSession(cfg, sharedFile, baseURL, session.Username)
+		session.Token = shared.Replacement(session.Token)
+
 		// SSO providers are in control of the token, so it should just be used as is
 		if !n.ClearToken && c8ysession.ShouldReuseToken(cfg, log, session.Token, loginType) {
 			auth.Token = session.Token
@@ -878,6 +899,7 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 			return err
 		}
 		handler.LoginType = loginType
+		handler.RenewableToken = renewable
 		handler.CertificatePath = session.Certificate
 		handler.CertificateKeyPath = session.CertificateKey
 		if loginType != "" {
@@ -909,6 +931,11 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 			return err
 		}
 		client = handler.Session()
+		for old, replaced := range handler.ReplacedTokens() {
+			if err := shared.KeepReplacement(old, replaced); err != nil {
+				log.Warnf("Other terminals of this session can not use its new token. %s", err)
+			}
+		}
 
 		session.Username = client.Username
 		session.Host = client.URL

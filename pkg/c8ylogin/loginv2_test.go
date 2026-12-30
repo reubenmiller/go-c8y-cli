@@ -30,6 +30,7 @@ type fakeTenant struct {
 	password      string
 	requireTOTP   string // the required tfa_code, when set
 	tokenRequests int
+	loginRequests []string
 	tfaCodes      []string
 	authHeaders   []string
 }
@@ -71,8 +72,9 @@ func (f *fakeTenant) handle(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"loginOptions": options})
 
-	case r.URL.Path == "/tenant/oauth/token":
+	case r.URL.Path == "/tenant/oauth/token" || r.URL.Path == "/tenant/oauth":
 		f.tokenRequests++
+		f.loginRequests = append(f.loginRequests, r.URL.RequestURI())
 		_ = r.ParseForm()
 		code := r.Form.Get("tfa_code")
 		f.tfaCodes = append(f.tfaCodes, code)
@@ -87,6 +89,11 @@ func (f *fakeTenant) handle(w http.ResponseWriter, r *http.Request) {
 		}
 		if f.requireTOTP != "" && !validCode {
 			f.writeError(w, http.StatusUnauthorized, "TFA TOTP code required")
+			return
+		}
+		if r.URL.Path == "/tenant/oauth" {
+			http.SetCookie(w, &http.Cookie{Name: "authorization", Value: testToken, HttpOnly: true})
+			http.SetCookie(w, &http.Cookie{Name: "XSRF-TOKEN", Value: "x"})
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -341,4 +348,40 @@ func TestLoginHandlerSendsRequestsOnceByDefault(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 	assert.Equal(t, 1, requests)
+}
+
+// A token which the platform replaces later needs another login address. The
+// two-factor steps are the same.
+func TestLoginWithRenewableToken(t *testing.T) {
+	for _, code := range []string{"", "123456"} {
+		t.Run("code "+code, func(t *testing.T) {
+			server := newFakeTenant(t)
+			server.requireTOTP = code
+			h := newTestHandler(t, server, authentication.AuthOptions{
+				Username: "admin",
+				Password: "secret",
+				AuthType: []authentication.AuthType{authentication.AuthTypeBearer},
+			})
+			h.LoginType = "OAUTH2_INTERNAL"
+			h.TOTPCode = code
+			h.RenewableToken = true
+			require.NoError(t, h.Run())
+			assert.Equal(t, testToken, h.Session().Token)
+			want := []string{"/tenant/oauth?tenant_id=t12345"}
+			if code != "" {
+				want = append(want, want[0])
+			}
+			assert.Equal(t, want, server.loginRequests)
+			assert.Empty(t, h.ReplacedTokens())
+		})
+	}
+}
+
+// A refused login is sent once, so that it does not lock the account
+func TestRefusedLoginWithRenewableToken(t *testing.T) {
+	server := newFakeTenant(t)
+	h := newTestHandler(t, server, authentication.AuthOptions{Username: "admin", Password: "wrong"})
+	h.RenewableToken = true
+	require.Error(t, h.loginInternal())
+	assert.Equal(t, []string{"/tenant/oauth"}, server.loginRequests)
 }

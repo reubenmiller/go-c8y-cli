@@ -16,3 +16,12 @@ Start after the fix of finding P4 (token first) is merged in the CLI. Test first
 
 - [x] 3.1 Settings, the sessions page (how renewal works, working without a stored password, `C8Y_PASSPHRASE`), and the upgrade guide.
 - [x] 3.2 docs/proposals/BREAKING_CHANGE_CANDIDATES.md: do not export `C8Y_PASSWORD` for BASIC sessions, as c8y can read it from the session file.
+
+## 4. Tokens from the platform (D13)
+
+- [x] 4.1 Live test of 24 hours: a token of `POST /tenant/oauth`, sent as a bearer token, is replaced after the renewal timeout.
+- [x] 4.2 Take over the new token in the transport, the login commands and the MCP server, and keep it for the next commands.
+- [x] 4.3 Log in with `POST /tenant/oauth` when the next commands take over the new token.
+- [x] 4.4 Offline tests of every scenario, and the docs.
+- [x] 4.5 Remove stored tokens which have expired, and the token of a logout (D14).
+- [x] 4.6 Security review, and fixes for its findings (D15).

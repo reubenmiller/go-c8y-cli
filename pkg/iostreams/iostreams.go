@@ -166,6 +166,12 @@ func (s *IOStreams) CanPromptOnStdErr() bool {
 	return s.IsStdinTTY() && s.IsStderrTTY()
 }
 
+// CanShowPrompt reports whether a user sees the terminal, also when the input of
+// the command is piped. It is for prompts which don't read the standard input.
+func (s *IOStreams) CanShowPrompt() bool {
+	return !s.neverPrompt && s.IsStderrTTY()
+}
+
 func (s *IOStreams) SetNeverPrompt(v bool) {
 	s.neverPrompt = v
 }
