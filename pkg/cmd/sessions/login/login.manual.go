@@ -392,6 +392,17 @@ func (n *CmdLogin) runProviderWithStdin(argv []string, env []string, format stri
 	return n.FromReader(bytes.NewReader(output), format)
 }
 
+// ownExecutable returns the running c8y for the command c8y, as the first one of the
+// PATH can be another version. The binary of a go test is not c8y: it would run its
+// tests again, which start it again, without an end.
+func ownExecutable(name string, running string) string {
+	if (name != "c8y" && name != "c8y.exe") || running == "" ||
+		strings.HasSuffix(strings.TrimSuffix(running, ".exe"), ".test") {
+		return name
+	}
+	return running
+}
+
 func (n *CmdLogin) FromExternalProvider(args []string) (*c8ysession.CumulocitySession, error) {
 	cfg, err := n.factory.Config()
 	if err != nil {
@@ -424,10 +435,7 @@ func (n *CmdLogin) FromExternalProvider(args []string) (*c8ysession.CumulocitySe
 	}
 	providerCommand := make([]string, 0, len(cmdArgs))
 	providerCommand = append(providerCommand, cmdArgs...)
-	// The first c8y of the PATH can be another version
-	if name := providerCommand[0]; (name == "c8y" || name == "c8y.exe") && n.factory.Executable != "" {
-		providerCommand[0] = n.factory.Executable
-	}
+	providerCommand[0] = ownExecutable(providerCommand[0], n.factory.Executable)
 	providerCommand = append(providerCommand, n.providerFlags(cfg)...)
 	providerCommand = append(providerCommand, args...)
 
