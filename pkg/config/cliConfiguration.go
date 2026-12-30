@@ -699,7 +699,7 @@ func (c *Config) SetLogger(l *logger.Logger) {
 // ReadConfig reads the given file and loads it into the persistent session config
 func (c *Config) ReadConfig(file string) error {
 	c.Persistent.SetConfigFile(file)
-	return c.Persistent.ReadInConfig()
+	return c.HideParseError(c.Persistent.ReadInConfig())
 }
 
 // PinEntry returns the command to use to request a user's credentials
@@ -2468,7 +2468,7 @@ func (c *Config) ReadConfigFiles(client *ClientSession, ignoreSessionFile ...boo
 		}
 	}
 
-	err = v.MergeInConfig()
+	err = c.HideParseError(v.MergeInConfig())
 	path = v.ConfigFileUsed()
 
 	if err != nil {

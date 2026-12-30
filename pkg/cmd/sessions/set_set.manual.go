@@ -267,7 +267,11 @@ func (n *CmdSet) RunE(cmd *cobra.Command, args []string) error {
 
 	if n.TFACode == "" {
 		if code, err := cfg.GetTOTP(time.Now()); err == nil {
-			cfg.Logger.Infof("Setting totp code: %s", code)
+			if cfg.HideSensitive() {
+				cfg.Logger.Infof("Setting totp code")
+			} else {
+				cfg.Logger.Infof("Setting totp code: %s", code)
+			}
 			n.TFACode = code
 		}
 	}
@@ -311,6 +315,7 @@ func (n *CmdSet) RunE(cmd *cobra.Command, args []string) error {
 		handler.BrowserCallbackURL = cfg.BrowserCallbackURL()
 	}
 	handler.TOTPCode = n.TFACode
+	handler.LogSensitive = !cfg.HideSensitive()
 	handler.SetLogger(log)
 	if handler.LoginType == "" {
 		log.Infof("User preference for login type: %s", "not-set")

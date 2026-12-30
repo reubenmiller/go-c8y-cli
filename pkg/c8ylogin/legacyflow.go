@@ -210,7 +210,11 @@ func (h *LoginHandlerV2) clearAuth() {
 	h.Logger.Info("Clearing authentication")
 
 	if h.attempts > 1 && h.tfaCodeRequired {
-		h.Logger.Infof("Clearing TFA code. code=%s", h.TOTPCode)
+		if h.LogSensitive {
+			h.Logger.Infof("Clearing TFA code. code=%s", h.TOTPCode)
+		} else {
+			h.Logger.Infof("Clearing TFA code")
+		}
 		h.TOTPCode = ""
 	}
 	h.authorized = false

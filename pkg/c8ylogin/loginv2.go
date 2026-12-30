@@ -143,6 +143,9 @@ type LoginHandlerV2 struct {
 	// Ignored when BrowserFlow is set explicitly.
 	BrowserCallbackURL string
 
+	// LogSensitive writes secrets (e.g. the two-factor code) to the log
+	LogSensitive bool
+
 	// CertificatePath is the path to the PEM-encoded client certificate file.
 	// Required when LoginMethod == LoginMethodCertificate.
 	// Can also be set via config; the CredentialPrompt callback will ask

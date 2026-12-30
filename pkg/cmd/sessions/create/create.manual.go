@@ -43,7 +43,7 @@ func NewCumulocitySessionFromFile(filePath string, log *logger.Logger, cfg *conf
 	}
 
 	if err := sessionConfig.ReadInConfig(); err != nil {
-		return nil, err
+		return nil, cfg.HideParseError(err)
 	}
 	session.Schema = sessionConfig.GetString("$schema")
 	session.Name = sessionConfig.GetString("name")

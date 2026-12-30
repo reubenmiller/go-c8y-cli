@@ -989,7 +989,7 @@ func (c *CmdRoot) checkSessionExists(cmd *cobra.Command, args []string) error {
 	}
 
 	log.Debugf("command str: %s", cmdStr)
-	log.Infof("command: c8y %s", utilities.GetCommandLineArgs())
+	log.Infof("command: c8y %s", utilities.GetCommandLineArgs(cfg.HideSensitiveArguments(cmd.Flags(), os.Args[1:])))
 	log.Debugf("output format: %s", cfg.GetOutputFormat().String())
 
 	// print examples
