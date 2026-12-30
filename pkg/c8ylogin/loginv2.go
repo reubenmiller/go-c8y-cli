@@ -34,8 +34,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
+	"net/http"
+	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/cli/browser"
@@ -47,6 +51,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logintype"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/prompt"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/tokenrenewal"
 	"golang.org/x/term"
 
 	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -165,6 +170,16 @@ type LoginHandlerV2 struct {
 	TOTPCode     string
 	totpCodeUsed bool
 
+	// RenewableToken lets a login with a password get a token which the platform
+	// replaces after the renewal timeout of the tenant. Set it only when the next
+	// commands take over the new token, as the platform then revokes the old one.
+	RenewableToken bool
+
+	// replaced are the tokens which the platform replaced during the login, with
+	// the new token of each
+	replacedMu sync.Mutex
+	replaced   map[string]string
+
 	onSave func()
 
 	// auth the credentials of the session
@@ -231,12 +246,67 @@ func NewLoginHandlerV2(
 		opts.Logger = slog.New(slog.NewTextHandler(errOut, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	}
 	opts.Auth = h.requestAuth()
+	opts.Middleware = append(opts.Middleware, h.sessionTokens)
 	client, err := apiv2.NewClient(opts)
 	if err != nil {
 		return nil, err
 	}
 	h.V2Client = client
 	return h, nil
+}
+
+// sessionTokens takes over the tokens which the platform sends in cookies
+func (h *LoginHandlerV2) sessionTokens(next http.RoundTripper) http.RoundTripper {
+	login := &tokenrenewal.CookieLogin{Base: next, Query: h.loginQuery}
+	return &tokenrenewal.Follower{
+		Base: apiv2.RoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+			if h.RenewableToken {
+				return login.RoundTrip(req)
+			}
+			return next.RoundTrip(req)
+		}),
+		Replaced: func(old, token string) {
+			h.replacedMu.Lock()
+			defer h.replacedMu.Unlock()
+			if h.replaced == nil {
+				h.replaced = map[string]string{}
+			}
+			h.replaced[old] = token
+		},
+	}
+}
+
+// loginQuery returns the parameters of the login address of the tenant
+func (h *LoginHandlerV2) loginQuery() string {
+	for _, option := range h.loginOptions {
+		if option.Type == logintype.OAuth2Internal {
+			if address, err := url.Parse(option.InitRequest); err == nil {
+				return address.RawQuery
+			}
+		}
+	}
+	return ""
+}
+
+// followToken uses the new token when the platform replaced the one of the session
+func (h *LoginHandlerV2) followToken() {
+	h.replacedMu.Lock()
+	token := h.replaced[h.auth.Token]
+	h.replacedMu.Unlock()
+	if h.auth.Token == "" || token == "" {
+		return
+	}
+	h.Logger.Infof("The platform has replaced the token of the session")
+	h.auth.Token = token
+	h.syncAuth()
+}
+
+// ReplacedTokens returns the tokens which the platform replaced during the login,
+// with the new token of each
+func (h *LoginHandlerV2) ReplacedTokens() map[string]string {
+	h.replacedMu.Lock()
+	defer h.replacedMu.Unlock()
+	return maps.Clone(h.replaced)
 }
 
 // SetLogger replaces the no-op logger with a real one.
@@ -307,6 +377,7 @@ func (h *LoginHandlerV2) isSDKFlow() bool {
 // LoginType (string) is resolved to Method / Preference just before
 // the login attempt so callers can set either field.
 func (h *LoginHandlerV2) Run() error {
+	defer h.followToken()
 	if h.isSDKFlow() {
 		return h.runSDKFlow()
 	}

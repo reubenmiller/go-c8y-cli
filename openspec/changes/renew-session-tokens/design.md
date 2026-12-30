@@ -36,7 +36,7 @@ Not confirmed:
 1. The token in the session file, when it is for the same host and user and is not the one which was refused or has expired.
 2. One login with the password of the session.
 
-A new token from the platform was planned as a source between these two. It is dropped, because the live check could not confirm it (see "Live check").
+A new token from the platform was planned as a source between these two. It was dropped, because the live check could not confirm it (see "Live check"), and added later by D13.
 
 A login counts as failed when the platform refuses it (a 4xx other than 408 and 429). A login which got no answer (network error, timeout, 429, 5xx) does not block the next command, as it does not count against the account.
 
@@ -50,14 +50,42 @@ A login counts as failed when the platform refuses it (a 4xx other than 408 and 
 
 **D6: No locked accounts.** After a failed login, c8y does not try again with this session until the session file changes, for example by `set-session`. The mark holds the path and the time of the file, not the password.
 
-**D7: Never a prompt.** A missing passphrase, a two-factor code, SSO, a certificate login and a session of a password manager end with the 401, the reason and the hint to run `set-session`. A command in a script must not wait for input or open a window.
+**D7: Never a prompt.** (Changed for the passphrase by D10.) A missing passphrase, a two-factor code, SSO, a certificate login and a session of a password manager end with the 401, the reason and the hint to run `set-session`. A command in a script must not wait for input or open a window.
 
 **D8: MCP.** `c8y mcp serve` already renews its session. It turns the renewal off for the commands it starts, so that there is one owner.
 
 **D9: Without a stored password.** `storage.storePassword` `false` is a supported way of working: the first source still works. An expired token then needs `set-session`.
 
+**D10: The pin entry command gives the passphrase.** Added on 2026-12-28, after 3.0.0-beta.11 did not renew the token of a user with `pinEntry` and without `encryption.cachePassphrase`. When a user is at the terminal, the renewal runs the pin entry command, after all checks which make a login pointless. It does not read the standard input, which can be piped data, and it never falls back to a question in the terminal.
+
+**D11: The keyring first, then a file.** The next command has the old `C8Y_TOKEN` and cannot read the session file, so it would ask again. The new token is therefore kept in the keyring, or in a file encrypted with the old token (AES-GCM, key from HMAC-SHA256 of the old token) when there is no keyring. A small file for each old token says where the new one is, so a valid token never opens the keyring. The password and the passphrase are not kept. The keyring was chosen by the user; on macOS, other programs of the same user can read the entry with `/usr/bin/security`, so `storage.useKeyring` turns it off.
+
+**D12: `sessions login` starts its own binary.** The default provider command is `c8y sessions set`. The first `c8y` of the PATH can be version 2, which logs in with `POST /tenant/oauth`. According to the platform source, such a token is revoked 60 seconds after the first request which follows the renewal timeout, and the new one is only in a cookie. `POST /tenant/oauth/token` gives a token which is not replaced. This also answers the open question of the live check above.
+
+**D13: Take over the token which the platform sends.** Added on 2026-12-30, after a live test of 24 hours. This is source 2 of the first plan, with another login: `POST /tenant/oauth` instead of `POST /tenant/oauth/token`.
+
+Seen in the live test, with a renewal timeout of 1 day:
+
+- The first request after 24 hours got a new token in the cookie `authorization`, although the old one was sent as a bearer token.
+- Within the next minute, a request with the old token got the same new token again. So commands which run at the same time agree.
+- After 90 seconds the old token was refused with "Token is terminated". The new one still worked, also after this 401 and with another user agent.
+
+Rules:
+
+- c8y logs in this way only when the next commands take over the new token: `session.autoRenewToken` and `storage.storeToken` are on, and the session is in a regular file. Otherwise the terminal would lose its token after the renewal timeout.
+- The new token has to be of the same user and tenant. It is taken from every response to the token of the session, and the cookies are removed, so that they get into no cookie jar, cache or log.
+- It is always kept in the store of D11, also for a plain session file. Otherwise each command would send its old token first and get a 401. The links of the store are followed, as a terminal can have a token which was replaced several times.
+- The session file is only written when its token is the replaced one, and when that needs no passphrase.
+- `set-session` and `sessions login` start with the token of the store, and store a token which they get themselves.
+- The commands of `c8y mcp serve` don't renew the token, but they store a new one for the session file of the user (`C8Y_TOKEN_SESSION_FILE`). The server reads the store before each command.
+- c8y does not see the answer of a websocket connection. A token which is older than an hour is used for one request before.
+- A platform without this login (404, 405 or no cookie) gets the other login. A refused login is not repeated.
+
+Not solved: other programs with `C8Y_TOKEN` are refused after the renewal. A tenant which checks the user agent of a session refuses them from the start. Version 2 has both limits. SSO sessions are not part of this.
+
 ## Notes from the implementation
 
+- The login has the context of the refused request. Its approver is removed, or the user is asked to confirm a command which only reads.
 - The renewal is a round tripper below the cache of the CLI, so a cached response causes no login. Websockets don't use it, so the token is renewed when the connection is prepared. A subscription whose token expires or is revoked later is not renewed.
 - A token of the session file which replaces a refused token is checked with `GET /user/currentUser` first, so a refused request is sent again at most once.
 - A 401 can have another reason than the token, for example from a microservice, which may have done something already. So c8y checks the token with `GET /user/currentUser` and only renews when the platform refuses it too. A command which gets many 401 asks at most every 10 seconds.
@@ -72,5 +100,5 @@ A login counts as failed when the platform refuses it (a 4xx other than 408 and 
 ## Risks
 
 - Two users in one terminal: D5.
-- Programs that read `C8Y_TOKEN` keep the old token. The docs show `c8y sessions login` for them.
+- Programs that read `C8Y_TOKEN` keep the old token, which is revoked one minute after the platform replaced it (D13). The docs show `c8y sessions login` for them.
 - The clock of the computer is wrong: the platform decides whether the token has expired, so there is one more request for each command, but no login.

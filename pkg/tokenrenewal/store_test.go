@@ -1,0 +1,411 @@
+package tokenrenewal
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/encrypt"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+type fakeKeyring struct {
+	values map[string]string
+	err    error
+	gets   int
+}
+
+func (k *fakeKeyring) Get(name string) (string, error) {
+	k.gets++
+	if k.err != nil {
+		return "", k.err
+	}
+	if v, ok := k.values[name]; ok {
+		return v, nil
+	}
+	return "", errors.New("not found")
+}
+
+func (k *fakeKeyring) Set(name, value string) error {
+	if k.err != nil {
+		return k.err
+	}
+	k.values[name] = value
+	return nil
+}
+
+type fakePlatform struct {
+	valid  map[string]bool
+	logins int
+	serial int
+	// replaced has the new tokens which the platform sends in a cookie
+	replaced map[string]string
+}
+
+func (p *fakePlatform) issue(life time.Duration) string { return p.issueAt(time.Now(), life) }
+
+func (p *fakePlatform) issueAt(issued time.Time, life time.Duration) string {
+	p.serial++
+	data, _ := json.Marshal(map[string]any{"sub": "peter", "ten": "t1", "iat": issued.Unix(), "exp": time.Now().Add(life).Unix(), "jti": fmt.Sprintf("id%d", p.serial)})
+	token := "e30." + base64.RawURLEncoding.EncodeToString(data) + ".c2ln"
+	p.valid[token] = true
+	return token
+}
+
+func (p *fakePlatform) Login(_ context.Context, _, _, password string) (string, error) {
+	p.logins++
+	if password != "secret" {
+		return "", ErrRefused
+	}
+	return p.issue(time.Hour), nil
+}
+
+func (p *fakePlatform) Refused(_ context.Context, token string) (bool, string) {
+	return !p.valid[token], p.replaced[token]
+}
+
+type noLog struct{}
+
+func (noLog) Infof(string, ...any) {}
+
+const testPassphrase = "a passphrase"
+
+// encryptedSession is a session as set-session leaves it when the passphrase is not
+// cached, and its pin entry command
+type encryptedSession struct {
+	Session
+	platform *fakePlatform
+	token    string
+	asked    int
+	answer   string
+}
+
+func newEncryptedSession(t *testing.T, keyring Keyring) *encryptedSession {
+	t.Helper()
+	s := &encryptedSession{platform: &fakePlatform{valid: map[string]bool{}}, answer: testPassphrase}
+	s.token = s.platform.issue(time.Hour)
+	secure := encrypt.NewSecureData("{encrypted}")
+	enc := func(v string) string {
+		out, err := secure.EncryptString(v, testPassphrase)
+		require.NoError(t, err)
+		return out
+	}
+	dir := t.TempDir()
+	data, err := json.Marshal(map[string]any{
+		"host": "https://example.com", "tenant": "t1", "username": "peter", "password": enc("secret"), "token": enc(s.token)})
+	require.NoError(t, err)
+	file := filepath.Join(dir, "session.json")
+	require.NoError(t, os.WriteFile(file, data, 0o600))
+	base, _ := url.Parse("https://example.com")
+	s.Session = Session{File: file, BaseURL: base, Username: "peter", Tenant: "t1", Secure: secure, StoreToken: true, Encrypt: true,
+		StateDirs: []string{filepath.Join(dir, "state")}, Timeout: 5 * time.Second, Keyring: keyring}
+	s.AskPassphrase = func(string) (string, error) {
+		s.asked++
+		if s.answer == "" {
+			return "", errors.New("cancelled")
+		}
+		return s.answer, nil
+	}
+	return s
+}
+
+// command is one command of a terminal with this token: it returns the token which
+// the platform accepted
+func (s *encryptedSession) command(token string) (string, error) {
+	r := New(s.Session, token, s.platform, noLog{})
+	current := r.Current()
+	if s.platform.valid[current] {
+		return current, nil
+	}
+	return r.Renew(context.Background(), current, true)
+}
+
+func TestPassphraseIsAskedOnce(t *testing.T) {
+	broken := &fakeKeyring{err: errors.New("no keyring")}
+	for name, keyring := range map[string]Keyring{"keyring": &fakeKeyring{values: map[string]string{}}, "broken keyring": broken, "no keyring": nil} {
+		t.Run(name, func(t *testing.T) {
+			s := newEncryptedSession(t, keyring)
+			first := s.token
+			got, err := s.command(first)
+			require.NoError(t, err)
+			require.Equal(t, first, got)
+			assert.Zero(t, s.asked, "a valid token needs nothing")
+
+			delete(s.platform.valid, first)
+			second, err := s.command(first)
+			require.NoError(t, err)
+			for range 3 {
+				got, err := s.command(first)
+				require.NoError(t, err)
+				assert.Equal(t, second, got)
+			}
+			assert.Equal(t, 1, s.asked)
+			assert.Equal(t, 1, s.platform.logins)
+
+			// the new token is revoked too: asked again, and both old tokens work
+			delete(s.platform.valid, second)
+			third, err := s.command(first)
+			require.NoError(t, err)
+			assert.NotEqual(t, second, third)
+			for _, old := range []string{first, second} {
+				got, err := s.command(old)
+				require.NoError(t, err)
+				assert.Equal(t, third, got)
+			}
+			assert.Equal(t, 2, s.asked)
+			assert.Equal(t, 2, s.platform.logins)
+		})
+	}
+}
+
+func TestTokenIsNeverStoredAsPlainText(t *testing.T) {
+	for name, keyring := range map[string]Keyring{"keyring": &fakeKeyring{values: map[string]string{}}, "file": nil} {
+		t.Run(name, func(t *testing.T) {
+			s := newEncryptedSession(t, keyring)
+			delete(s.platform.valid, s.token)
+			token, err := s.command(s.token)
+			require.NoError(t, err)
+			require.NoError(t, filepath.WalkDir(filepath.Dir(s.File), func(path string, entry os.DirEntry, err error) error {
+				if err != nil || entry.IsDir() {
+					return err
+				}
+				data, err := os.ReadFile(path)
+				require.NoError(t, err)
+				for _, secret := range []string{token, s.token, "secret", testPassphrase} {
+					assert.NotContains(t, string(data), secret, path)
+				}
+				return nil
+			}))
+		})
+	}
+}
+
+// Another terminal, whose own old token was not replaced, finds the token in the keyring
+func TestKeyringServesAnotherTerminal(t *testing.T) {
+	keyring := &fakeKeyring{values: map[string]string{}}
+	s := newEncryptedSession(t, keyring)
+	delete(s.platform.valid, s.token)
+	renewed, err := s.command(s.token)
+	require.NoError(t, err)
+
+	other := s.platform.issue(30 * time.Minute)
+	gets := keyring.gets
+	got, err := s.command(other)
+	require.NoError(t, err)
+	assert.Equal(t, other, got)
+	assert.Equal(t, gets, keyring.gets, "a valid token does not open the keyring")
+
+	delete(s.platform.valid, other)
+	got, err = s.command(other)
+	require.NoError(t, err)
+	assert.Equal(t, renewed, got)
+	assert.Equal(t, 1, s.asked)
+}
+
+func TestTokenOfTheFileIsUsedAfterUnlocking(t *testing.T) {
+	s := newEncryptedSession(t, nil)
+	old := s.platform.issue(time.Hour)
+	delete(s.platform.valid, old)
+	for range 2 {
+		got, err := s.command(old)
+		require.NoError(t, err)
+		assert.Equal(t, s.token, got)
+	}
+	assert.Equal(t, 1, s.asked)
+	assert.Zero(t, s.platform.logins)
+}
+
+func TestPassphraseIsNotAskedInVain(t *testing.T) {
+	tests := map[string]struct {
+		change func(*encryptedSession)
+		reason string
+	}{
+		"nobody can answer": {func(s *encryptedSession) { s.AskPassphrase = nil }, "passphrase of the session is not known"},
+		"single sign-on":    {func(s *encryptedSession) { s.LoginType = "OAUTH2" }, "OAUTH2"},
+		"two-factor code":   {func(s *encryptedSession) { s.TOTP = true }, "two-factor"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			s := newEncryptedSession(t, nil)
+			delete(s.platform.valid, s.token)
+			test.change(s)
+			_, err := s.command(s.token)
+			require.ErrorContains(t, err, test.reason)
+			assert.Zero(t, s.asked)
+			assert.Zero(t, s.platform.logins)
+		})
+	}
+	t.Run("the clock is wrong", func(t *testing.T) {
+		s := newEncryptedSession(t, nil)
+		expired := s.platform.issue(-time.Minute)
+		got, err := New(s.Session, expired, s.platform, noLog{}).Renew(context.Background(), expired, false)
+		require.NoError(t, err)
+		assert.Equal(t, expired, got)
+		assert.Zero(t, s.asked)
+	})
+	t.Run("the stored password is wrong", func(t *testing.T) {
+		s := newEncryptedSession(t, nil)
+		delete(s.platform.valid, s.token)
+		wrong, err := s.Secure.EncryptString("old password", testPassphrase)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(s.File, []byte(`{"host":"https://example.com","username":"peter","password":"`+wrong+`"}`), 0o600))
+		for range 3 {
+			_, err := s.command(s.token)
+			require.Error(t, err)
+		}
+		assert.Equal(t, 1, s.asked)
+		assert.Equal(t, 1, s.platform.logins)
+	})
+}
+
+func TestPinEntryIsCancelled(t *testing.T) {
+	s := newEncryptedSession(t, nil)
+	delete(s.platform.valid, s.token)
+	s.answer = ""
+	r := New(s.Session, s.token, s.platform, noLog{})
+	for range 3 {
+		_, err := r.Renew(context.Background(), s.token, true)
+		require.ErrorIs(t, err, errPinEntry)
+	}
+	assert.Equal(t, 1, s.asked, "once for each command")
+	assert.Zero(t, s.platform.logins)
+}
+
+func TestTokenStorageTurnedOffKeepsNothing(t *testing.T) {
+	keyring := &fakeKeyring{values: map[string]string{}}
+	s := newEncryptedSession(t, keyring)
+	s.StoreToken = false
+	delete(s.platform.valid, s.token)
+	_, err := s.command(s.token)
+	require.NoError(t, err)
+	assert.Empty(t, keyring.values)
+	links, _ := filepath.Glob(filepath.Join(s.StateDirs[0], "*"+linkSuffix))
+	assert.Empty(t, links)
+}
+
+// The stored token is only for its host, its user and the session file
+func TestStoreOfAnotherSession(t *testing.T) {
+	keyring := &fakeKeyring{values: map[string]string{}}
+	dirs := []string{t.TempDir()}
+	store := newTokenStore(dirs, keyring, "file", "example.com", "peter")
+	_, err := store.save("new", time.Now().Add(time.Hour), "old")
+	require.NoError(t, err)
+	assert.Equal(t, "new", store.load("old"))
+	assert.Empty(t, store.load("other"))
+	for _, parts := range [][]string{{"file2", "example.com", "peter"}, {"file", "other.com", "peter"}, {"file", "example.com", "mary"}} {
+		other := newTokenStore(dirs, keyring, parts...)
+		assert.Empty(t, other.load("old"))
+		assert.Empty(t, other.loadKeyring())
+	}
+}
+
+func TestStoreFiles(t *testing.T) {
+	dir := t.TempDir()
+	store := newTokenStore([]string{"", "relative", dir}, nil, "file")
+	_, err := store.save("gone", time.Now().Add(-linkLife-time.Minute), "first")
+	require.NoError(t, err)
+	_, err = store.save("new", time.Now().Add(time.Hour), "second")
+	require.NoError(t, err)
+	assert.NoFileExists(t, store.link(dir, "first"), "its token has expired")
+
+	// only the old token opens the file
+	data, err := os.ReadFile(store.link(dir, "second"))
+	require.NoError(t, err)
+	sealed := strings.Fields(string(data))[2]
+	_, err = open("another", sealed)
+	require.Error(t, err)
+
+	for _, content := range []string{"", "x", "1 keyring", "1 file zz", "1 file 00", "1 file " + strings.Repeat("00", 40)} {
+		require.NoError(t, os.WriteFile(store.link(dir, "second"), []byte(content), 0o600))
+		assert.Empty(t, store.load("second"), content)
+	}
+}
+
+func TestKeyringWhichDoesNotAnswer(t *testing.T) {
+	block := make(chan struct{})
+	defer close(block)
+	_, err := SystemKeyring{Timeout: 10 * time.Millisecond}.do(func() (string, error) { <-block; return "", nil })
+	require.ErrorContains(t, err, "did not answer")
+}
+
+// The answer of a websocket connection is not seen, so the platform gets the chance to
+// replace an older token before
+func TestCheckBeforeAWebsocket(t *testing.T) {
+	s := newEncryptedSession(t, nil)
+	older := s.platform.issueAt(time.Now().Add(-25*time.Hour), time.Hour)
+	next := s.platform.issue(time.Hour)
+	s.platform.replaced = map[string]string{older: next, s.token: "unexpected"}
+
+	r := New(s.Session, older, s.platform, noLog{})
+	r.Check(context.Background())
+	assert.Equal(t, next, r.Current())
+	assert.Equal(t, next, New(s.Session, older, s.platform, noLog{}).Current(), "the next command")
+
+	r = New(s.Session, s.token, s.platform, noLog{})
+	r.Check(context.Background())
+	assert.Equal(t, s.token, r.Current(), "a new token is not checked")
+}
+
+// The platform can replace a token while c8y checks it because of a 401 which has
+// another reason
+func TestTokenReplacedByTheCheckOfARefusal(t *testing.T) {
+	s := newEncryptedSession(t, nil)
+	next := s.platform.issue(time.Hour)
+	s.platform.replaced = map[string]string{s.token: next}
+	r := New(s.Session, s.token, s.platform, noLog{})
+	_, err := r.Renew(context.Background(), s.token, true)
+	require.ErrorIs(t, err, errAccepted)
+	assert.Equal(t, next, r.Current())
+	assert.Zero(t, s.asked)
+}
+
+func TestFollowKeepsAnotherLoginOfTheFile(t *testing.T) {
+	s := newEncryptedSession(t, nil)
+	s.Passphrase = testPassphrase
+	before, err := os.ReadFile(s.File)
+	require.NoError(t, err)
+	old, next := s.platform.issue(time.Hour), s.platform.issue(time.Hour)
+	New(s.Session, old, s.platform, noLog{}).Follow(context.Background(), old, next)
+	after, err := os.ReadFile(s.File)
+	require.NoError(t, err)
+	assert.Equal(t, string(before), string(after))
+	assert.Equal(t, next, s.Replacement(old))
+}
+
+func TestReplacement(t *testing.T) {
+	p := &fakePlatform{valid: map[string]bool{}}
+	sent, next := p.issue(time.Hour), p.issue(time.Hour)
+	mary := "e30." + base64.RawURLEncoding.EncodeToString([]byte(`{"sub":"mary","ten":"t1"}`)) + ".c2ln"
+	tests := map[string]struct {
+		cookies []string
+		want    string
+		left    []string
+	}{
+		"none":         {},
+		"new token":    {[]string{"authorization=" + next + "; Path=/; HttpOnly", "XSRF-TOKEN=x", "other=1"}, next, []string{"other=1"}},
+		"same token":   {[]string{"authorization=" + sent}, "", nil},
+		"logout":       {[]string{"authorization=; Max-Age=0"}, "", nil},
+		"no token":     {[]string{"authorization=deleted"}, "", nil},
+		"another user": {[]string{"authorization=" + mary}, "", nil},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			resp := &http.Response{StatusCode: 200, Header: http.Header{}}
+			for _, cookie := range test.cookies {
+				resp.Header.Add("Set-Cookie", cookie)
+			}
+			assert.Equal(t, test.want, replacement(resp, sent))
+			assert.Equal(t, test.left, resp.Header["Set-Cookie"])
+		})
+	}
+}

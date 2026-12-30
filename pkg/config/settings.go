@@ -46,6 +46,7 @@ type EncryptionSettings struct {
 type StorageSettings struct {
 	StoreToken    *bool `json:"storeToken,omitempty"`
 	StorePassword *bool `json:"storePassword,omitempty"`
+	UseKeyring    *bool `json:"useKeyring,omitempty"`
 }
 
 // IncludeAllSettings controls the pagination parameters used when paging through all results

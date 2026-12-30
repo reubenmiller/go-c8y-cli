@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,10 +16,12 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/sessions/login"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/sessions/selectsession"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/extensions"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/logger"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/mcpserver"
+	apiv2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 )
 
 // runStdio runs the server over stdin/stdout, where the MCP client starts the server
@@ -238,6 +241,18 @@ func (s *stdioSessions) newSession(sessionFile string) (*pendingSession, *mcpser
 		SessionMode: sessionMode.String(),
 		Stderr:      s.stderr,
 		TempDir:     tempDir,
+		Replacement: func(info map[string]string, token string) string {
+			baseURL, err := url.Parse(apiv2.FormatBaseURL(info["C8Y_HOST"]))
+			if err != nil {
+				return token
+			}
+			username := info["C8Y_USER"]
+			if username == "" {
+				username = info["C8Y_USERNAME"]
+			}
+			shared, _ := cmdutil.SharedTokenSession(s.cfg, sessionFile, baseURL, username)
+			return shared.Replacement(token)
+		},
 		// log in again when the token expires, asking for the passphrase or the
 		// two-factor code in the browser if needed
 		Renew: s.renew(sessionFile, func() mcpserver.SessionChoice { return s.choice(sessionFile) }),

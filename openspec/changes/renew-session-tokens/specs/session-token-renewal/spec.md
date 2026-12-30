@@ -56,14 +56,64 @@ The password of a session with a token SHALL not be exported, logged, passed to 
 
 #### Scenario: Token storage turned off
 - **WHEN** `storage.storeToken` is `false`
-- **THEN** the renewed token is used for this command and is not written to a file
+- **THEN** the renewed token is used for this command and is not written to a file or the keyring
+
+### Requirement: Take over the token which the platform sends
+When the platform sends a new token in place of the token of the session, the command SHALL use it, and SHALL keep it for the next commands and the other terminals of the same session file. This SHALL need no password, passphrase or input. The new token SHALL be of the same user and tenant.
+
+#### Scenario: Renewal timeout has passed
+- **WHEN** the renewal timeout has passed, `c8y devices list` runs, and the platform then revokes the old token
+- **THEN** the next command of the terminal sends one request, with the new token, and there is no login
+
+#### Scenario: Another terminal
+- **WHEN** another terminal of the session has a token which was replaced once or several times
+- **THEN** its next command uses the last token, without a login
+
+#### Scenario: set-session
+- **WHEN** the token of the encrypted session file was replaced, and `set-session` runs
+- **THEN** it exports the new token, without a login
+
+#### Scenario: MCP server
+- **WHEN** a command of `c8y mcp serve` gets the new token
+- **THEN** the next commands of the server and of the terminals of the user use it
+
+#### Scenario: Nothing would keep the new token
+- **WHEN** `session.autoRenewToken` or `storage.storeToken` is `false`, or the session is not in a file
+- **THEN** the login gets a token which the platform does not replace
+
+#### Scenario: Debug output
+- **WHEN** a command gets a new token with `--debug` and with the cache on
+- **THEN** the new token is in no output, log or cache file
+
+### Requirement: Keep the renewed token of a session
+When the platform sent the renewed token, or the passphrase had to be asked for, it SHALL be kept for the next commands: in the keyring of the operating system, or, when there is none or `storage.useKeyring` is `false`, in a file which is encrypted with the old token. It SHALL never be written to a file as plain text. A command whose token was not replaced SHALL not open the keyring.
+
+#### Scenario: No keyring
+- **WHEN** the keyring returns an error, does not answer or cannot hold a token of this size
+- **THEN** the file is used, and the command succeeds
+
+#### Scenario: Another session
+- **WHEN** a command uses another session file, host or user
+- **THEN** it does not get the token
 
 ### Requirement: No renewal in unsafe cases
-The renewal SHALL not ask for input or open a window. It SHALL not log in as another user than the one of the token. After a failed login it SHALL not try again until the session changes.
+The renewal SHALL not ask for input in the terminal. It SHALL only run the pin entry command of the user when a user is at the terminal and a login is needed and allowed. It SHALL not log in as another user than the one of the token. After a failed login it SHALL not try again until the session changes.
 
 #### Scenario: No password available
 - **WHEN** the token has expired and the session has no password that can be read
 - **THEN** the command fails with the exit code of v2.60.0, and the error gives the reason and names `set-session`
+
+#### Scenario: Pin entry command
+- **WHEN** the session is encrypted, `C8Y_PASSPHRASE` is not set, the setting `pinEntry` is set, the token was revoked, and three commands run in a terminal
+- **THEN** the pin entry command runs once, there is one login, and all three commands succeed
+
+#### Scenario: Pin entry command in a script
+- **WHEN** the same commands run without a terminal or in CI mode
+- **THEN** the pin entry command does not run, and the command fails with the reason
+
+#### Scenario: No confirmation of the login
+- **WHEN** a command which only reads renews the token in a terminal
+- **THEN** the user is not asked to confirm anything
 
 #### Scenario: Wrong password
 - **WHEN** the token has expired, the stored password is wrong, and five commands run

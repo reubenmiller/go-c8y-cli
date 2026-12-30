@@ -177,23 +177,43 @@ You can also provide additional flags to set session, as these are passed direct
 
 ## Renewal of session tokens
 
-A token of a session expires, and the platform can revoke it. **c8y** v3 then renews it, and the command continues. A valid token is used as it is.
+A token of a session expires, and the platform can revoke it. **c8y** v3 keeps the session alive in two ways: it takes over the new tokens which the platform sends, and it signs in again when there is no valid token.
+
+### New tokens from the platform
+
+If the tenant uses session management, the platform replaces the token of a session after the renewal timeout, for example after 1 day. The next command gets the new token with its response, and the platform revokes the old one about a minute later. **c8y** keeps the new token for the next commands and for other terminals which use the same session file. You are not asked for anything.
+
+You only need to sign in again in these cases:
+
+* No command ran between the renewal timeout and the expiry of the token. If the renewal timeout is 1 day and a token is valid for 2 days, this happens after two days without a command, for example over a weekend.
+* The session has reached its absolute timeout, for example 14 days.
+* The platform ended the session, for example because you have more sessions than the tenant allows.
+
+This works for a session file with a username and a password (`OAUTH2_INTERNAL`), also with a two-factor code. It needs the settings `session.autoRenewToken` and `storage.storeToken`, which are on by default. Without them, or without a session file, `set-session` gets a token which the platform does not replace.
+
+The new token is stored in the keyring of the operating system, if there is one, and otherwise in an encrypted file (see [Where the new token is kept](#where-the-new-token-is-kept)). The token of the session file is replaced too, if **c8y** can write it without asking for the passphrase.
+
+:::caution
+Other programs which read `C8Y_TOKEN` don't get the new token. Their token is refused about a minute after the platform has replaced it. If a program needs a token for longer, set `session.autoRenewToken` to `false` and run `set-session --clear`. If the tenant checks the user agent of a session, only **c8y** can use its token.
+:::
+
+### Sign in again
 
 A command renews the token when the expiry time of the token has passed, or when the platform refuses it with a 401. It does this once. Before a login, **c8y** asks the platform with `GET /user/currentUser` whether it really refuses the token. So a wrong clock, or a request which gets a 401 for another reason, does not cause a login. A refused request is sent again once, also a `POST`, as the platform did nothing with it. A dry run (`--dry`) never renews.
 
 The new token comes from one of these, in this order:
 
-1. The session file, when another command or terminal renewed the token already.
+1. The keyring or the session file, when another command or terminal renewed the token already.
 2. One login with the password of the session.
 
-The new token replaces the old one in the session file. It is encrypted when the file is, and nothing else in the file changes. Commands which run at the same time log in once. `C8Y_TOKEN` keeps the old value until the next `set-session`, and **c8y** takes the new token from the file.
+The new token replaces the old one in the session file. It is encrypted when the file is, and nothing else in the file changes. Commands which run at the same time log in once. `C8Y_TOKEN` keeps the old value until the next `set-session`, and **c8y** takes the new token from the file. For an encrypted session, see [Passphrase of encrypted sessions](#passphrase-of-encrypted-sessions).
 
 The password stays where it is. It is read at the moment of the login, and it is not exported, logged or stored in another place. It is only sent to the host of the session, and a redirect to another host is not followed. With `--session`, the password of `C8Y_PASSWORD` is not used, as it belongs to the session of the terminal.
 
 There is no renewal by login in these cases. The command then fails with the 401 as before, and a warning gives the reason:
 
 * The session has no password which can be read.
-* The session is encrypted and `C8Y_PASSPHRASE` is not set. **c8y** never asks for it here.
+* The session is encrypted, and **c8y** gets no passphrase for it (see [Passphrase of encrypted sessions](#passphrase-of-encrypted-sessions)).
 * The session needs a two-factor code, or signs in with SSO or a certificate, or comes from a password manager.
 * The token belongs to another user than the session, or the session file is for another host.
 * The last login with this session was refused. **c8y** tries again when the session file changes, for example after `set-session`. This protects your account from being locked.
@@ -206,7 +226,27 @@ Set `storage.storePassword` to `false` if you do not want the password in the se
 
 ### Passphrase of encrypted sessions
 
-A renewal by login needs to read the password, so `C8Y_PASSPHRASE` has to be set. The shell helpers set it when `encryption.cachePassphrase` is on, which is the default of the addons.
+A renewal by login needs to read the password, so it needs the passphrase. **c8y** gets it from one of these:
+
+* `C8Y_PASSPHRASE`. The shell helpers set it when `encryption.cachePassphrase` is on, which is the default of the addons.
+* The pin entry command of the setting `pinEntry`, for example a helper which asks for your fingerprint. **c8y** only runs it when you are at a terminal. It never does so in a script, in CI mode or when the error output is redirected, and it never asks you to type the passphrase.
+
+With the pin entry command you are asked once for each login, not for each command.
+
+### Where the new token is kept
+
+`C8Y_TOKEN` of your terminal keeps the old token, and the token of an encrypted session file can only be read with the passphrase. So **c8y** keeps the new token for the next commands:
+
+* In the keyring of the operating system, if there is one: the Keychain on macOS, the Credential Manager on Windows, or the Secret Service on Linux (for example GNOME Keyring). Every terminal which uses this session file can use it.
+* Otherwise in a file in the folder `.token-renewal` of your session home folder. The file is encrypted with the old token, so only terminals which have an old token of the session can use it.
+
+Other programs which run as your user can usually read the keyring. To always use the file, turn the keyring off:
+
+```bash
+c8y settings update storage.useKeyring false
+```
+
+Only the token is kept this way, never the password or the passphrase. Nothing is kept when `storage.storeToken` is `false`.
 
 ### Environment variables only (CI)
 
@@ -216,7 +256,7 @@ After a refused login, a corrected `C8Y_PASSWORD` is only used once `C8Y_TOKEN` 
 
 ### Programs and extensions
 
-A command which starts an extension renews an expired token first. Other programs which read `C8Y_TOKEN` keep the old token. Use `c8y sessions login` to get a new one for them. `c8y mcp serve` renews the token of its own session.
+A command which starts an extension renews an expired token first. Other programs which read `C8Y_TOKEN` keep the old token. Use `c8y sessions login` to get a new one for them. `c8y mcp serve` renews the token of its own session, and shares a new token from the platform with your terminals.
 
 ### Turn it off
 

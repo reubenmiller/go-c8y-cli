@@ -89,10 +89,51 @@ type platform struct {
 	behind time.Duration
 	// loginLocation redirects the logins
 	loginLocation string
+	// renewable are the tokens of a cookie login. The value is true when the
+	// renewal timeout has passed: the next request gets a new token.
+	renewable map[string]bool
+	// replaced has the new token of each replaced one, which is valid until
+	// endGrace is called
+	replaced map[string]string
+	// bodyLoginOnly is a platform without the cookie login
+	bodyLoginOnly bool
+}
+
+// passRenewalTimeout lets the platform replace the tokens of the cookie logins
+func (p *platform) passRenewalTimeout() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for token := range p.renewable {
+		p.renewable[token] = true
+	}
+}
+
+// endGrace revokes the replaced tokens, as the platform does after one minute
+func (p *platform) endGrace() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for token := range p.replaced {
+		delete(p.valid, token)
+		delete(p.renewable, token)
+	}
+}
+
+// issueRenewable returns a token as a cookie login gives it
+func (p *platform) issueRenewable() string {
+	token := p.issue(userToken("peter", 48*time.Hour))
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.renewable[token] = false
+	return token
+}
+
+func setTokenCookies(w http.ResponseWriter, token string) {
+	http.SetCookie(w, &http.Cookie{Name: "authorization", Value: token, Path: "/", HttpOnly: true, Secure: true})
+	http.SetCookie(w, &http.Cookie{Name: "XSRF-TOKEN", Value: "xsrf-value", Path: "/", Secure: true})
 }
 
 func newPlatform(t *testing.T) *platform {
-	p := &platform{valid: map[string]bool{}}
+	p := &platform{valid: map[string]bool{}, renewable: map[string]bool{}, replaced: map[string]string{}}
 	p.server = httptest.NewServer(p)
 	t.Cleanup(p.server.Close)
 	return p
@@ -111,7 +152,11 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 
-	if r.URL.Path == "/tenant/oauth/token" {
+	if r.URL.Path == "/tenant/oauth" && p.bodyLoginOnly {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	if r.URL.Path == "/tenant/oauth/token" || r.URL.Path == "/tenant/oauth" {
 		p.mu.Lock()
 		p.logins++
 		p.requests = append(p.requests, r.Method+" "+r.URL.Path)
@@ -136,6 +181,14 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		// a slow login, so the other commands wait for it
 		time.Sleep(200 * time.Millisecond)
+		if r.URL.Path == "/tenant/oauth" {
+			token := p.issue(userToken("peter", time.Hour-p.behind))
+			p.mu.Lock()
+			p.renewable[token] = false
+			p.mu.Unlock()
+			setTokenCookies(w, token)
+			return
+		}
 		fmt.Fprintf(w, `{"access_token":%q,"token_type":"bearer"}`, p.issue(userToken("peter", time.Hour-p.behind)))
 		return
 	}
@@ -158,6 +211,14 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		refuse(w)
 		return
 	}
+	if p.renewable[token] {
+		next := p.replaced[token]
+		if next == "" {
+			next = userToken("peter", 48*time.Hour)
+			p.valid[next], p.renewable[next], p.replaced[token] = true, false, next
+		}
+		setTokenCookies(w, next)
+	}
 	switch {
 	case strings.HasSuffix(r.URL.Path, "/configurations"):
 		fmt.Fprint(w, `[{"id":"1","name":"passthrough","protocol":"PASSTHROUGH","hostname":"127.0.0.1","port":22}]`)
@@ -176,6 +237,8 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func refuse(w http.ResponseWriter) {
+	// the platform removes the cookies of a browser
+	http.SetCookie(w, &http.Cookie{Name: "authorization", Value: "", Path: "/", MaxAge: -1})
 	w.WriteHeader(http.StatusUnauthorized)
 	fmt.Fprint(w, `{"error":"security/Unauthorized","message":"Invalid credentials! : Bad credentials"}`)
 }
@@ -234,6 +297,8 @@ func newTerminal(t *testing.T, p *platform, token string, values map[string]any)
 		"HOME": home, "USERPROFILE": home, "C8Y_HOME": filepath.Join(home, "c8yhome"), "C8Y_SESSION_HOME": home,
 		"C8Y_SESSION": file, "C8Y_HOST": p.server.URL, "C8Y_TENANT": "t1", "C8Y_USER": "peter",
 		"C8Y_TOKEN": token, "C8Y_SETTINGS_CI": "true",
+		// never the keyring of the computer which runs the tests
+		"C8Y_SETTINGS_STORAGE_USEKEYRING": "false",
 	}}
 	require.NoError(t, os.MkdirAll(term.env["C8Y_HOME"], 0o700))
 	return term

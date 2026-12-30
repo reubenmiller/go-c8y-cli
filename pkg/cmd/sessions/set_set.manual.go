@@ -246,10 +246,12 @@ func (n *CmdSet) RunE(cmd *cobra.Command, args []string) error {
 
 	// Note: Decrypt after checking for encryption
 	token := cfg.MustGetToken(true)
+	// another command may have a newer token, which it could not write to the file
+	shared, renewable := cmdutil.SharedTokenSession(cfg, cfg.GetSessionFile(), baseURL, client.Username)
 	if n.ClearToken {
 		client.Token = ""
 		cfg.ClearToken()
-	} else if c8ysession.ShouldReuseToken(cfg, log, token, n.LoginType) {
+	} else if token = shared.Replacement(token); c8ysession.ShouldReuseToken(cfg, log, token, n.LoginType) {
 		client.Token = token
 		client.AuthType = authentication.AuthTypeBearer
 	} else {
@@ -299,6 +301,7 @@ func (n *CmdSet) RunE(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	handler.LoginType = n.LoginType
+	handler.RenewableToken = renewable
 	if n.LoginType != "" {
 		handler.AllowedLoginTypes = strings.Split(n.LoginType, ",")
 	}
@@ -319,6 +322,11 @@ func (n *CmdSet) RunE(cmd *cobra.Command, args []string) error {
 	}
 	if err := handler.Run(); err != nil {
 		return err
+	}
+	for old, replaced := range handler.ReplacedTokens() {
+		if err := shared.KeepReplacement(old, replaced); err != nil {
+			log.Warnf("Other terminals of this session can not use its new token. %s", err)
+		}
 	}
 	handlerLoginType := handler.LoginType
 	client = handler.Session()
