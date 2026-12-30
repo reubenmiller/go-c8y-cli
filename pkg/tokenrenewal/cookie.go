@@ -64,10 +64,36 @@ func takeCookies(resp *http.Response) string {
 // the token and a microservice does not. The cookie of a logout has no token.
 func replacement(resp *http.Response, sent string) string {
 	token := takeCookies(resp)
-	if token == "" || token == sent || !sameOwner(sent, token) {
+	if token == sent || !isToken(token) || !sameOwner(sent, token) {
 		return ""
 	}
 	return token
+}
+
+// isToken reports whether the value has only the characters of a token. It goes into
+// headers and into the variables of a shell.
+func isToken(value string) bool {
+	for _, c := range value {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && !strings.ContainsRune("-_.=", c) {
+			return false
+		}
+	}
+	return value != ""
+}
+
+// WithoutToken removes a new token from the responses of a client which does not
+// take it over. Otherwise it would be shown with the headers of the response, sent
+// back as a cookie, or stored in the cache.
+type WithoutToken struct {
+	Base http.RoundTripper
+}
+
+func (t *WithoutToken) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.Base.RoundTrip(req)
+	if scheme, _, _ := strings.Cut(req.Header.Get("Authorization"), " "); err == nil && strings.EqualFold(scheme, "Bearer") {
+		takeCookies(resp)
+	}
+	return resp, err
 }
 
 // sameOwner reports whether both tokens are of the same user and tenant
@@ -129,7 +155,7 @@ func (t *CookieLogin) RoundTrip(req *http.Request) (*http.Response, error) {
 	token := takeCookies(resp)
 	switch {
 	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusMethodNotAllowed,
-		resp.StatusCode < 300 && token == "":
+		resp.StatusCode < 300 && !isToken(token):
 		// This platform does not know this login. No login was refused, so another
 		// one does not lock the account.
 		drain(resp)

@@ -78,7 +78,7 @@ func TestRunnerEnvWithAuthProvider(t *testing.T) {
 func writeFakeC8y(t *testing.T, dir string, token string) string {
 	t.Helper()
 	script := filepath.Join(dir, "c8y")
-	content := fmt.Sprintf("#!/bin/sh\necho \"login prompt\" >&2\necho \"args: $*\" >> %s/args.log\n"+
+	content := fmt.Sprintf("#!/bin/sh\necho \"login prompt\" >&2\necho \"args: $* renew=$C8Y_SETTINGS_SESSION_AUTORENEWTOKEN\" >> %s/args.log\n"+
 		"printf 'C8Y_HOST=https://example.com\\nC8Y_TENANT=t123\\nC8Y_USER=agent\\nC8Y_TOKEN=%s\\nC8Y_PASSWORD=secret\\nC8Y_PASSPHRASE=secret\\nC8Y_HEADER_AUTHORIZATION=Bearer x\\n'\n",
 		dir, token)
 	if err := os.WriteFile(script, []byte(content), 0o700); err != nil {
@@ -238,6 +238,9 @@ func TestInteractiveLoginWithProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 	args, _ := os.ReadFile(filepath.Join(dir, "args.log"))
+	if strings.Count(string(args), "renew=false") != 2 {
+		t.Errorf("the commands can not store a new token, so the login must get one which is not replaced: %s", args)
+	}
 	if strings.Count(string(args), "--from-extension bitwarden --select bitwarden://item-1") != 2 {
 		t.Errorf("expected the provider login to be repeated: %s", args)
 	}

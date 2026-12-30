@@ -13,9 +13,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -329,10 +331,14 @@ func (r *Renewer) Check(ctx context.Context) {
 }
 
 // Follow takes over a token which the platform sent in place of old. The platform
-// revokes old one minute later, also for the other commands and terminals.
-func (r *Renewer) Follow(ctx context.Context, old, token string) {
+// revokes old one minute later, also for the other commands and terminals. With
+// check, the platform is asked whether it accepts the token.
+func (r *Renewer) Follow(ctx context.Context, old, token string, check bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if check && old == r.current && token != r.current && r.refused(ctx, token) {
+		return
+	}
 	r.follow(ctx, old, token)
 }
 
@@ -495,6 +501,17 @@ func (r *Renewer) unlock(value string) (string, error) {
 	}
 	r.session.Passphrase = passphrase
 	return r.decrypt(value)
+}
+
+// Forget removes the token from the store, as a logout has ended it
+func (r *Renewer) Forget(token string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.store == nil || !r.held[token] {
+		return
+	}
+	r.store.forget(token, slices.Collect(maps.Keys(r.held)))
+	r.log.Infof("Removed the stored token of the session")
 }
 
 // keep stores the token for the next commands, which don't know the passphrase

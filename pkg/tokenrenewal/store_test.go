@@ -33,7 +33,18 @@ func (k *fakeKeyring) Get(name string) (string, error) {
 	if v, ok := k.values[name]; ok {
 		return v, nil
 	}
-	return "", errors.New("not found")
+	return "", ErrNotInKeyring
+}
+
+func (k *fakeKeyring) Delete(name string) error {
+	if k.err != nil {
+		return k.err
+	}
+	if _, ok := k.values[name]; !ok {
+		return ErrNotInKeyring
+	}
+	delete(k.values, name)
+	return nil
 }
 
 func (k *fakeKeyring) Set(name, value string) error {
@@ -375,7 +386,7 @@ func TestFollowKeepsAnotherLoginOfTheFile(t *testing.T) {
 	before, err := os.ReadFile(s.File)
 	require.NoError(t, err)
 	old, next := s.platform.issue(time.Hour), s.platform.issue(time.Hour)
-	New(s.Session, old, s.platform, noLog{}).Follow(context.Background(), old, next)
+	New(s.Session, old, s.platform, noLog{}).Follow(context.Background(), old, next, false)
 	after, err := os.ReadFile(s.File)
 	require.NoError(t, err)
 	assert.Equal(t, string(before), string(after))
@@ -396,6 +407,7 @@ func TestReplacement(t *testing.T) {
 		"same token":   {[]string{"authorization=" + sent}, "", nil},
 		"logout":       {[]string{"authorization=; Max-Age=0"}, "", nil},
 		"no token":     {[]string{"authorization=deleted"}, "", nil},
+		"for a shell":  {[]string{"authorization=" + next + "'$(id)"}, "", nil},
 		"another user": {[]string{"authorization=" + mary}, "", nil},
 	}
 	for name, test := range tests {
@@ -407,5 +419,232 @@ func TestReplacement(t *testing.T) {
 			assert.Equal(t, test.want, replacement(resp, sent))
 			assert.Equal(t, test.left, resp.Header["Set-Cookie"])
 		})
+	}
+}
+
+func linksIn(t *testing.T, dir string) []string {
+	t.Helper()
+	paths, err := filepath.Glob(filepath.Join(dir, "*"+linkSuffix))
+	require.NoError(t, err)
+	return paths
+}
+
+// saveUntil stores a token which expires then
+func saveUntil(t *testing.T, store *tokenStore, p *fakePlatform, life time.Duration, old string) string {
+	t.Helper()
+	token := p.issue(life)
+	_, err := store.save(token, expiry(token), old)
+	require.NoError(t, err)
+	return token
+}
+
+// A session which is not used anymore leaves nothing, whatever is done with others
+func TestCleanUpRemovesExpiredTokensOfAllSessions(t *testing.T) {
+	for name, clean := range map[string]func(dirs []string, keyring Keyring, p *fakePlatform){
+		"set-session": func(dirs []string, keyring Keyring, _ *fakePlatform) { CleanUp(dirs, keyring) },
+		"renewal of another session": func(dirs []string, keyring Keyring, p *fakePlatform) {
+			saveUntil(t, newTokenStore(dirs, keyring, "third"), p, time.Hour, "x")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := &fakePlatform{valid: map[string]bool{}}
+			keyring := &fakeKeyring{values: map[string]string{}}
+			dirs := []string{t.TempDir()}
+			used, unused := newTokenStore(dirs, keyring, "used"), newTokenStore(dirs, keyring, "unused")
+			inFiles := newTokenStore(dirs, nil, "unused without a keyring")
+			usedFile := newTokenStore(dirs, nil, "used without a keyring")
+			current := saveUntil(t, used, p, time.Hour, "a")
+			currentFile := saveUntil(t, usedFile, p, time.Hour, "a")
+			// each save removes what has expired, so these are written after it
+			for _, store := range []*tokenStore{unused, inFiles} {
+				token, place := p.issue(-time.Minute), inFile
+				if store.keyring != nil {
+					place = inKeyring
+					require.NoError(t, keyring.Set(store.name, token))
+				}
+				require.NoError(t, store.writeLinks(dirs[0], place, token, expiry(token), []string{"a", "b"}))
+			}
+			require.Len(t, linksIn(t, dirs[0]), 6)
+
+			clean(dirs, keyring, p)
+			assert.NotContains(t, keyring.values, unused.name)
+			assert.Equal(t, current, keyring.values[used.name])
+			assert.Equal(t, current, used.latest("a"))
+			assert.Equal(t, currentFile, usedFile.latest("a"))
+			for _, path := range linksIn(t, dirs[0]) {
+				assert.NotContains(t, path, unused.name)
+				assert.NotContains(t, path, inFiles.name)
+			}
+		})
+	}
+}
+
+// Renewals of one session over a long time keep one token in the keyring, and no
+// file for ever
+func TestStoreDoesNotGrow(t *testing.T) {
+	for name, keyring := range map[string]Keyring{"keyring": &fakeKeyring{values: map[string]string{}}, "file": nil} {
+		t.Run(name, func(t *testing.T) {
+			p := &fakePlatform{valid: map[string]bool{}}
+			dir := t.TempDir()
+			store := newTokenStore([]string{dir}, keyring, "file")
+			place := inFile
+			if keyring != nil {
+				place = inKeyring
+			}
+			// one renewal each day, the last one now
+			for day := 100; day > 0; day-- {
+				token := p.issue(48*time.Hour - time.Duration(day)*24*time.Hour)
+				if keyring != nil {
+					require.NoError(t, keyring.Set(store.name, token))
+				}
+				require.NoError(t, store.writeLinks(dir, place, token, expiry(token), []string{fmt.Sprint(day)}))
+			}
+			last := saveUntil(t, store, p, 48*time.Hour, "1x")
+			assert.LessOrEqual(t, len(linksIn(t, dir)), 33)
+			assert.Equal(t, last, store.latest("1x"))
+			if fake, ok := keyring.(*fakeKeyring); ok {
+				assert.Len(t, fake.values, 1)
+			}
+		})
+	}
+}
+
+// Without its file, a token in the keyring would never be found again
+func TestCleanUpKeepsTheFileOfATokenWhichIsStillInTheKeyring(t *testing.T) {
+	p := &fakePlatform{valid: map[string]bool{}}
+	keyring := &fakeKeyring{values: map[string]string{}}
+	dirs := []string{t.TempDir()}
+	store := newTokenStore(dirs, keyring, "file")
+	token := p.issue(-2 * linkLife)
+	require.NoError(t, keyring.Set(store.name, token))
+	require.NoError(t, store.writeLinks(dirs[0], inKeyring, token, expiry(token), []string{"a"}))
+
+	CleanUp(dirs, nil)
+	assert.Len(t, linksIn(t, dirs[0]), 1, "the keyring is turned off")
+	keyring.err = errors.New("locked")
+	CleanUp(dirs, keyring)
+	assert.Len(t, linksIn(t, dirs[0]), 1, "the keyring is locked")
+	keyring.err = nil
+
+	// another command has just stored a new token, and not yet its file
+	next := p.issue(time.Hour)
+	require.NoError(t, keyring.Set(store.name, next))
+	CleanUp(dirs, keyring)
+	assert.Equal(t, next, keyring.values[store.name])
+
+	require.NoError(t, keyring.Set(store.name, token))
+	CleanUp(dirs, keyring)
+	assert.Empty(t, keyring.values)
+	assert.Empty(t, linksIn(t, dirs[0]))
+	gets := keyring.gets
+	CleanUp(dirs, keyring)
+	assert.Equal(t, gets, keyring.gets, "nothing left to look for")
+}
+
+func TestTokenIsNotLeftInTheKeyringWithoutAFile(t *testing.T) {
+	keyring := &fakeKeyring{values: map[string]string{}}
+	file := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+	_, err := newTokenStore([]string{filepath.Join(file, "dir")}, keyring, "file").save("new", time.Now().Add(time.Hour), "old")
+	require.Error(t, err)
+	assert.Empty(t, keyring.values)
+}
+
+func TestLogoutRemovesTheToken(t *testing.T) {
+	for name, keyring := range map[string]Keyring{"keyring": &fakeKeyring{values: map[string]string{}}, "file": nil} {
+		t.Run(name, func(t *testing.T) {
+			s := newEncryptedSession(t, keyring)
+			next, other := s.platform.issue(time.Hour), s.platform.issue(time.Hour)
+			New(s.Session, s.token, s.platform, noLog{}).Follow(context.Background(), s.token, next, false)
+			require.Equal(t, next, s.Replacement(s.token))
+
+			New(s.Session, other, s.platform, noLog{}).Forget(other)
+			assert.Equal(t, next, s.Replacement(s.token), "the logout of another login")
+
+			r := New(s.Session, s.token, s.platform, noLog{})
+			status := http.StatusInternalServerError
+			transport := &Transport{BaseURL: s.BaseURL, Renewer: r, Base: roundTrip(func(req *http.Request) *http.Response {
+				assert.Equal(t, "Bearer "+next, req.Header.Get("Authorization"))
+				return &http.Response{StatusCode: status, Header: http.Header{}, Body: http.NoBody, Request: req}
+			})}
+			logout := func() {
+				req, _ := http.NewRequest(http.MethodPost, "https://example.com/user/logout", nil)
+				req.Header.Set("Authorization", "Bearer "+s.token)
+				_, err := transport.RoundTrip(req)
+				require.NoError(t, err)
+			}
+			logout()
+			assert.Equal(t, next, s.Replacement(s.token), "the logout failed")
+			status = http.StatusOK
+			logout()
+			assert.Equal(t, s.token, s.Replacement(s.token))
+			assert.Empty(t, linksIn(t, s.StateDirs[0]))
+			if fake, ok := keyring.(*fakeKeyring); ok {
+				assert.Empty(t, fake.values)
+			}
+		})
+	}
+}
+
+type roundTrip func(*http.Request) *http.Response
+
+func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) { return f(req), nil }
+
+// The keyring can store a token after c8y stopped to wait for it
+func TestCleanUpFindsATokenWhichWasStoredLate(t *testing.T) {
+	p := &fakePlatform{valid: map[string]bool{}}
+	keyring := &fakeKeyring{values: map[string]string{}, err: fmt.Errorf("%w within 5s", errNoAnswer)}
+	dirs := []string{t.TempDir()}
+	store := newTokenStore(dirs, keyring, "file")
+	token := p.issue(1100 * time.Millisecond)
+	place, err := store.save(token, expiry(token), "a")
+	require.NoError(t, err)
+	assert.Equal(t, inFile, place)
+	assert.Equal(t, token, store.latest("a"))
+
+	keyring.err = nil
+	require.NoError(t, keyring.Set(store.name, token))
+	time.Sleep(time.Until(expiry(token)) + 100*time.Millisecond)
+	CleanUp(dirs, keyring)
+	assert.Empty(t, keyring.values)
+	assert.Empty(t, linksIn(t, dirs[0]))
+}
+
+// A microservice can answer with a cookie which looks like a new token
+func TestTokenFromAMicroserviceIsChecked(t *testing.T) {
+	for _, valid := range []bool{true, false} {
+		t.Run(fmt.Sprint(valid), func(t *testing.T) {
+			s := newEncryptedSession(t, nil)
+			next := s.platform.issue(time.Hour)
+			s.platform.valid[next] = valid
+			r := New(s.Session, s.token, s.platform, noLog{})
+			transport := &Transport{BaseURL: s.BaseURL, Renewer: r, Base: roundTrip(func(req *http.Request) *http.Response {
+				return &http.Response{StatusCode: 200, Header: http.Header{"Set-Cookie": {"authorization=" + next}}, Body: http.NoBody, Request: req}
+			})}
+			req, _ := http.NewRequest(http.MethodGet, "https://example.com/service/any", nil)
+			req.Header.Set("Authorization", "Bearer "+s.token)
+			resp, err := transport.RoundTrip(req)
+			require.NoError(t, err)
+			assert.Empty(t, resp.Header.Values("Set-Cookie"))
+			want := s.token
+			if valid {
+				want = next
+			}
+			assert.Equal(t, want, r.Current())
+			assert.Equal(t, want, s.Replacement(s.token))
+		})
+	}
+}
+
+func TestWithoutToken(t *testing.T) {
+	for auth, want := range map[string][]string{"Bearer a": {"other=1"}, "bearer a": {"other=1"}, "Basic a": {"authorization=x", "XSRF-TOKEN=y", "other=1"}} {
+		transport := &WithoutToken{Base: roundTrip(func(req *http.Request) *http.Response {
+			return &http.Response{StatusCode: 200, Header: http.Header{"Set-Cookie": {"authorization=x", "XSRF-TOKEN=y", "other=1"}}, Body: http.NoBody}
+		})}
+		req, _ := http.NewRequest(http.MethodGet, "https://example.com", nil)
+		req.Header.Set("Authorization", auth)
+		resp, err := transport.RoundTrip(req)
+		require.NoError(t, err)
+		assert.Equal(t, want, resp.Header.Values("Set-Cookie"), auth)
 	}
 }

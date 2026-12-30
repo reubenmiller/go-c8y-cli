@@ -27,9 +27,16 @@ import (
 // command does not renew it. There is one for each command.
 func (f *Factory) tokenRenewer(cfg *config.Config, baseURL *url.URL, auth authentication.AuthOptions) *tokenrenewal.Renewer {
 	// a command of c8y mcp serve only takes over the token which the platform sends
-	ownerFile := os.Getenv(tokenrenewal.EnvSessionFile)
-	followOnly := !cfg.AutoRenewToken() && ownerFile != ""
-	if (!cfg.AutoRenewToken() && !followOnly) || cfg.DryRun() || f.ownsItsLogin() || baseURL == nil || baseURL.Host == "" ||
+	ownerFile := ""
+	if !cfg.AutoRenewToken() {
+		if ownerFile = os.Getenv(tokenrenewal.EnvSessionFile); ownerFile == "" {
+			return nil
+		}
+	}
+	// So does a dry run. It never signs in, but it can send a lookup, and the
+	// response of it can have the only copy of the new token.
+	followOnly := ownerFile != "" || cfg.DryRun()
+	if f.ownsItsLogin() || baseURL == nil || baseURL.Host == "" ||
 		auth.Token == "" || auth.GetAuthTypes()[0] != authentication.AuthTypeBearer {
 		return nil
 	}
@@ -56,7 +63,7 @@ func (f *Factory) tokenRenewer(cfg *config.Config, baseURL *url.URL, auth authen
 	if f.sessionFileFlag() == "" {
 		session.Password = os.Getenv("C8Y_PASSWORD")
 	}
-	if followOnly {
+	if ownerFile != "" {
 		session.File = ownerFile
 	} else if f.sessionFileFlag() != "" || os.Getenv("C8Y_SESSION") != "" || cfg.GetString(config.SettingsSessionFile) != "" {
 		path := cfg.GetSessionFile()
@@ -82,17 +89,32 @@ func renewalSession(cfg *config.Config, file string, baseURL *url.URL, username 
 		Secure:     cfg.SecureData,
 		StoreToken: cfg.StoreToken(),
 		Encrypt:    cfg.IsEncryptionEnabled(),
-		StateDirs:  []string{filepath.Join(cfg.GetSessionHomeDir(), ".token-renewal")},
+		StateDirs:  TokenRenewalDirs(cfg),
 		// long enough for the login of another command
 		Timeout: time.Minute,
 	}
-	if dir, err := os.UserCacheDir(); err == nil {
-		session.StateDirs = append(session.StateDirs, filepath.Join(dir, "c8y", "token-renewal"))
-	}
 	if cfg.UseKeyring() {
-		session.Keyring = tokenrenewal.SystemKeyring{Timeout: 5 * time.Second}
+		session.Keyring = systemKeyring
 	}
 	return session
+}
+
+var systemKeyring = tokenrenewal.SystemKeyring{Timeout: 5 * time.Second}
+
+// TokenRenewalDirs are the folders with the stored tokens. The second one is used
+// when the first one can not be written.
+func TokenRenewalDirs(cfg *config.Config) []string {
+	dirs := []string{filepath.Join(cfg.GetSessionHomeDir(), ".token-renewal")}
+	if dir, err := os.UserCacheDir(); err == nil {
+		dirs = append(dirs, filepath.Join(dir, "c8y", "token-renewal"))
+	}
+	return dirs
+}
+
+// CleanUpTokens removes the stored tokens of all sessions which have expired. The
+// keyring is only opened when it has such a token, also when the setting is off now.
+func CleanUpTokens(cfg *config.Config) {
+	tokenrenewal.CleanUp(TokenRenewalDirs(cfg), systemKeyring)
 }
 
 // SharedTokenSession returns the session file at path (or its file:// address) for a

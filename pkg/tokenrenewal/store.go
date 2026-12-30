@@ -21,8 +21,13 @@ import (
 // Keyring is the keyring of the operating system
 type Keyring interface {
 	Get(name string) (string, error)
+	// Set replaces the value, so there is one for each session
 	Set(name, value string) error
+	Delete(name string) error
 }
+
+// ErrNotInKeyring there is no such value
+var ErrNotInKeyring = keyring.ErrNotFound
 
 // tokenStore keeps the renewed token for the next commands. C8Y_TOKEN of the
 // terminal still has the old token, and the token of an encrypted session file can
@@ -47,6 +52,8 @@ const (
 	// linkLife is how long a file stays after its new token has expired. A terminal
 	// can still have the first of several tokens which replaced each other.
 	linkLife = 30 * 24 * time.Hour
+	// unknownLife is used for a token without an expiry time
+	unknownLife = 14 * 24 * time.Hour
 	// maxLinks limits how many replacements are followed
 	maxLinks = 50
 )
@@ -112,9 +119,17 @@ func (s *tokenStore) loadKeyring() string {
 
 // save keeps token as the one which replaces the old ones. It returns where.
 func (s *tokenStore) save(token string, expires time.Time, olds ...string) (string, error) {
+	if expires.IsZero() {
+		expires = time.Now().Add(unknownLife)
+	}
 	place := inFile
-	if s.keyring != nil && s.keyring.Set(s.name, token) == nil {
-		place = inKeyring
+	unanswered := false
+	if s.keyring != nil {
+		err := s.keyring.Set(s.name, token)
+		if err == nil {
+			place = inKeyring
+		}
+		unanswered = errors.Is(err, errNoAnswer)
 	}
 	err := errors.New("no folder for the token")
 	for _, dir := range s.dirs {
@@ -124,10 +139,18 @@ func (s *tokenStore) save(token string, expires time.Time, olds ...string) (stri
 		if err = os.MkdirAll(dir, 0o700); err != nil {
 			continue
 		}
-		s.removeExpired(dir)
 		if err = s.writeLinks(dir, place, token, expires, olds); err == nil {
+			if unanswered {
+				// it can still store the token later, so the cleanup looks for it
+				_ = s.writeLinks(dir, inKeyring, token, expires, []string{"unanswered"})
+			}
+			cleanUp(dir, s.keyring)
 			return place, nil
 		}
+	}
+	if place == inKeyring && len(s.keyringLinks()) == 0 {
+		// no command would find it, or remove it later
+		_ = s.keyring.Delete(s.name)
 	}
 	return "", err
 }
@@ -171,19 +194,166 @@ func writeFile(path string, data []byte) error {
 	}
 }
 
-// removeExpired removes the files, of all sessions, whose time is over
-func (s *tokenStore) removeExpired(dir string) {
+// storedTokens is what the files in the folder say about the tokens of one session
+type storedTokens struct {
+	// newest is when the last token expires, and newestKeyring the last one of
+	// the keyring
+	newest, newestKeyring time.Time
+	files, keyring        []storedLink
+}
+
+type storedLink struct {
+	path string
+	end  time.Time
+}
+
+func readLinks(dir string) map[string]*storedTokens {
+	sessions := map[string]*storedTokens{}
 	paths, _ := filepath.Glob(filepath.Join(dir, "*"+linkSuffix))
 	for _, path := range paths {
+		name, _, found := strings.Cut(filepath.Base(path), "-")
 		data, err := os.ReadFile(path)
+		fields := strings.Fields(string(data))
+		if !found || err != nil || len(fields) < 2 {
+			continue
+		}
+		seconds, err := strconv.ParseInt(fields[0], 10, 64)
 		if err != nil {
 			continue
 		}
-		expires, _, _ := strings.Cut(string(data), " ")
-		if seconds, err := strconv.ParseInt(expires, 10, 64); err == nil && time.Now().After(time.Unix(seconds, 0)) {
+		session := sessions[name]
+		if session == nil {
+			session = &storedTokens{}
+			sessions[name] = session
+		}
+		link := storedLink{path: path, end: time.Unix(seconds, 0)}
+		expires := link.end.Add(-linkLife)
+		if expires.After(session.newest) {
+			session.newest = expires
+		}
+		if fields[1] != inKeyring {
+			session.files = append(session.files, link)
+			continue
+		}
+		session.keyring = append(session.keyring, link)
+		if expires.After(session.newestKeyring) {
+			session.newestKeyring = expires
+		}
+	}
+	return sessions
+}
+
+// cleanUp removes what no command can use anymore, for all sessions with a file in
+// dir: the files and the token in the keyring when the last token of the session has
+// expired, and old files of a session which is still used. The files are the only
+// list of the tokens in the keyring, so they stay as long as their token is there.
+// Without a keyring, the sessions with a token in it are left alone.
+func cleanUp(dir string, keyring Keyring) {
+	now := time.Now()
+	remove := func(links []storedLink, all bool) {
+		for _, link := range links {
+			if all || now.After(link.end) {
+				_ = os.Remove(link.path)
+			}
+		}
+	}
+	for name, session := range readLinks(dir) {
+		remove(session.files, now.After(session.newest))
+		if len(session.keyring) == 0 {
+			continue
+		}
+		if now.Before(session.newestKeyring) {
+			// the file of the token which has not expired stays
+			remove(session.keyring, false)
+			continue
+		}
+		if keyring == nil {
+			continue
+		}
+		removed, err := removeFromKeyring(keyring, name)
+		if err != nil {
+			// it does not work now, for example because it is locked
+			keyring = nil
+			// one which never answers would delay each set-session for ever
+			if errors.Is(err, errNoAnswer) {
+				remove(session.keyring, false)
+			}
+		}
+		if removed {
+			remove(session.keyring, true)
+		}
+	}
+	// files of a command which was stopped while it wrote them
+	paths, _ := filepath.Glob(filepath.Join(dir, ".*"+linkSuffix+"-*"+tempSuffix))
+	for _, path := range paths {
+		if info, err := os.Stat(path); err == nil && now.Sub(info.ModTime()) > time.Hour {
 			_ = os.Remove(path)
 		}
 	}
+}
+
+// removeFromKeyring removes a token which has expired. It looks at the token
+// itself, as another command may have stored a new one just now.
+func removeFromKeyring(keyring Keyring, name string) (bool, error) {
+	token, err := keyring.Get(name)
+	if errors.Is(err, ErrNotInKeyring) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if !Expired(token) && !expiry(token).IsZero() {
+		return false, nil
+	}
+	if err := keyring.Delete(name); err != nil && !errors.Is(err, ErrNotInKeyring) {
+		return false, err
+	}
+	return true, nil
+}
+
+// CleanUp removes the stored tokens which have expired, of all sessions
+func CleanUp(dirs []string, keyring Keyring) {
+	for _, dir := range dirs {
+		if filepath.IsAbs(dir) {
+			cleanUp(dir, keyring)
+		}
+	}
+}
+
+// forget removes a token which the platform has ended, after a logout. The token of
+// another login of the session stays.
+func (s *tokenStore) forget(token string, held []string) {
+	links := s.keyringLinks()
+	if s.keyring != nil && len(links) > 0 && s.loadKeyring() == token && s.keyring.Delete(s.name) == nil {
+		for _, link := range links {
+			_ = os.Remove(link.path)
+		}
+	}
+	for _, dir := range s.dirs {
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		for _, old := range held {
+			path := s.link(dir, old)
+			if data, err := os.ReadFile(path); err == nil && strings.Contains(string(data), " "+inFile+" ") {
+				_ = os.Remove(path)
+			}
+		}
+	}
+}
+
+// keyringLinks returns the files which say that the token is in the keyring
+func (s *tokenStore) keyringLinks() []storedLink {
+	var links []storedLink
+	for _, dir := range s.dirs {
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		if session := readLinks(dir)[s.name]; session != nil {
+			links = append(links, session.keyring...)
+		}
+	}
+	return links
 }
 
 // derive returns the key which only a holder of the old token has. A token has a
@@ -238,6 +408,8 @@ type SystemKeyring struct {
 	Timeout time.Duration
 }
 
+var errNoAnswer = errors.New("the keyring did not answer")
+
 const keyringService = "go-c8y-cli session token"
 
 func (k SystemKeyring) Get(name string) (string, error) {
@@ -246,6 +418,11 @@ func (k SystemKeyring) Get(name string) (string, error) {
 
 func (k SystemKeyring) Set(name, value string) error {
 	_, err := k.do(func() (string, error) { return "", keyring.Set(keyringService, name, value) })
+	return err
+}
+
+func (k SystemKeyring) Delete(name string) error {
+	_, err := k.do(func() (string, error) { return "", keyring.Delete(keyringService, name) })
 	return err
 }
 
@@ -263,6 +440,6 @@ func (k SystemKeyring) do(call func() (string, error)) (string, error) {
 	case res := <-done:
 		return res.value, res.err
 	case <-time.After(k.Timeout):
-		return "", fmt.Errorf("the keyring did not answer within %s", k.Timeout)
+		return "", fmt.Errorf("%w within %s", errNoAnswer, k.Timeout)
 	}
 }

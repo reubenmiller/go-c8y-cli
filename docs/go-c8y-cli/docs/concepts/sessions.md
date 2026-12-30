@@ -199,7 +199,7 @@ Other programs which read `C8Y_TOKEN` don't get the new token. Their token is re
 
 ### Sign in again
 
-A command renews the token when the expiry time of the token has passed, or when the platform refuses it with a 401. It does this once. Before a login, **c8y** asks the platform with `GET /user/currentUser` whether it really refuses the token. So a wrong clock, or a request which gets a 401 for another reason, does not cause a login. A refused request is sent again once, also a `POST`, as the platform did nothing with it. A dry run (`--dry`) never renews.
+A command renews the token when the expiry time of the token has passed, or when the platform refuses it with a 401. It does this once. Before a login, **c8y** asks the platform with `GET /user/currentUser` whether it really refuses the token. So a wrong clock, or a request which gets a 401 for another reason, does not cause a login. A refused request is sent again once, also a `POST`, as the platform did nothing with it. A dry run (`--dry`) never signs in. It only takes over a new token which the platform sends, as some dry runs look up an object first.
 
 The new token comes from one of these, in this order:
 
@@ -248,6 +248,22 @@ c8y settings update storage.useKeyring false
 
 Only the token is kept this way, never the password or the passphrase. Nothing is kept when `storage.storeToken` is `false`.
 
+**c8y** removes what it does not need anymore:
+
+* The keyring has one token for each session, and a renewal replaces it.
+* `set-session`, and each renewal, remove the tokens of all sessions which have expired, from the keyring and from the folder.
+* `c8y currentuser logout` removes the token of its session.
+
+### Security of renewed tokens
+
+A renewed token keeps you signed in, and it does the same for someone who has stolen it:
+
+* **A stolen token can work for longer.** The platform sends the new token to whoever uses the token first after the renewal timeout. So a stolen token can be renewed until the absolute timeout of the session, for example 14 days. Without the renewal, it works until it expires, for example 2 days. If a token got into the wrong hands, run `c8y currentuser logout`. If your own token is refused already, an administrator can log out all users of the tenant.
+* **A valid token is stored outside of an encrypted session file.** Until it expires, other programs which run as your user can usually read it from the keyring, also when you have closed your terminals. If you use the file instead, a program needs an old token of the session to read it.
+* **An old token still has a value.** Someone who has an old token, for example from a log, and also a copy of the folder `.token-renewal`, can read the new token if it is in a file. Don't share an old token.
+
+For a sensitive tenant, [turn the renewal off](#turn-it-off) in your terminal, and run `set-session --clear`. The token then only works until it expires, and it is not stored in the keyring or in the folder.
+
 ### Environment variables only (CI)
 
 With `C8Y_HOST`, `C8Y_TOKEN`, `C8Y_USER` and `C8Y_PASSWORD` and no session file, an expired token is renewed with these values. The new token is only kept in memory, so each command signs in again until `C8Y_TOKEN` has a new token. The same is true when `storage.storeToken` is `false`.
@@ -256,7 +272,7 @@ After a refused login, a corrected `C8Y_PASSWORD` is only used once `C8Y_TOKEN` 
 
 ### Programs and extensions
 
-A command which starts an extension renews an expired token first. Other programs which read `C8Y_TOKEN` keep the old token. Use `c8y sessions login` to get a new one for them. `c8y mcp serve` renews the token of its own session, and shares a new token from the platform with your terminals.
+A command which starts an extension renews an expired token first. If the platform replaces the token during a request of the extension itself, the new token is lost, and the next command signs in again. Other programs which read `C8Y_TOKEN` keep the old token. Use `c8y sessions login` to get a new one for them. `c8y mcp serve` renews the token of its own session, and shares a new token from the platform with your terminals.
 
 ### Turn it off
 

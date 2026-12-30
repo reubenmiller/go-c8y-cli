@@ -13,6 +13,9 @@ import (
 // request again. A larger request is not sent again.
 const maxReplayBody = 32 << 20
 
+// logoutPath ends the session of the token
+const logoutPath = "/user/logout"
+
 // Transport sends the requests with the token of the session, takes over a token
 // which the platform sends in place of it, renews an expired token before a
 // request, and sends a refused request once again with a new one.
@@ -32,7 +35,7 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	sent, found := strings.CutPrefix(req.Header.Get("Authorization"), "Bearer ")
 	current := t.Renewer.Current()
 	if !found || !t.Renewer.Holds(sent) || !strings.EqualFold(req.URL.Host, t.BaseURL.Host) {
-		return t.Base.RoundTrip(req)
+		return (&WithoutToken{Base: t.Base}).RoundTrip(req)
 	}
 
 	token := current
@@ -58,6 +61,9 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	resp.Request = req
 	t.follow(resp, token)
+	if req.Method == http.MethodPost && req.URL.Path == logoutPath && resp.StatusCode < 300 {
+		t.Renewer.Forget(token)
+	}
 	if resp.StatusCode != http.StatusUnauthorized {
 		return resp, nil
 	}
@@ -92,7 +98,9 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 // request
 func (t *Transport) follow(resp *http.Response, sent string) {
 	if token := replacement(resp, sent); token != "" {
-		t.Renewer.Follow(resp.Request.Context(), sent, token)
+		// the response of a microservice can have a cookie of its own
+		check := strings.HasPrefix(resp.Request.URL.Path, "/service/")
+		t.Renewer.Follow(resp.Request.Context(), sent, token, check)
 	}
 }
 

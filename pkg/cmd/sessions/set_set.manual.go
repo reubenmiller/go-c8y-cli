@@ -246,6 +246,7 @@ func (n *CmdSet) RunE(cmd *cobra.Command, args []string) error {
 
 	// Note: Decrypt after checking for encryption
 	token := cfg.MustGetToken(true)
+	cmdutil.CleanUpTokens(cfg)
 	// another command may have a newer token, which it could not write to the file
 	shared, renewable := cmdutil.SharedTokenSession(cfg, cfg.GetSessionFile(), baseURL, client.Username)
 	if n.ClearToken {

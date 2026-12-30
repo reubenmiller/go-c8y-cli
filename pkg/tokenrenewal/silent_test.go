@@ -5,6 +5,7 @@ package tokenrenewal_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -318,4 +319,124 @@ func TestReplacedTokenIsNotShown(t *testing.T) {
 		assert.NotContains(t, string(data), second, path)
 		return nil
 	}))
+}
+
+// Starting a session removes the stored tokens of other sessions which have expired,
+// and a logout the one of its session
+func TestCommandsRemoveStoredTokens(t *testing.T) {
+	stored := func(s *terminal) string { return filepath.Join(s.home, ".token-renewal") }
+	for name, args := range map[string][]string{
+		"set":   {"sessions", "set", "--shell", "bash", "--session"},
+		"login": {"sessions", "login", "--shell", "bash", "--mode", "dev", "--from-file"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newPlatform(t)
+			s := newEncryptedTerminal(t, p, p.issueRenewable())
+			s.env["C8Y_PASSPHRASE"] = passphrase
+			require.NoError(t, os.MkdirAll(stored(s), 0o700))
+			// the file of a token which expired a minute ago. It has a time 30 days later
+			line := fmt.Sprintf("%d file 00\n", time.Now().Add(30*24*time.Hour-time.Minute).Unix())
+			require.NoError(t, os.WriteFile(filepath.Join(stored(s), "0a-0b.token"), []byte(line), 0o600))
+			res := s.run(append(args, s.file)...)
+			require.Equal(t, 0, res.code, res.err)
+			assert.Empty(t, links(t, stored(s)))
+		})
+	}
+	t.Run("logout", func(t *testing.T) {
+		p := newPlatform(t)
+		s := newEncryptedTerminal(t, p, p.issueRenewable())
+		p.passRenewalTimeout()
+		require.Equal(t, 0, s.run(list...).code)
+		require.Len(t, links(t, stored(s)), 1)
+		res := s.run("currentuser", "logout", "--force")
+		require.Equal(t, 0, res.code, res.err)
+		assert.Empty(t, links(t, stored(s)))
+	})
+}
+
+func links(t *testing.T, dir string) []string {
+	t.Helper()
+	paths, err := filepath.Glob(filepath.Join(dir, "*.token"))
+	require.NoError(t, err)
+	return paths
+}
+
+// A dry run sends the lookup of an upsert. Its response can have the new token, which
+// an agent of c8y mcp serve must not get, and which the session still needs.
+func TestReplacedTokenInADryRun(t *testing.T) {
+	for name, agent := range map[string]bool{"user": false, "agent": true} {
+		t.Run(name, func(t *testing.T) {
+			p := newPlatform(t)
+			first := p.issueRenewable()
+			user := newEncryptedTerminal(t, p, first)
+			term := user
+			if agent {
+				term = newTerminal(t, p, first, map[string]any{"token": nil, "password": nil})
+				term.env["C8Y_SESSION_HOME"], term.env["HOME"] = user.home, user.home
+				term.env["C8Y_SETTINGS_SESSION_AUTORENEWTOKEN"] = "false"
+				term.env[tokenrenewal.EnvSessionFile] = user.file
+			}
+			p.passRenewalTimeout()
+			res := term.run("devices", "services", "upsert", "--device", "1", "--name", "dev01", "--serviceType", "systemd", "--status", "up", "--createOnly", "--dry", "--outputTemplate", "response.header")
+			require.Equal(t, 0, res.code, res.err)
+			p.mu.Lock()
+			second := p.replaced[first]
+			p.mu.Unlock()
+			require.NotEmpty(t, second, "the lookup was sent")
+			assert.Contains(t, res.out, "Content-Type")
+			assert.NotContains(t, res.out+res.err, second)
+			assert.NotContains(t, res.out+res.err, "xsrf-value")
+
+			p.endGrace()
+			assert.Equal(t, 0, user.run(list...).code, "the session is still signed in")
+			noLogin(t, p)
+
+			// an expired token is not renewed by a dry run
+			p.mu.Lock()
+			p.valid = map[string]bool{}
+			p.mu.Unlock()
+			term.run("devices", "services", "upsert", "--device", "1", "--name", "dev01", "--serviceType", "systemd", "--status", "up", "--createOnly", "--dry")
+			noLogin(t, p)
+		})
+	}
+}
+
+// Without the renewal, a new token is not taken over, and not shown either
+func TestReplacedTokenIsNotShownWithoutRenewal(t *testing.T) {
+	for _, dry := range []string{"false", "true"} {
+		p := newPlatform(t)
+		first := p.issueRenewable()
+		s := newTerminal(t, p, first, nil)
+		s.env["C8Y_SETTINGS_SESSION_AUTORENEWTOKEN"] = "false"
+		p.passRenewalTimeout()
+		res := s.run("devices", "services", "upsert", "--device", "1", "--name", "dev01", "--serviceType", "systemd", "--status", "up",
+			"--createOnly", "--dry="+dry, "--force", "--debug", "--outputTemplate", "response.header")
+		p.mu.Lock()
+		second := p.replaced[first]
+		p.mu.Unlock()
+		require.NotEmpty(t, second, res.err)
+		assert.NotContains(t, res.out+res.err, second)
+	}
+}
+
+// The terminal still has the old token, but a dry run uses the new one
+func TestStoredTokenIsHiddenInADryRun(t *testing.T) {
+	p := newPlatform(t)
+	first := p.issueRenewable()
+	s := newEncryptedTerminal(t, p, first)
+	p.passRenewalTimeout()
+	require.Equal(t, 0, s.run(list...).code)
+	p.mu.Lock()
+	second := p.replaced[first]
+	p.mu.Unlock()
+	require.NotEmpty(t, second)
+	for _, format := range []string{"markdown", "json", "dump", "curl"} {
+		t.Run(format, func(t *testing.T) {
+			res := s.run("devices", "create", "--name", "a", "--dry", "--dryFormat", format, "--debug")
+			require.Equal(t, 0, res.code, res.err)
+			assert.Contains(t, res.out+res.err, "Bearer {token}")
+			assert.NotContains(t, res.out+res.err, first)
+			assert.NotContains(t, res.out+res.err, second)
+		})
+	}
 }

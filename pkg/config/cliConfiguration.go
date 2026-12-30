@@ -2500,6 +2500,9 @@ func (c *Config) HideSensitiveInformationIfActive(client *ClientSession, message
 	return c.HideSensitiveInformation(client, message)
 }
 
+// a token is long, so a text such as "Bearer token" stays as it is
+var bearerAuthMatcher = regexp.MustCompile(`(Bearer) +[A-Za-z0-9._~+/=-]{20,}`)
+
 func (c *Config) HideSensitiveInformation(client *ClientSession, message string) string {
 	if client == nil {
 		return message
@@ -2528,6 +2531,8 @@ func (c *Config) HideSensitiveInformation(client *ClientSession, message string)
 
 	basicAuthMatcher := regexp.MustCompile(`(Basic)\s+[A-Za-z0-9=]+`)
 	message = basicAuthMatcher.ReplaceAllString(message, "$1 {base64 tenant/username:password}")
+	// also a token which replaced the one of the session
+	message = bearerAuthMatcher.ReplaceAllString(message, "$1 {token}")
 
 	return message
 }

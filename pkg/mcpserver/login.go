@@ -176,6 +176,13 @@ func (l *InteractiveLogin) login(ctx context.Context, secrets LoginSecrets) erro
 			return err
 		}
 	}
+	if l.Provider != "" || l.SessionFile == "" {
+		// the commands can not store a new token, so the platform must not replace it
+		if cmd.Env == nil {
+			cmd.Env = os.Environ()
+		}
+		cmd.Env = append(cmd.Env, envNoTokenRenewal)
+	}
 	stdout := &bytes.Buffer{}
 	cmd.Stdout = stdout
 	if err := cmd.Run(); err != nil {

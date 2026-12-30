@@ -85,6 +85,29 @@ When the platform sends a new token in place of the token of the session, the co
 - **WHEN** a command gets a new token with `--debug` and with the cache on
 - **THEN** the new token is in no output, log or cache file
 
+#### Scenario: Dry run
+- **WHEN** a command with `--dry` sends a lookup, and the response has a new token
+- **THEN** the token is kept for the next commands and is in no output, and there is no login
+
+#### Scenario: Renewal turned off
+- **WHEN** a command does not take over new tokens, and a response has one
+- **THEN** the new token is in no output, log or cache file
+
+### Requirement: Remove stored tokens
+A stored token SHALL be removed from the keyring and from the folder of c8y after it has expired, also when its session is not used anymore. The keyring SHALL have at most one token for each session.
+
+#### Scenario: A session which is not used anymore
+- **WHEN** the stored token of a session has expired, and `set-session` runs for another session
+- **THEN** its token and its files are removed, and the tokens of other sessions stay
+
+#### Scenario: The keyring is locked
+- **WHEN** the keyring cannot be opened during the cleanup
+- **THEN** the file which names the token stays, and a later cleanup removes both
+
+#### Scenario: Logout
+- **WHEN** `c8y currentuser logout` ends the session of the stored token
+- **THEN** the token is removed
+
 ### Requirement: Keep the renewed token of a session
 When the platform sent the renewed token, or the passphrase had to be asked for, it SHALL be kept for the next commands: in the keyring of the operating system, or, when there is none or `storage.useKeyring` is `false`, in a file which is encrypted with the old token. It SHALL never be written to a file as plain text. A command whose token was not replaced SHALL not open the keyring.
 

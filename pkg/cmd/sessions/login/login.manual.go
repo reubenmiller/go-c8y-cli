@@ -854,6 +854,7 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 			authType = authentication.AuthTypeNone
 		}
 
+		cmdutil.CleanUpTokens(cfg)
 		// another command may have a newer token, which it could not write to the file
 		sharedFile := session.Path
 		if sharedFile == "" {
