@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -182,11 +181,14 @@ func NewCmdLogin(f *cmdutil.Factory) *CmdLogin {
 
 func (n *CmdLogin) FromStdin(format string, args []string) (*c8ysession.CumulocitySession, error) {
 	session, err := n.FromReader(bufio.NewReader(os.Stdin), format)
+	if err != nil {
+		return nil, err
+	}
 
 	if session.SessionUri == "" {
 		session.SessionUri = "stdin://host"
 	}
-	return session, err
+	return session, nil
 }
 
 func (n *CmdLogin) FromEnv() (*c8ysession.CumulocitySession, error) {
@@ -380,14 +382,11 @@ func (n *CmdLogin) runProviderWithStdin(argv []string, env []string, format stri
 		}
 	}
 
-	if client, err := n.factory.ClientSession(); err == nil {
-		if cfg.HideSensitive() {
-			log.Infof("Parsing session provider output: %s", cfg.HideSensitiveInformation(&client, strings.TrimSpace(string(output))))
-		} else {
-			log.Infof("Parsing session provider output: %s", strings.TrimSpace(string(output)))
-		}
+	if cfg.HideSensitive() {
+		// The output is not parsed yet, so it is not known where its secrets are
+		log.Infof("Parsing session provider output. format=%s, size=%d (the content is hidden)", format, len(output))
 	} else {
-		log.Infof("Parsing session provider output")
+		log.Infof("Parsing session provider output: %s", strings.TrimSpace(string(output)))
 	}
 	return n.FromReader(bytes.NewReader(output), format)
 }
@@ -630,14 +629,17 @@ func (n *CmdLogin) FromViper(v *viper.Viper) (*c8ysession.CumulocitySession, err
 }
 
 func (n *CmdLogin) FromFile(file string, format string) (*c8ysession.CumulocitySession, error) {
+	cfg, err := n.factory.Config()
+	if err != nil {
+		return nil, err
+	}
 	v := viper.New()
 	if format != "" {
 		v.SetConfigType(format)
 	}
 	v.SetConfigFile(file)
-	err := v.ReadInConfig()
-	if err != nil {
-		return nil, err
+	if err := v.ReadInConfig(); err != nil {
+		return nil, cfg.HideParseError(err)
 	}
 
 	session, err := n.FromViper(v)
@@ -648,13 +650,16 @@ func (n *CmdLogin) FromFile(file string, format string) (*c8ysession.CumulocityS
 }
 
 func (n *CmdLogin) FromReader(r io.Reader, format string) (*c8ysession.CumulocitySession, error) {
+	cfg, err := n.factory.Config()
+	if err != nil {
+		return nil, err
+	}
 	v := viper.New()
 	if format != "" {
 		v.SetConfigType(format)
 	}
-	err := v.ReadConfig(r)
-	if err != nil {
-		return nil, fmt.Errorf("invalid session format. expected_format=%s. error=%w", format, err)
+	if err := v.ReadConfig(r); err != nil {
+		return nil, fmt.Errorf("invalid session format. expected_format=%s. error=%w", format, cfg.HideParseError(err))
 	}
 
 	return n.FromViper(v)
@@ -794,17 +799,8 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 		return cmderrors.NewUserError("invalid session. host is empty")
 	}
 
-	if sessionContents, err := json.Marshal(session); err == nil {
-
-		if client, err := n.factory.ClientSession(); err == nil {
-			if cfg.HideSensitive() {
-				log.Infof("Received session from external source:\n%s\n", cfg.HideSensitiveInformation(&client, string(sessionContents)))
-			} else {
-				cfg.Logger.Infof("Received session from external source:\n%s\n", sessionContents)
-			}
-		} else {
-			log.Infof("Received session from external source")
-		}
+	if sessionContents, err := session.LogText(cfg); err == nil {
+		log.Infof("Received session from external source:\n%s\n", sessionContents)
 	}
 
 	if session.SessionUri != "" {
@@ -906,6 +902,7 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 		if handler.TOTPCode == "" {
 			handler.TOTPCode = n.TFACode
 		}
+		handler.LogSensitive = !cfg.HideSensitive()
 		handler.SetLogger(log)
 		log.Infof("User preference for login type: %s", handler.LoginType)
 		if err := handler.Run(); err != nil {

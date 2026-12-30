@@ -185,7 +185,7 @@ func CheckEncryption(IO *iostreams.IOStreams, cfg *config.Config, client *config
 	return nil
 }
 
-func GetCommandLineArgs() string {
+func GetCommandLineArgs(args []string) string {
 	buf := bytes.Buffer{}
 
 	escapeQuotesWindows := func(value string) string {
@@ -200,7 +200,7 @@ func GetCommandLineArgs() string {
 		quoter = escapeQuotesWindows
 	}
 
-	for _, arg := range os.Args[1:] {
+	for _, arg := range args {
 		if strings.Contains(arg, " ") {
 			if strings.HasPrefix(arg, "-") {
 				if index := strings.Index(arg, "="); index > -1 {
