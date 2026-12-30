@@ -181,11 +181,14 @@ func NewCmdLogin(f *cmdutil.Factory) *CmdLogin {
 
 func (n *CmdLogin) FromStdin(format string, args []string) (*c8ysession.CumulocitySession, error) {
 	session, err := n.FromReader(bufio.NewReader(os.Stdin), format)
+	if err != nil {
+		return nil, err
+	}
 
 	if session.SessionUri == "" {
 		session.SessionUri = "stdin://host"
 	}
-	return session, err
+	return session, nil
 }
 
 func (n *CmdLogin) FromEnv() (*c8ysession.CumulocitySession, error) {

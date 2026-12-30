@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -47,6 +48,8 @@ type loginShell struct {
 	home string
 	host string
 	env  map[string]string
+	// stdin is piped to the command, if it is set
+	stdin string
 }
 
 func newLoginShell(t *testing.T) *loginShell {
@@ -109,6 +112,9 @@ func (s *loginShell) run(args ...string) (stdout string, stderr string, code int
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
 	for k, v := range s.env {
 		cmd.Env = append(cmd.Env, k+"="+v)
+	}
+	if s.stdin != "" {
+		cmd.Stdin = strings.NewReader(s.stdin)
 	}
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
@@ -304,4 +310,29 @@ func TestSessionsSetHidesTOTPCode(t *testing.T) {
 	shell.env[loginSettingHide] = "false"
 	_, stderr, _ = shell.run(args...)
 	assert.Regexp(t, `Setting totp code: \d{6}`, stderr)
+}
+
+func TestLoginFromStdin(t *testing.T) {
+	t.Parallel()
+	args := []string{"sessions", "login", "--shell", "bash", "--mode", "dev", "--from-stdin", "--format", "json", "--verbose"}
+
+	t.Run("valid", func(t *testing.T) {
+		shell := newLoginShell(t)
+		shell.stdin = fmt.Sprintf(`{"host":%q,"tenant":"t1","username":"peter","password":%q}`, shell.host, loginPassword)
+		stdout, stderr, code := shell.run(args...)
+		require.Equal(t, 0, code, stderr)
+		assert.Contains(t, stdout, "C8Y_TOKEN")
+		assert.Contains(t, stdout, "stdin://host")
+		assertHidden(t, stderr, loginPassword)
+	})
+	t.Run("invalid", func(t *testing.T) {
+		shell := newLoginShell(t)
+		shell.stdin = `{"password":"` + loginPassword
+		stdout, stderr, code := shell.run(args...)
+		assert.NotEqual(t, 0, code)
+		assert.Empty(t, stdout)
+		assert.NotContains(t, stderr, "panic")
+		assert.Contains(t, stderr, "invalid session format")
+		assertHidden(t, stderr, loginPassword)
+	})
 }
