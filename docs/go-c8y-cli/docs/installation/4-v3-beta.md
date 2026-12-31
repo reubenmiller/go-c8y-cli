@@ -89,6 +89,12 @@ export C8Y_SESSION_HOME="$HOME/.cumulocity-v3"
 
 Version 3 renews the token of a session when it has expired or was revoked, and saves the new token in the session file. In version 2 the command fails until you run `set-session` again. See [Renewal of session tokens](../concepts/sessions.md#renewal-of-session-tokens), also for how to turn it off.
 
+## `--session` uses only the given session
+
+`--session` can now unlock an encrypted session file, and use a session from a password manager. See [Use another session for one command](/docs/concepts/sessions/#use-another-session-for-one-command).
+
+This also changes what it takes from your terminal. In version 2 the mode and the login type of the active session were used, so a command with `--session prod.json` could delete data when the terminal had the mode `dev`. Now they are ignored. If your script sets `C8Y_MODE` for a command with `--session`, use `--sessionMode` instead. If the session can't be loaded, the command stops with exit code 102 or 108 and sends no request.
+
 ## Known problem on Windows
 
 The betas are built with Go 1.27, which has an open problem on 64-bit Windows: the recovery from an exception can write below a goroutine stack and corrupt the memory of the program ([golang/go#81238](https://github.com/golang/go/issues/81238)). If `c8y.exe` crashes with a memory fault, report it with the output.

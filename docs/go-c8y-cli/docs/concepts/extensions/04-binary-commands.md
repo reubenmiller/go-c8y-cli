@@ -225,7 +225,15 @@ sessionProviders:
     format: json
 ```
 
-Both must be set. c8y runs them with the same environment and secrets as `exec`, but without stdin, so they must not prompt the user. If they fail, they should exit with a non-zero exit code and write the reason as the last line of stderr, which is shown to the user.
+The same commands let the user give the address of a session to any command, for example `c8y devices list --session "bitwarden://<id>"`. c8y finds the provider by the scheme of the `sessionUri`, which is the name of the provider by default. Declare `schemes` if yours is different:
+
+```yaml title="file: extension.yaml"
+sessionProviders:
+  - name: onepassword
+    schemes: [op]           # op://<vault>/<item>
+```
+
+`list` and `select` must both be set. c8y runs them with the same environment and secrets as `exec`, but without stdin, so they must not prompt the user. If they fail, they should exit with a non-zero exit code and write the reason as the last line of stderr, which is shown to the user.
 
 The `list` command gets the arguments the user configured for the provider (for example `c8y mcp serve --sessionProvider "bitwarden --folder c8y"`), and prints a json array:
 

@@ -334,6 +334,26 @@ c8y settings update session.provider.secrets BW_SESSION
 
 </CodeExample>
 
+## Use another session for one command
+
+`--session` runs one command with another session. The session of your terminal stays active:
+
+<CodeExample>
+
+```bash
+c8y devices list --session my-tenant.json
+c8y devices list --session "bitwarden://3f0b9d4e-1c2a-4f5b-9e8d-7a6b5c4d3e2f"
+```
+
+</CodeExample>
+
+The value is a session file, or the address (`sessionUri`) of a session in a password manager. `c8y sessions list --from-extension bitwarden` shows the addresses. The extension of the password manager has to be installed.
+
+* **Encrypted session files**: the passphrase comes from `C8Y_PASSPHRASE`, else from the pin entry command (`c8y settings update pinEntry <command>`), else you are asked in the terminal. In CI mode only `C8Y_PASSPHRASE` is used.
+* **Password managers**: **c8y** signs in for each command, and does not keep the token. Sessions which sign in with a browser need `set-session`. A session without a mode can only read data. If the login is refused, the session is not tried again for one minute.
+* **Only the given session is used**, also its mode. `C8Y_MODE` and `C8Y_SETTINGS_LOGIN_TYPE` of the terminal are ignored. Use `--sessionMode` to change the mode for one command.
+* If the session can't be loaded, the command stops before it sends a request.
+
 ## Activate a session (manually)
 
 If you can't use the `set-session` shell helper, then you can run the command directly along with the associated shell built-in functions which will set the required environment variables. Each shell has a slightly different way of doing this, so make sure you select the method appropriate to your shell

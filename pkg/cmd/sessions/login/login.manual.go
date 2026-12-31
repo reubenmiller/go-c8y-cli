@@ -848,6 +848,11 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 		}
 		log.Infof("User flag login type: %s", loginType)
 
+		nonInteractive := config.IsLoginNonInteractive()
+		if nonInteractive && (loginType == logintype.Browser || loginType == logintype.Device || loginType == logintype.OAuth2) {
+			return cmderrors.NewUserError(fmt.Sprintf("the login type %s needs a browser. Activate the session with set-session instead", loginType))
+		}
+
 		// Set default auth mode based on login type
 		switch loginType {
 		case logintype.OAuth2Internal, logintype.OAuth2, logintype.Device, logintype.Browser, logintype.Certificate:
@@ -927,7 +932,11 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 		handler.LogSensitive = !cfg.HideSensitive()
 		handler.SetLogger(log)
 		log.Infof("User preference for login type: %s", handler.LoginType)
-		if err := handler.Run(); err != nil {
+		err = handler.Run()
+		if nonInteractive && handler.Refused && handler.Session().Token == "" {
+			return cmderrors.NewUserErrorWithExitCode(cmderrors.ExitUnauthorized401, "the platform refused the user or the password of the session")
+		}
+		if err != nil {
 			return err
 		}
 		client = handler.Session()
@@ -957,6 +966,9 @@ func (n *CmdLogin) RunE(cmd *cobra.Command, args []string) error {
 		session.Mode = n.Mode
 	}
 
+	if config.IsLoginNonInteractive() && (session.Mode == "" || !config.IsSessionModeValid(session.Mode, cfg.IsCIMode())) {
+		session.Mode = config.SessionModeProduction.String()
+	}
 	if session.Mode == "" || !config.IsSessionModeValid(session.Mode, cfg.IsCIMode()) {
 		// prompt the user for a value
 		modeOptions := config.GetSessionModeCompletionHelp()

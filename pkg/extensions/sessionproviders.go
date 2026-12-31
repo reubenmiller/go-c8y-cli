@@ -96,6 +96,33 @@ func ResolveSessionProvider(providers []InstalledSessionProvider, ref string) (*
 	return nil, fmt.Errorf("%w %q, it is provided by more than one extension. Use one of: %s", ErrAmbiguousSessionProvider, ref, strings.Join(providerRefs(matches), ", "))
 }
 
+// ResolveSessionURI finds the session provider which has the scheme of the sessionUri
+func ResolveSessionURI(providers []InstalledSessionProvider, uri string) (*InstalledSessionProvider, error) {
+	scheme, _, _ := strings.Cut(uri, "://")
+	scheme = strings.ToLower(scheme)
+	matches := []InstalledSessionProvider{}
+	known := []string{}
+	for _, p := range providers {
+		for _, s := range p.Provider.URISchemes() {
+			known = append(known, s+"://")
+			if s == scheme {
+				matches = append(matches, p)
+				break
+			}
+		}
+	}
+	switch len(matches) {
+	case 0:
+		if len(known) == 0 {
+			known = []string{"<none>"}
+		}
+		return nil, fmt.Errorf("%w for %s://. known=%s. Install the extension which provides these sessions, or update it", ErrUnknownSessionProvider, scheme, strings.Join(known, ", "))
+	case 1:
+		return &matches[0], nil
+	}
+	return nil, fmt.Errorf("%w for %s://, it is used by more than one extension: %s", ErrAmbiguousSessionProvider, scheme, strings.Join(providerRefs(matches), ", "))
+}
+
 // SessionProviderCompletions returns the completion values for the providers, in the format
 // "<ref>\t<description>". The short name is used when it is unique, otherwise the qualified reference
 func SessionProviderCompletions(providers []InstalledSessionProvider) []string {
