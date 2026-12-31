@@ -21,6 +21,7 @@ type outputPause struct {
 	count   int // number of pauses which are not resumed
 	outputs []*progressOutput
 	held    []heldOutput
+	midLine bool // the last output of AfterPrompt did not end its line
 }
 
 // heldOutput was written during a pause
@@ -33,6 +34,8 @@ type heldOutput struct {
 // jobs, which can run while another job asks the user. What is written during a
 // pause (see PauseOutput) is only shown after it, in the same order. w is
 // returned as is when it is not a terminal, as a prompt is not disturbed then.
+// Outside of a pause it is written above the progress bars, which would otherwise
+// erase it when they are drawn again.
 func (s *IOStreams) AfterPrompt(w io.Writer, isTTY bool) io.Writer {
 	if !isTTY {
 		return w
@@ -53,7 +56,35 @@ func (a *afterPromptWriter) Write(b []byte) (int, error) {
 		p.held = append(p.held, heldOutput{a.w, bytes.Clone(b)})
 		return len(b), nil
 	}
-	return a.w.Write(b)
+	if len(b) == 0 {
+		return a.w.Write(b)
+	}
+	for _, o := range p.outputs {
+		if len(o.frame) > 0 {
+			o.pending = append(o.pending[:0], o.frame...)
+			_ = o.clear()
+		}
+	}
+	n, err := p.write(a.w, b)
+	p.drawPending()
+	return n, err
+}
+
+func (p *outputPause) write(w io.Writer, b []byte) (int, error) {
+	p.midLine = !bytes.HasSuffix(b, []byte("\n"))
+	return w.Write(b)
+}
+
+// drawPending shows the bars which were not drawn, unless they would be on the
+// same line as other output.
+func (p *outputPause) drawPending() {
+	if p.midLine {
+		return
+	}
+	for _, o := range p.outputs {
+		_ = o.draw(o.pending)
+		o.pending = o.pending[:0]
+	}
 }
 
 // PauseOutput removes the unfinished progress bars from the terminal, and shows
@@ -65,9 +96,10 @@ func (s *IOStreams) PauseOutput() (resume func()) {
 	defer p.mu.Unlock()
 	p.count++
 	if p.count == 1 {
+		p.midLine = false // the prompt ends the line
 		for _, o := range p.outputs {
 			o.pending = append(o.pending[:0], o.frame...)
-			o.clear()
+			_ = o.clear()
 		}
 	}
 	return sync.OnceFunc(func() {
@@ -78,13 +110,12 @@ func (s *IOStreams) PauseOutput() (resume func()) {
 			return
 		}
 		for _, h := range p.held {
-			_, _ = h.w.Write(h.data)
+			_, _ = p.write(h.w, h.data)
 		}
 		p.held = nil
+		p.drawPending()
 		active := p.outputs[:0]
 		for _, o := range p.outputs {
-			_ = o.draw(o.pending)
-			o.pending = nil
 			if !o.finished {
 				active = append(active, o)
 			}
@@ -100,7 +131,7 @@ type progressOutput struct {
 	pause    *outputPause
 	w        io.Writer
 	frame    []byte // the frame on the terminal
-	pending  []byte // the last frame which was not drawn because of a pause
+	pending  []byte // the last frame which was not drawn, see outputPause
 	finished bool
 }
 
@@ -137,7 +168,7 @@ func (o *progressOutput) Write(b []byte) (int, error) {
 		// terminal: draw does it instead
 		return len(b), nil
 	}
-	if o.pause.count > 0 {
+	if o.pause.count > 0 || o.pause.midLine {
 		o.pending = append(o.pending[:0], b...)
 		return len(b), nil
 	}

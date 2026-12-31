@@ -123,7 +123,35 @@ func Test_AfterPromptHoldsOutput(t *testing.T) {
 	}
 	resume()
 	write(messages, "done\n")
-	if got, want := out.String(), "row 1\nrow 2\ndeleted\nrow 3\nbar\ndone\n"; got != want {
+	if got, want := out.String(), "row 1\nrow 2\ndeleted\nrow 3\nbar\n\x1b[1A\x1b[Jdone\nbar\n"; got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+// Output is written above the bars in progress, which are drawn again once its
+// line is complete.
+func Test_AfterPromptWritesAboveBars(t *testing.T) {
+	out := &syncBuffer{}
+	s := &IOStreams{}
+	bar := s.outputPause.newOutput(out)
+	results := s.AfterPrompt(out, true)
+	write := func(w io.Writer, v string) { _, _ = w.Write([]byte(v)) }
+
+	write(bar, "bar 1\n")
+	write(results, "row 1\n")
+	write(bar, "\x1b[1A\x1b[J")
+	write(bar, "bar 2\n")
+	write(results, "row")
+	write(bar, "\x1b[1A\x1b[J")
+	write(bar, "bar 3\n") // not on the line of the row
+	write(results, " 2\n")
+	bar.finish()
+	write(results, "row 3\n")
+
+	const clear = "\x1b[1A\x1b[J"
+	want := "bar 1\n" + clear + "row 1\nbar 1\n" + clear + "bar 2\n" +
+		clear + "row 2\nbar 3\nrow 3\n"
+	if got := out.String(); got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }
