@@ -38,6 +38,13 @@ func TerminalPassphrase(label string, validate func(string) error) (string, erro
 	signal.Notify(interrupted, os.Interrupt)
 	defer signal.Stop(interrupted)
 
+	// The echo is off before the prompt is shown, else an answer which comes at once
+	// (e.g. pasted) would be visible
+	defer func() { _ = term.Restore(fd, state) }()
+	if err := hideInput(fd); err != nil {
+		return "", fmt.Errorf("%w. %s", ErrNoTerminal, err)
+	}
+
 	type answer struct {
 		text []byte
 		err  error
@@ -52,7 +59,6 @@ func TerminalPassphrase(label string, validate func(string) error) (string, erro
 		var got answer
 		select {
 		case <-interrupted:
-			_ = term.Restore(fd, state)
 			fmt.Fprintln(out)
 			return "", ErrorUserCancelled
 		case got = <-answers:
