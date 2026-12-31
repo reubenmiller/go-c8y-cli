@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ybinary"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ysession"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmderrors"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
@@ -221,7 +222,7 @@ func (f *Factory) ClientV2() (*apiv2.Client, error) {
 	}
 
 	// the innermost layer: it sees the responses of the network, not of the cache
-	opts.Transport = responseTransport{base: opts.Transport}
+	opts.Transport = responseTransport{base: c8ybinary.UploadTransport{Base: opts.Transport}}
 	// An expired or refused token of the session is renewed below the cache, so
 	// that only a request which reaches the network can cause a login
 	if baseURL, parseErr := url.Parse(opts.BaseURL); parseErr == nil {

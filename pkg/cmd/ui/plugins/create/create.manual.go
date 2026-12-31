@@ -390,18 +390,9 @@ func (p *uploadPlan) upload(ctx context.Context, client *apiv2.Client, progress 
 			Tags:    p.tags,
 			File:    versions.UploadFileOptions{FilePath: p.file, Reader: file},
 		}
-		finish := func() {}
-		if progress.IsEnabled() {
-			fn, done, err := c8ybinary.NewUploadProgress(progress, p.file)
-			if err != nil {
-				fail(err)
-				return
-			}
-			opts.File.Progress = fn
-			finish = done
-		}
-		version := client.Applications.Versions.Create(ctx, appID, opts)
-		finish()
+		// the file is not always the one of --file, see NoUploadProgress
+		uploadCtx := apiv2.WithRequestHook(ctx, c8ybinary.AddFileProgress(p.file, progress))
+		version := client.Applications.Versions.Create(uploadCtx, appID, opts)
 		progress.Wait()
 		if version.Err != nil {
 			fail(version.Err)
