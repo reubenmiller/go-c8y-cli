@@ -58,7 +58,7 @@ func (r *Runner) installSilentSuccessMessage(client *apiv2.Client) {
 		default:
 			actionText = raw.Request.Method
 		}
-		fmt.Fprintf(r.Factory.IOStreams.ErrOut, "%s %s %s => %s\n", cs.SuccessIconWithColor(actionColor), actionText, raw.Request.URL.Path, raw.Status)
+		fmt.Fprintf(r.messages(), "%s %s %s => %s\n", cs.SuccessIconWithColor(actionColor), actionText, raw.Request.URL.Path, raw.Status)
 	}))
 }
 

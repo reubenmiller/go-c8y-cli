@@ -107,7 +107,7 @@ func (r *Runner) serverResponse(src op.DocumentSource) output.Seq {
 			return
 		}
 		r.Factory.IOStreams.WaitForProgressIndicator()
-		if _, err := r.Cmd.OutOrStdout().Write(body); err != nil {
+		if _, err := r.afterPrompt(r.Cmd.OutOrStdout()).Write(body); err != nil {
 			yield(jsondoc.Empty(), err)
 		}
 	}

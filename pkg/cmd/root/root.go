@@ -3,6 +3,7 @@ package root
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -874,6 +875,10 @@ func (c *CmdRoot) Configure(disableEncryptionCheck, forceVerbose, forceDebug boo
 			Level: zapcore.WarnLevel,
 			Color: !cfg.DisableColor(),
 			Debug: cfg.Debug(),
+			// the messages of a job are not written over the prompt of another one
+			Output: func(stderr io.Writer) io.Writer {
+				return c.Factory.IOStreams.AfterPrompt(stderr, c.Factory.IOStreams.IsStderrTTY())
+			},
 		}
 		if cfg.ShowProgress() {
 			// Don't silence log levels completely in case of errors

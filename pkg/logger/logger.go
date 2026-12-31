@@ -1,6 +1,7 @@
 package logger
 
 import (
+	"io"
 	"os"
 
 	"github.com/mattn/go-colorable"
@@ -161,6 +162,9 @@ type Options struct {
 	// Debug activates all log messages
 	Debug bool
 
+	// Output changes the writer of the log messages (nil: the standard error)
+	Output func(stderr io.Writer) io.Writer
+
 	// Level default log level
 	Level zapcore.Level
 }
@@ -202,6 +206,9 @@ func NewLogger(name string, options Options) *Logger {
 		output := colorable.NewNonColorable(os.Stderr)
 		if options.Color {
 			output = colorable.NewColorableStderr()
+		}
+		if options.Output != nil {
+			output = options.Output(output)
 		}
 		cores = append(cores, zapcore.NewCore(consoleEncoder, zapcore.Lock(zapcore.AddSync(output)), consoleLevelEnabler))
 	}

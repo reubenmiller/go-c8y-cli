@@ -78,7 +78,18 @@ func (r *Runner) stdout() io.Writer {
 	if r.progress != nil && r.Factory.IOStreams.IsStdoutTTY() {
 		return io.Discard
 	}
-	return r.Cmd.OutOrStdout()
+	return r.afterPrompt(r.Cmd.OutOrStdout())
+}
+
+// afterPrompt returns a writer to the standard output for the results of a job:
+// they are not written over the prompt of another job.
+func (r *Runner) afterPrompt(stdout io.Writer) io.Writer {
+	return r.Factory.IOStreams.AfterPrompt(stdout, r.Factory.IOStreams.IsStdoutTTY())
+}
+
+// messages is afterPrompt for the messages of a job on the standard error.
+func (r *Runner) messages() io.Writer {
+	return r.Factory.IOStreams.AfterPrompt(r.Factory.IOStreams.ErrOut, r.Factory.IOStreams.IsStderrTTY())
 }
 
 // trackJobs wraps the producer so that the progress shows which workers are

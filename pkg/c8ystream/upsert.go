@@ -154,7 +154,7 @@ func UpsertResult[T jsondoc.Unwrapper](ctx context.Context, r *Runner, res op.Re
 	dry := r.Config.ShouldUseDryRun(r.Cmd.CommandPath())
 	if dry || r.showsSuccessMessage() {
 		text += " " + objectLabel(res.Data.GetJSONDoc())
-		fmt.Fprintln(r.Factory.IOStreams.ErrOut, text)
+		fmt.Fprintln(r.messages(), text)
 	}
 	if dry {
 		// a dry run only shows requests, and there is none

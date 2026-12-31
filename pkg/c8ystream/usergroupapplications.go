@@ -383,7 +383,7 @@ func (a *GroupApplicationAssigner) Unassign(ctx context.Context, tenant string, 
 	// as for the other unassign commands, there is no output
 	if a.runner.showsSuccessMessage() {
 		cs := a.runner.Factory.IOStreams.ColorScheme()
-		fmt.Fprintf(a.runner.Factory.IOStreams.ErrOut, "%s Unassigned application=%s, group=%s\n",
+		fmt.Fprintf(a.runner.messages(), "%s Unassigned application=%s, group=%s\n",
 			cs.SuccessIconWithColor(cs.Red), application, group)
 	}
 	return emptySeq
