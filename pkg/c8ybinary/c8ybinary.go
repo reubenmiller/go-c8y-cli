@@ -72,25 +72,34 @@ func NewUploadProgress(progress progressBarAdder, filename string) (core.Progres
 	return func(read, _ int64) { bar.SetCurrent(read) }, func() { bar.Abort(false) }, nil
 }
 
-// AddProgress returns a request hook (see apiv2.WithRequestHook) which shows the
-// upload of the file given by the fileFlag flag in the progress indicator. It
-// does nothing when no file is given, for a request which does not send the file
-// (its body is JSON, or smaller than the file), and when the upload is shown
-// already.
+// AddProgress is AddFileProgress for the file given by the fileFlag flag. It
+// does nothing when no file is given.
 func AddProgress(cmd *cobra.Command, fileFlag string, progress *iostreams.Progress) func(r *http.Request) error {
+	return func(r *http.Request) error {
+		filename, err := cmd.Flags().GetString(fileFlag)
+		if err != nil || filename == "" {
+			// the command has no such flag, or the user does not provide a file
+			return nil
+		}
+		return AddFileProgress(filename, progress)(r)
+	}
+}
+
+// AddFileProgress returns a request hook (see apiv2.WithRequestHook) which marks
+// the request as the upload of the file, so that UploadTransport shows it in the
+// progress indicator. The hook does not add the progress bar itself, as it runs
+// before the user is asked to confirm the request. It does nothing for a request
+// which does not send the file (its body is JSON, or smaller than the file), and
+// when the request is marked already.
+func AddFileProgress(filename string, progress *iostreams.Progress) func(r *http.Request) error {
 	return func(r *http.Request) error {
 		if r.Body == nil || r.Body == http.NoBody || !progress.IsEnabled() {
 			return nil
 		}
-		if _, ok := r.Body.(*uploadBody); ok {
+		if _, ok := r.Context().Value(uploadKey{}).(upload); ok {
 			return nil
 		}
 		if strings.Contains(r.Header.Get("Content-Type"), "json") {
-			return nil
-		}
-		filename, err := cmd.Flags().GetString(fileFlag)
-		if err != nil || filename == "" {
-			// the command has no such flag, or the user does not provide a file
 			return nil
 		}
 		file, err := os.Stat(filename)
@@ -100,14 +109,44 @@ func AddProgress(cmd *cobra.Command, fileFlag string, progress *iostreams.Progre
 		if r.ContentLength > 0 && r.ContentLength < file.Size() {
 			return nil
 		}
-
-		fn, done, err := NewUploadProgress(progress, filename)
-		if err != nil {
-			return err
-		}
-		r.Body = &uploadBody{ReadCloser: core.NewProgressReader(r.Body, r.ContentLength, fn), done: done}
+		*r = *r.WithContext(context.WithValue(r.Context(), uploadKey{}, upload{filename: filename, progress: progress}))
 		return nil
 	}
+}
+
+type uploadKey struct{}
+
+// upload is the file which a request uploads
+type upload struct {
+	filename string
+	progress *iostreams.Progress
+}
+
+// UploadTransport shows a progress bar for the requests which AddFileProgress
+// marked. It must be below the layer of the SDK which asks for the confirmation
+// of a request (the base transport of the client is), so that the bar is only
+// shown, and its time only counts, once the request is really sent.
+type UploadTransport struct {
+	Base http.RoundTripper
+}
+
+func (t UploadTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	file, ok := req.Context().Value(uploadKey{}).(upload)
+	if !ok || req.Body == nil || req.Body == http.NoBody {
+		return t.Base.RoundTrip(req)
+	}
+	fn, done, err := NewUploadProgress(file.progress, file.filename)
+	if err != nil {
+		_ = req.Body.Close()
+		return nil, err
+	}
+	out := *req // a transport must not change the request
+	out.Body = &uploadBody{ReadCloser: core.NewProgressReader(req.Body, req.ContentLength, fn), done: done}
+	resp, err := t.Base.RoundTrip(&out)
+	if resp != nil {
+		resp.Request = req
+	}
+	return resp, err
 }
 
 // uploadBody is a request body which is shown in a progress bar. The bar ends
