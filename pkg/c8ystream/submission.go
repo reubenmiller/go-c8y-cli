@@ -43,7 +43,7 @@ type submission struct {
 	logDeclined func(jobID int64, all bool, err error, path string)
 	// progress is shown while the command runs (--progress); nil when it is not
 	progress *progressbar.ProgressBar
-	// streams shows the progress bars of the uploads and downloads of other workers
+	// streams shows the output of the other jobs
 	streams *iostreams.IOStreams
 
 	mu          sync.Mutex
@@ -135,8 +135,8 @@ func (s *submission) confirm(req *http.Request) (proceed bool, err error) {
 		defer s.progress.Resume()
 	}
 	if s.streams != nil {
-		// the same for the progress bars of the uploads of other workers
-		defer s.streams.PauseProgressIndicator()()
+		// the same for the progress bars and the output of other jobs
+		defer s.streams.PauseOutput()()
 	}
 	result, promptErr := askConfirm(fmt.Sprintf("(job: %d)", s.jobID), message, s.targetInfo, prompt.ConfirmYes.String(), false)
 	switch result {

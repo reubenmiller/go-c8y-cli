@@ -12,20 +12,55 @@ import (
 	"github.com/vbauerster/mpb/v6/decor"
 )
 
-// progressPause stops the progress indicators from drawing while something else,
-// e.g. a prompt, uses the terminal. Its lock is only held to write to the
-// terminal: neither a prompt nor a transfer in progress ever waits for the other.
-type progressPause struct {
+// outputPause keeps other output away from the terminal while a prompt uses it:
+// the progress indicators, and what is written by AfterPrompt. Its lock is only
+// held to write to the terminal: neither a prompt nor the jobs in progress ever
+// wait for the other.
+type outputPause struct {
 	mu      sync.Mutex
 	count   int // number of pauses which are not resumed
 	outputs []*progressOutput
+	held    []heldOutput
 }
 
-// PauseProgressIndicator removes the unfinished progress bars from the terminal,
-// and draws nothing until the returned function is called. The transfers continue
-// in the meantime, and their bars are shown again afterwards.
-func (s *IOStreams) PauseProgressIndicator() (resume func()) {
-	p := &s.progressPause
+// heldOutput was written during a pause
+type heldOutput struct {
+	w    io.Writer
+	data []byte
+}
+
+// AfterPrompt returns a writer to a stream of the terminal for the output of
+// jobs, which can run while another job asks the user. What is written during a
+// pause (see PauseOutput) is only shown after it, in the same order. w is
+// returned as is when it is not a terminal, as a prompt is not disturbed then.
+func (s *IOStreams) AfterPrompt(w io.Writer, isTTY bool) io.Writer {
+	if !isTTY {
+		return w
+	}
+	return &afterPromptWriter{pause: &s.outputPause, w: w}
+}
+
+type afterPromptWriter struct {
+	pause *outputPause
+	w     io.Writer
+}
+
+func (a *afterPromptWriter) Write(b []byte) (int, error) {
+	p := a.pause
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.count > 0 {
+		p.held = append(p.held, heldOutput{a.w, bytes.Clone(b)})
+		return len(b), nil
+	}
+	return a.w.Write(b)
+}
+
+// PauseOutput removes the unfinished progress bars from the terminal, and shows
+// neither them nor the output of AfterPrompt until the returned function is
+// called. The jobs and transfers continue in the meantime.
+func (s *IOStreams) PauseOutput() (resume func()) {
+	p := &s.outputPause
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.count++
@@ -42,6 +77,10 @@ func (s *IOStreams) PauseProgressIndicator() (resume func()) {
 		if p.count > 0 {
 			return
 		}
+		for _, h := range p.held {
+			_, _ = h.w.Write(h.data)
+		}
+		p.held = nil
 		active := p.outputs[:0]
 		for _, o := range p.outputs {
 			_ = o.draw(o.pending)
@@ -58,14 +97,14 @@ func (s *IOStreams) PauseProgressIndicator() (resume func()) {
 // progressOutput is the output of one mpb.Progress. mpb writes a frame (one line
 // for each bar) at once, and before it the sequence which clears the last one.
 type progressOutput struct {
-	pause    *progressPause
+	pause    *outputPause
 	w        io.Writer
 	frame    []byte // the frame on the terminal
 	pending  []byte // the last frame which was not drawn because of a pause
 	finished bool
 }
 
-func (p *progressPause) newOutput(w io.Writer) *progressOutput {
+func (p *outputPause) newOutput(w io.Writer) *progressOutput {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	o := &progressOutput{pause: p, w: w}

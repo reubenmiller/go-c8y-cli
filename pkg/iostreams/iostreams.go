@@ -54,7 +54,7 @@ type IOStreams struct {
 
 	progressOutput *progressOutput // output of progress
 	progressWidth  int             // width of the terminal when progress was created
-	progressPause  progressPause
+	outputPause    outputPause
 }
 
 func (s *IOStreams) SetProgress(v bool) {
@@ -326,7 +326,7 @@ func (p *Progress) Add(total int64, filler mpb.BarFiller, options ...mpb.BarOpti
 		if s.progressShown != nil {
 			s.progressShown(true)
 		}
-		s.progressOutput = s.progressPause.newOutput(s.ErrOut)
+		s.progressOutput = s.outputPause.newOutput(s.ErrOut)
 		s.progressWidth = progressWidth(s.ErrOut)
 		s.progress = mpb.New(
 			mpb.WithOutput(s.progressOutput),

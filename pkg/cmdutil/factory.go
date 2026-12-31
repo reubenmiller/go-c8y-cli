@@ -388,7 +388,7 @@ func (f *Factory) CheckPostCommandError(err error) error {
 
 	// cfg must be
 	if cfg != nil && cfg.WithError() {
-		w = f.IOStreams.Out
+		w = f.IOStreams.AfterPrompt(f.IOStreams.Out, f.IOStreams.IsStdoutTTY())
 	}
 
 	// consol, consolErr := f.Console()

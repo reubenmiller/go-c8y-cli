@@ -528,7 +528,7 @@ func (a *InventoryRoleAssigner) Unassign(ctx context.Context, tenant, user strin
 	// as for the other unassign commands, there is no output
 	if a.runner.showsSuccessMessage() {
 		cs := a.runner.Factory.IOStreams.ColorScheme()
-		fmt.Fprintf(a.runner.Factory.IOStreams.ErrOut, "%s Unassigned role=%s, user=%s, object=%s\n",
+		fmt.Fprintf(a.runner.messages(), "%s Unassigned role=%s, user=%s, object=%s\n",
 			cs.SuccessIconWithColor(cs.Red), removal.Role, user, removal.Object)
 	}
 	return emptySeq
