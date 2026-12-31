@@ -183,6 +183,8 @@ type Prompt struct {
 	Logger         *logger.Logger
 	ShowValueAfter bool
 	PinEntry       string
+	// NoStdin keeps stdin from the pin entry command, as it can be the piped input
+	NoStdin bool
 }
 
 // NewPrompt returns a new Prompt which can be used to prompt the user for
@@ -268,10 +270,14 @@ func (p *Prompt) GetPassphrasePrompter(key string) (Prompter, error) {
 }
 
 func (p *Prompt) GetExternalPrompter(key string) (Prompter, error) {
-	return p.WithPrompters(
+	prompter, err := p.WithPrompters(
 		p.Logger,
 		WithExternalPrompt(p.PinEntry, key),
 	)
+	if external, ok := prompter.(*ExternalPrompter); ok {
+		external.NoStdin = p.NoStdin
+	}
+	return prompter, err
 }
 
 func WithCommandLinePrompt(userPrompt string) UserPrompter {

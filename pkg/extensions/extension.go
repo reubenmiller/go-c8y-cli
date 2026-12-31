@@ -108,6 +108,26 @@ type SessionProvider struct {
 	// Select are the arguments which make the binary print one session, given by its
 	// sessionUri (which is appended to the arguments), without user interaction. Requires List
 	Select []string `json:"select,omitempty" yaml:"select,omitempty"`
+
+	// Schemes of the sessionUri of the sessions, e.g. "op" for op://vault/item. It is used to
+	// find the provider of "--session <sessionUri>". Defaults to the name of the provider
+	Schemes []string `json:"schemes,omitempty" yaml:"schemes,omitempty"`
+}
+
+// URISchemes returns the schemes of the sessionUri of the provider's sessions
+func (p *SessionProvider) URISchemes() []string {
+	if len(p.Schemes) == 0 {
+		return []string{p.Name}
+	}
+	return p.Schemes
+}
+
+var sessionScheme = regexp.MustCompile(`^[a-z][a-z0-9+.-]*$`)
+
+// validSessionScheme reports whether a provider can have the scheme. The excluded ones are
+// used for session files and for the address of a tenant
+func validSessionScheme(scheme string) bool {
+	return sessionScheme.MatchString(scheme) && scheme != "file" && scheme != "http" && scheme != "https"
 }
 
 // CanList returns true if the provider can list its sessions and select one by its sessionUri
@@ -161,6 +181,15 @@ func (m *Manifest) ValidSessionProviders() ([]SessionProvider, []string) {
 				provider.List = nil
 				provider.Select = nil
 			}
+			schemes := make([]string, 0, len(provider.Schemes))
+			for _, scheme := range provider.Schemes {
+				if !validSessionScheme(scheme) {
+					warnings = append(warnings, fmt.Sprintf("scheme of the session provider is ignored as it is invalid or reserved. name=%s, scheme=%q", provider.Name, scheme))
+					continue
+				}
+				schemes = append(schemes, scheme)
+			}
+			provider.Schemes = schemes
 			seen[provider.Name] = true
 			providers = append(providers, provider)
 		}

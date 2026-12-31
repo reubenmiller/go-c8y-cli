@@ -185,6 +185,9 @@ type LoginHandlerV2 struct {
 
 	onSave func()
 
+	// Refused is set when the platform did not accept the user and the password
+	Refused bool
+
 	// auth the credentials of the session
 	auth authv2.AuthOptions
 

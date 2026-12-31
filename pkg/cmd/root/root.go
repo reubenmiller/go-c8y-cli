@@ -247,6 +247,15 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 					}
 				}
 			}
+			// The commands which sign in by themselves know what to do with --session
+			useFlagSession := ccmd.SessionFile != "" && !cmdutil.SignsInByItself(cmd)
+			if useFlagSession {
+				cfg, err := f.Config()
+				if err != nil {
+					return err
+				}
+				cfg.IgnoreTerminalSession(c8ysession.GetSessionEnvKeys())
+			}
 			if err := ccmd.Configure(disableEncryptionCheck, forceVerbose, forceDebug); err != nil {
 				return err
 			}
@@ -262,7 +271,13 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 				fmt.Fprintf(f.IOStreams.ErrOut, "Command \"%s\" is deprecated, %s\n", cmd.CommandPath(), notice)
 			}
 			f.SetExecutingCommand(cmd)
-			cmdErr := ccmd.checkSessionExists(cmd, args)
+			var cmdErr error
+			if useFlagSession && needsSession(cmd, args) {
+				cmdErr = ccmd.loadFlagSession(cmd)
+			}
+			if cmdErr == nil {
+				cmdErr = ccmd.checkSessionExists(cmd, args)
+			}
 
 			if cmdErr != nil {
 				logg, logErr := f.Logger()
@@ -841,6 +856,9 @@ func (c *CmdRoot) Configure(disableEncryptionCheck, forceVerbose, forceDebug boo
 	currentSession := cfg.GetSessionFile()
 	if previousSession != currentSession {
 		log.Infof("Session file has changed from %s to %s. Reading new session", previousSession, currentSession)
+		if err := cfg.ResetSession(); err != nil {
+			log.Warnf("Could not reset the session. %s", err)
+		}
 		if _, err := cfg.ReadConfigFiles(nil); err != nil {
 			log.Infof("Failed to read configuration. Trying to proceed anyway. %s", err)
 		}

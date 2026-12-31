@@ -21,6 +21,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/logintokens"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
+	"github.com/spf13/cobra"
 )
 
 // tokenRenewer returns the renewal of the token of the session, or nil when the
@@ -146,7 +147,12 @@ func (f *Factory) passphrasePrompter(cfg *config.Config) func(string) (string, e
 
 // ownsItsLogin reports whether the running command signs in by itself
 func (f *Factory) ownsItsLogin() bool {
-	for c := f.executing; c != nil && c.Parent() != nil; c = c.Parent() {
+	return SignsInByItself(f.executing)
+}
+
+// SignsInByItself reports whether the command signs in by itself
+func SignsInByItself(cmd *cobra.Command) bool {
+	for c := cmd; c != nil && c.Parent() != nil; c = c.Parent() {
 		if c.Parent().Parent() == nil && (c.Name() == "sessions" || c.Name() == "mcp") {
 			return true
 		}

@@ -479,6 +479,9 @@ func (h *LoginHandlerV2) login() (LoginState, error) {
 				if strings.Contains(message, `For input string: "undefined"`) {
 					h.Logger.Infof("OAuth2 most likely requires TFA. %s", message)
 				} else {
+					if apiv2.ErrHasStatus(err, http.StatusUnauthorized) {
+						h.Refused = true
+					}
 					h.Logger.Errorf("OAuth2 failed. %s", message)
 				}
 
@@ -591,6 +594,9 @@ func (h *LoginHandlerV2) verify() (LoginState, error) {
 			return LoginStateVerify, nil
 		case errorContains(message, "Bad credentials") || errorContains(message, "Invalid credentials"):
 			h.Logger.Infof("Bad credentials, using auth method: %s", h.authType)
+			if h.authType == authv2.AuthTypeBasic && h.auth.Password != "" {
+				h.Refused = true
+			}
 
 			// try resetting the tenant (in case if it is incorrect)
 			h.auth.Tenant = ""

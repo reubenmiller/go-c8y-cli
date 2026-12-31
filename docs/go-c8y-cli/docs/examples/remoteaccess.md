@@ -118,6 +118,22 @@ Host my_device
 
 Afterwards, when you run the `ssh my_device` command, the ssh client will automatically run the `c8y remoteaccess server` command. The `--listen -` option tells the local proxy server to use Standard Input/Output instead of using a unix socket, or TCP server.
 
+#### Connect without activating a session first
+
+Add `--session` to the `ProxyCommand`, so `ssh` always uses the right tenant, whatever session is active in your terminal:
+
+```text title="file: ~/.ssh/config"
+Host my_device
+    User admin
+    ProxyCommand c8y remoteaccess server --device %n --session my-tenant.json --listen -
+```
+
+The session can also be in a password manager, for example `--session bitwarden://3f0b9d4e-1c2a-4f5b-9e8d-7a6b5c4d3e2f`. See [Use another session for one command](/docs/concepts/sessions/#use-another-session-for-one-command) for how the session is unlocked.
+
+* ssh replaces `%` in the `ProxyCommand`, so write `%%` if the address of the session has a `%`. Put an address with `?` or `&` in single quotes.
+* Each connection unlocks the session again. Add `ControlMaster auto`, `ControlPath ~/.ssh/cm-%C` and `ControlPersist 10m` to share one connection.
+* An editor which is started from the desktop often has no terminal. Use a pin entry command which shows its own window, and the full path of `c8y` if it is not found.
+
 ## Examples
 
 ### Connect using ssh

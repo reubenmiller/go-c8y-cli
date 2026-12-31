@@ -203,6 +203,23 @@
                             "get"
                         ]
                     ]
+                },
+                "schemes": {
+                    "type": "array",
+                    "title": "Address schemes",
+                    "description": "Schemes of the sessionUri of the provider's sessions, e.g. 'op' for op://vault/item. Used to find the provider for 'c8y --session <sessionUri>'. Defaults to the name of the provider. file, http and https are reserved",
+                    "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9+.-]*$",
+                        "not": {
+                            "enum": ["file", "http", "https"]
+                        }
+                    },
+                    "examples": [
+                        [
+                            "op"
+                        ]
+                    ]
                 }
             },
             "dependentRequired": {
