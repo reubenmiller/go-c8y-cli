@@ -360,6 +360,13 @@ The CLI uses the new names (go-c8y-cli#847, #849).
 - **Proposed**: exit code 4 for an empty value and for `null`, on every command.
 - **Breaks**: scripts which pipe an empty value on purpose, to list without the filter.
 
+### 35. What `--session` takes from the terminal
+
+- **Today (as `v2.60.0`)**: `--session` ignores the credentials of the terminal, but the mode and the login type of the active session still win over those of the given file. With `C8Y_MODE=dev`, a delete on a `prod` session is sent. If the given session can not be loaded (an encrypted file, or the address of a password manager), the command continues without credentials, for an address also with the host of the active session.
+- **Proposed**: only the given session is used, and the command stops before the first request if it can not be loaded. An encrypted session asks for its passphrase.
+- **Breaks**: scripts which set `C8Y_MODE` or `C8Y_SETTINGS_LOGIN_TYPE` for a command with `--session`, and scripts which check for the exit code of the 401. `--sessionMode` still changes the mode.
+- **Decided on 2026-12-31**: accepted for version 3, not built yet. See Q3 and Q4 of [session-flag.md](session-flag.md).
+
 ## Part 2: differences that remain on v3 (confirm or revert)
 
 These differences from `v2.59.0` exist on v3 today (measured on the fake server unless a source is named). A v2 CLI user would notice them. Each should be confirmed (and listed in the release notes) or reverted.
