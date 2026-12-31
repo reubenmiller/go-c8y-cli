@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ydata"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/config"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/iostreams"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/progressbar"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/prompt"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
@@ -42,6 +43,8 @@ type submission struct {
 	logDeclined func(jobID int64, all bool, err error, path string)
 	// progress is shown while the command runs (--progress); nil when it is not
 	progress *progressbar.ProgressBar
+	// streams shows the progress bars of the uploads and downloads of other workers
+	streams *iostreams.IOStreams
 
 	mu          sync.Mutex
 	jobID       int64
@@ -65,6 +68,7 @@ func (r *Runner) newSubmission() *submission {
 		return nil
 	}
 	s.logDeclined = r.logDeclined
+	s.streams = r.Factory.IOStreams
 	// Target shown in the prompt (best-effort, taken from the session so it does not send any request)
 	if session, err := r.Factory.ClientSession(); err == nil {
 		if session.Host != "" {
@@ -75,6 +79,9 @@ func (r *Runner) newSubmission() *submission {
 	}
 	return s
 }
+
+// askConfirm is replaced in tests, as the prompt needs a terminal
+var askConfirm = prompt.Confirm
 
 type submissionKey struct{}
 
@@ -127,7 +134,11 @@ func (s *submission) confirm(req *http.Request) (proceed bool, err error) {
 		s.progress.Pause()
 		defer s.progress.Resume()
 	}
-	result, promptErr := prompt.Confirm(fmt.Sprintf("(job: %d)", s.jobID), message, s.targetInfo, prompt.ConfirmYes.String(), false)
+	if s.streams != nil {
+		// the same for the progress bars of the uploads of other workers
+		defer s.streams.PauseProgressIndicator()()
+	}
+	result, promptErr := askConfirm(fmt.Sprintf("(job: %d)", s.jobID), message, s.targetInfo, prompt.ConfirmYes.String(), false)
 	switch result {
 	case prompt.ConfirmYesToAll:
 		s.skipConfirm = true

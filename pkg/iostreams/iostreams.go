@@ -51,6 +51,10 @@ type IOStreams struct {
 	progressBars  []*mpb.Bar // bars of progress
 	progressShown func(shown bool)
 	progressMu    sync.Mutex
+
+	progressOutput *progressOutput // output of progress
+	progressWidth  int             // width of the terminal when progress was created
+	progressPause  progressPause
 }
 
 func (s *IOStreams) SetProgress(v bool) {
@@ -265,13 +269,14 @@ func (s *IOStreams) FinishProgressIndicator() {
 // detachProgress removes the current progress indicator, and returns the
 // function which waits for it. s.progressMu must be held.
 func (s *IOStreams) detachProgress() func() {
-	progress, shown := s.progress, s.progressShown
+	progress, output, shown := s.progress, s.progressOutput, s.progressShown
 	s.progress, s.progressBars = nil, nil
 	return func() {
 		if progress == nil {
 			return
 		}
 		progress.Wait()
+		output.finish()
 		if shown != nil {
 			shown(false)
 		}
@@ -321,12 +326,15 @@ func (p *Progress) Add(total int64, filler mpb.BarFiller, options ...mpb.BarOpti
 		if s.progressShown != nil {
 			s.progressShown(true)
 		}
+		s.progressOutput = s.progressPause.newOutput(s.ErrOut)
+		s.progressWidth = progressWidth(s.ErrOut)
 		s.progress = mpb.New(
-			mpb.WithOutput(s.ErrOut),
+			mpb.WithOutput(s.progressOutput),
+			mpb.WithWidth(s.progressWidth),
 			mpb.WithRefreshRate(180*time.Millisecond),
 		)
 	}
-	bar := s.progress.Add(total, filler, options...)
+	bar := s.progress.Add(total, resizingFiller(filler, s.ErrOut, s.progressWidth), options...)
 	s.progressBars = append(s.progressBars, bar)
 	return bar
 }
