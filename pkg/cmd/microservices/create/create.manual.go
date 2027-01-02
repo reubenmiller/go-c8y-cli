@@ -6,6 +6,7 @@ import (
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/c8ystream"
+	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/manifest"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/subcommand"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/cmdutil"
 	"github.com/reubenmiller/go-c8y-cli/v2/pkg/flags"
@@ -77,7 +78,7 @@ Show the manifest and the requests when using the changes from a file and a flag
 	cmd.Flags().BoolVar(&ccmd.skipSubscription, "skipSubscription", false, "Skip microservice subscription when creating the new microservice")
 	cmd.Flags().BoolVar(&ccmd.skipUpload, "skipUpload", false, "Skip uploading the binary to the platform")
 
-	addManifestFlags(cmd, f)
+	manifest.AddFlags(cmd, f)
 
 	flags.WithOptions(
 		cmd,
@@ -109,7 +110,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 	for _, name := range []string{flags.FlagDataName, flags.FlagDataTemplateName} {
 		if cmd.Flags().Changed(name) {
 			if log, err := n.factory.Logger(); err == nil {
-				log.Warnf("--%s has no effect in this command. Use --%s to change the manifest", name, flagManifest)
+				log.Warnf("--%s has no effect in this command. Use --%s to change the manifest", name, manifest.Flag)
 			}
 		}
 	}
@@ -125,7 +126,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 			return nil, err
 		}
 		upload := !n.skipUpload && strings.HasSuffix(path, ".zip")
-		patch, err := manifestPatch(r, in, path, upload)
+		patch, err := manifest.Patch(r, in, path, upload)
 		if err != nil {
 			return nil, err
 		}
@@ -140,7 +141,7 @@ func (n *CmdCreate) RunE(cmd *cobra.Command, args []string) error {
 		if patch != nil {
 			opt.ManifestPatch = patch
 			if r.Config.ShouldUseDryRun(cmd.CommandPath()) {
-				if err := showManifest(r, path, patch); err != nil {
+				if err := manifest.Show(r, path, patch); err != nil {
 					return nil, err
 				}
 			}
