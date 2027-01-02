@@ -376,6 +376,10 @@ func TestMicroserviceDeployRefused(t *testing.T) {
 	t.Run("production mode", func(t *testing.T) {
 		serveTenant(t, c, false)
 		t.Setenv("C8Y_SETTINGS_CI", "false")
+		// a CI system allows every mode
+		for _, name := range []string{"CI", "BUILD_ID", "BUILD_NUMBER", "RUN_ID", "CI_APP_ID", "CI_BUILD_ID", "CI_BUILD_NUMBER", "CI_NAME", "CONTINUOUS_INTEGRATION"} {
+			t.Setenv(name, "")
+		}
 		t.Setenv("C8Y_SETTINGS_SESSION_MODE", "prod")
 		_, code, message, requests := c.run(t, noPipe, "microservices", "deploy", "--dir", dir)
 		assert.NotEqual(t, cmderrors.ExitOK, code)
