@@ -152,6 +152,92 @@ c8y microservices get --id helloworld --select "manifest.resources.*,manifest.re
 
 </CodeExample>
 
+## Build and deploy from source
+
+`c8y microservices build` makes the zip file from the source of a microservice, and `c8y microservices deploy` builds, uploads and subscribes in one step. They only need the `docker` CLI with buildx, or `podman`, and work on Linux, macOS and Windows.
+
+The folder of the microservice has a `cumulocity.json` and either `docker/Dockerfile` (built with the folder `docker/`) or a `Dockerfile` next to it. If both Dockerfiles exist, set one with `--dockerfile`.
+
+<CodeExample>
+
+```bash
+# in the folder of the microservice
+c8y microservices deploy
+
+# only the zip file, e.g. in a pipeline. No session is needed
+c8y microservices build --dir ./myapp --version 1.2.0
+c8y microservices create --file ./myapp/myapp.zip
+
+# other limits for this tenant, as in "create"
+c8y microservices deploy --dir ./myapp --cpu 0.5 --memory 1Gi
+
+# a build argument, and options of "docker buildx build" after "--"
+c8y microservices deploy --buildArg GOPROXY=https://proxy.example.com -- --target prod --no-cache
+```
+
+</CodeExample>
+
+* `build` prints one JSON object with the zip file, name, version and image. The output of the build goes to stderr.
+* The zip file is `<name>.zip` in `--dir`. `deploy` keeps it only when `--zipFile` is set.
+* The files of your project are not changed. `--version` and the [manifest flags](#use-other-resources-for-each-environment) only change the manifest in the zip file.
+* The image is built for `linux/amd64` and checked before the zip file is written, so that the platform can load it, also with the containerd image store of Docker.
+* The proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) are passed to the build.
+* `--dry` shows the commands and the manifest without building. For `deploy` it also shows the requests.
+* `c8y mcp serve` refuses both commands.
+
+:::caution
+A Dockerfile can run any command on the computer which builds it, so only build sources which you trust.
+:::
+
+### Coming from the microservice script
+
+The two commands replace the [`microservice` script](https://github.com/Cumulocity-IoT/cumulocity-examples/blob/develop/microservices/scripts/microservice) of the Cumulocity examples. Projects with its `docker/Dockerfile` layout work without a change.
+
+| Script | c8y |
+|--------|-----|
+| `pack -n myapp` | `c8y microservices build --name myapp` |
+| `pack deploy subscribe -n myapp` | `c8y microservices deploy --name myapp` |
+| `pack deploy` | `c8y microservices deploy --skipSubscription` |
+| `deploy` of an existing zip file | `c8y microservices create --file myapp.zip --skipSubscription` |
+| `subscribe -id 123` | `c8y microservices enable --id 123` |
+| `-dir`, `-t` | `--dir`, `--image myapp:tag` |
+| `-d`, `-u`, `-p`, `-te` | the session, or the `C8Y_*` variables in a pipeline |
+| `-a otherName` | `c8y microservices deploy --name otherName` |
+
+A new microservice gets the key `<name>`, as with `create`, and not `<name>-microservice-key`. Use `--key` to set another one. The key of an existing microservice does not change.
+
+### Podman
+
+Podman is used when `docker` is not installed. To choose the program, use `--engine` or the environment variable `C8Y_CONTAINER_ENGINE`:
+
+<CodeExample>
+
+```bash
+c8y microservices deploy --engine podman
+```
+
+</CodeExample>
+
+Options after `--` go to `podman build`, which does not have every option of buildx. `--builder` is only for Docker. On macOS and Windows, the podman machine has to run.
+
+### Building for amd64 on an arm64 computer
+
+On a Mac with Apple Silicon, a Dockerfile with a `RUN` instruction needs an emulator for `amd64`. With Docker it is installed when a build fails without it. This starts a privileged container, and the emulator stays active until the Docker host restarts. With Podman you have to install it yourself, and the error tells you how.
+
+A build which compiles for another platform does not need the emulator and is faster, for example:
+
+```dockerfile
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
+ARG TARGETOS TARGETARCH
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /app .
+
+FROM scratch
+COPY --from=build /app /app
+CMD ["/app"]
+```
+
 ## Update
 
 ### Update the availability of the microservice to MARKET

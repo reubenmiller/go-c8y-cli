@@ -135,7 +135,7 @@ You can also provide `C8Y_TOKEN` instead of a password. In this case, the comman
 
 Patterns match command paths word by word and match all sub commands, for example `devices` matches `devices list` and `devices children list`, and `* delete` matches every delete command at the second level.
 
-By default the following commands are denied, because they expose credentials, change the local configuration or open local network services: `mcp`, `sessions`, `settings`, `cli`, `alias`, `completion`, `extensions`, `microservices getBootstrapUser`, `deviceregistration getCredentials`, `remoteaccess connect run` and `remoteaccess server`.
+By default the following commands are denied, because they expose credentials, change the local configuration or open local network services: `mcp`, `sessions`, `settings`, `cli`, `alias`, `completion`, `extensions`, `microservices getBootstrapUser`, `microservices build`, `microservices deploy` (a Dockerfile can run any command on your computer), `deviceregistration getCredentials`, `remoteaccess connect run` and `remoteaccess server`.
 
 ### MQTT and SmartREST
 

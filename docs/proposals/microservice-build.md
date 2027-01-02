@@ -1,6 +1,6 @@
 # Proposal: build and deploy a microservice from its source
 
-Status: accepted on 2027-01-02 with the answers in [Questions](#questions), with Podman from the start. The checks on older Docker versions and on a real tenant were done on the same day.
+Status: implemented. Accepted on 2027-01-02 with the answers in [Questions](#questions), with Podman from the start. The checks on older Docker versions and on a real tenant were done on the same day.
 
 It replaces the official [`microservice` script](https://github.com/Cumulocity-IoT/cumulocity-examples/blob/develop/microservices/scripts/microservice) (`pack`, `deploy`, `subscribe`).
 
@@ -130,7 +130,7 @@ With the automatic choice, a failed check first leads to the export with `--outp
 | `--buildArg` | `KEY=VALUE` for the Dockerfile, can be repeated | |
 | `--engine` | `docker` or `podman` | `docker` when it is installed, else `podman` |
 | `--builder` | Only for Docker: `auto`, `native`, `export` or `dind` (docker-in-docker) | `auto` |
-| `--manifest`, `--cpu`, `--memory`, ... | Changes to the manifest, as in `create` | |
+| `--manifest`, `--templateVars`, `--cpu`, `--memory`, ... | Changes to the manifest, as in `create` | |
 | after `--` | Any other option of `docker buildx build` or `podman build`, e.g. `-- --target prod --no-cache` | |
 
 **The Dockerfile.** `docker/Dockerfile` with the context `docker/` is the layout of the script, so its projects work without a change. Otherwise `Dockerfile` in the folder is used, with the folder as the context. When both exist, the command stops and asks for `--dockerfile`.
@@ -147,7 +147,7 @@ Rules:
 2. **The files of the project are not changed.** `--version` and the manifest flags only change the manifest in the zip file. Properties which the CLI does not know are kept.
 3. **The zip file is replaced at the end**, in one step. A failed build leaves the last one as it is, and no `image.tar` is left in the folder.
 4. **The name is `<name>.zip` without the version**, as in the script. `create` takes the name of the microservice from the file, and removes `_1.2.0` but not `_1.2.0-rc.1`. The default of the SDK builder (`<name>_<version>.zip`) would create a second microservice for such a version.
-5. **`--dry`** prints the Docker commands and the manifest, and runs only `docker info` and `docker version`.
+5. **`--dry`** prints the Docker commands and the manifest, and runs only commands which read information about the engine, such as `docker info` and `docker version`.
 6. **Ctrl-C** stops the build and removes the temporary files.
 
 ## `microservices deploy`
