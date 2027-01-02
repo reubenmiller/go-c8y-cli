@@ -648,3 +648,81 @@ func TestWithoutToken(t *testing.T) {
 		assert.Equal(t, want, resp.Header.Values("Set-Cookie"), auth)
 	}
 }
+
+func TestKeyringAccount(t *testing.T) {
+	name := "0123456789abcdef0123456789abcdef"
+	for _, test := range []struct{ username, host, want string }{
+		{"peter@home.org", "example.com", "peter@home.org@example.com (0123456789ab)"},
+		{"", "localhost:8080", "localhost:8080 (0123456789ab)"},
+		{"pe'ter\n -w \"ü", "example.com", "pe_ter__-w___@example.com (0123456789ab)"},
+		{strings.Repeat("a", 300), "example.com", strings.Repeat("a", 100) + " (0123456789ab)"},
+	} {
+		assert.Equal(t, test.want, keyringAccount(test.username, test.host, name))
+	}
+}
+
+func readableStore(t *testing.T, dir, file string, keyring Keyring) *tokenStore {
+	t.Helper()
+	base, err := url.Parse("https://Example.com")
+	require.NoError(t, err)
+	return Session{File: filepath.Join(dir, file), BaseURL: base, Username: "t1/peter", StoreToken: true, StateDirs: []string{dir}, Keyring: keyring}.newStore()
+}
+
+// The user can see in the keyring which session an entry is for
+func TestKeyringEntriesAreReadable(t *testing.T) {
+	p := &fakePlatform{valid: map[string]bool{}}
+	keyring := &fakeKeyring{values: map[string]string{}}
+	dir := t.TempDir()
+	one, two := readableStore(t, dir, "one.json", keyring), readableStore(t, dir, "two.json", keyring)
+	first := saveUntil(t, one, p, time.Hour, "a")
+	second := saveUntil(t, two, p, time.Hour, "a")
+	assert.Len(t, keyring.values, 2, "the same user and host, but other session files")
+	for account := range keyring.values {
+		assert.True(t, strings.HasPrefix(account, "peter@example.com ("), account)
+	}
+	assert.Equal(t, first, one.latest("a"))
+	assert.Equal(t, second, two.latest("a"))
+
+	// an expired one is removed with only the files to find it
+	expired := p.issue(-time.Minute)
+	require.NoError(t, keyring.Set(one.account, expired))
+	require.NoError(t, os.Remove(one.link(dir, "a")))
+	require.NoError(t, one.writeLinks(dir, inKeyring, expired, expiry(expired), []string{"b"}))
+	CleanUp([]string{dir}, keyring)
+	assert.Equal(t, map[string]string{two.account: second}, keyring.values)
+	assert.Len(t, linksIn(t, dir), 1)
+}
+
+// Versions before the readable names stored the token with the name of the store
+func TestKeyringEntryOfAnOlderVersion(t *testing.T) {
+	setup := func(t *testing.T, life time.Duration) (*fakePlatform, *fakeKeyring, *tokenStore, string) {
+		p := &fakePlatform{valid: map[string]bool{}}
+		keyring := &fakeKeyring{values: map[string]string{}}
+		dir := t.TempDir()
+		store := readableStore(t, dir, "one.json", keyring)
+		token := p.issue(life)
+		require.NoError(t, keyring.Set(store.name, token))
+		line := fmt.Sprintf("%d keyring\n", expiry(token).Add(linkLife).Unix())
+		require.NoError(t, os.WriteFile(store.link(dir, "old"), []byte(line), 0o600))
+		return p, keyring, store, token
+	}
+	t.Run("is used and then replaced", func(t *testing.T) {
+		p, keyring, store, token := setup(t, time.Hour)
+		assert.Equal(t, token, store.latest("old"))
+		next := saveUntil(t, store, p, time.Hour, token)
+		assert.Equal(t, map[string]string{store.account: next}, keyring.values)
+		assert.Equal(t, next, store.latest("old"))
+	})
+	t.Run("is removed by a logout", func(t *testing.T) {
+		_, keyring, store, token := setup(t, time.Hour)
+		store.forget(token, []string{"old"})
+		assert.Empty(t, keyring.values)
+		assert.Empty(t, linksIn(t, store.dirs[0]))
+	})
+	t.Run("is removed when it has expired", func(t *testing.T) {
+		_, keyring, store, _ := setup(t, -time.Minute)
+		CleanUp(store.dirs, keyring)
+		assert.Empty(t, keyring.values)
+		assert.Empty(t, linksIn(t, store.dirs[0]))
+	})
+}

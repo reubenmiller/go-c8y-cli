@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -40,7 +41,10 @@ type tokenStore struct {
 	// dirs are the folders for the files, the first one which can be used
 	dirs []string
 	// name is for one session file, host and user
-	name    string
+	name string
+	// account is the name in the keyring. The user sees it there, so it also says
+	// which session it is.
+	account string
 	keyring Keyring
 }
 
@@ -60,7 +64,30 @@ const (
 
 func newTokenStore(dirs []string, keyring Keyring, parts ...string) *tokenStore {
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\n")))
-	return &tokenStore{dirs: dirs, name: hex.EncodeToString(sum[:16]), keyring: keyring}
+	name := hex.EncodeToString(sum[:16])
+	return &tokenStore{dirs: dirs, name: name, account: name, keyring: keyring}
+}
+
+// keyringAccount returns a readable name for the keyring, for example
+// "peter@example.com (0123456789ab)". The end of it is from the name of the store,
+// so two session files with the same user and host have different ones.
+func keyringAccount(username, host, name string) string {
+	const maxLabel = 100
+	label := host
+	if username != "" {
+		label = username + "@" + host
+	}
+	// the keychain gets it as text of a command, so only plain characters
+	label = strings.Map(func(c rune) rune {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.ContainsRune("@.:+-_", c) {
+			return c
+		}
+		return '_'
+	}, label)
+	if len(label) > maxLabel {
+		label = label[:maxLabel]
+	}
+	return label + " (" + name[:12] + ")"
 }
 
 func (s *tokenStore) link(dir, old string) string {
@@ -80,7 +107,7 @@ func (s *tokenStore) load(old string) string {
 			continue
 		}
 		fields := strings.Fields(string(data))
-		if len(fields) == 2 && fields[1] == inKeyring {
+		if len(fields) >= 2 && fields[1] == inKeyring {
 			return s.loadKeyring()
 		}
 		if len(fields) == 3 && fields[1] == inFile {
@@ -110,11 +137,29 @@ func (s *tokenStore) loadKeyring() string {
 	if s.keyring == nil {
 		return ""
 	}
-	token, err := s.keyring.Get(s.name)
+	token, err := s.keyring.Get(s.account)
+	if errors.Is(err, ErrNotInKeyring) && s.account != s.name {
+		// stored by a version before the readable names
+		token, err = s.keyring.Get(s.name)
+	}
 	if err != nil {
 		return ""
 	}
 	return token
+}
+
+// removeUnreadable removes the token which a version before the readable names
+// stored, if there is a file of it
+func (s *tokenStore) removeUnreadable() {
+	if s.account == s.name {
+		return
+	}
+	for _, link := range s.keyringLinks() {
+		if link.account == s.name {
+			_ = s.keyring.Delete(s.name)
+			return
+		}
+	}
 }
 
 // save keeps token as the one which replaces the old ones. It returns where.
@@ -125,9 +170,10 @@ func (s *tokenStore) save(token string, expires time.Time, olds ...string) (stri
 	place := inFile
 	unanswered := false
 	if s.keyring != nil {
-		err := s.keyring.Set(s.name, token)
+		err := s.keyring.Set(s.account, token)
 		if err == nil {
 			place = inKeyring
+			s.removeUnreadable()
 		}
 		unanswered = errors.Is(err, errNoAnswer)
 	}
@@ -150,7 +196,7 @@ func (s *tokenStore) save(token string, expires time.Time, olds ...string) (stri
 	}
 	if place == inKeyring && len(s.keyringLinks()) == 0 {
 		// no command would find it, or remove it later
-		_ = s.keyring.Delete(s.name)
+		_ = s.keyring.Delete(s.account)
 	}
 	return "", err
 }
@@ -164,6 +210,8 @@ func (s *tokenStore) writeLinks(dir, place, token string, expires time.Time, old
 				return err
 			}
 			line += " " + sealed
+		} else {
+			line += " " + url.QueryEscape(s.account)
 		}
 		if err := writeFile(s.link(dir, old), []byte(line+"\n")); err != nil {
 			return err
@@ -205,6 +253,8 @@ type storedTokens struct {
 type storedLink struct {
 	path string
 	end  time.Time
+	// account is the name of the token in the keyring
+	account string
 }
 
 func readLinks(dir string) map[string]*storedTokens {
@@ -235,6 +285,12 @@ func readLinks(dir string) map[string]*storedTokens {
 			session.files = append(session.files, link)
 			continue
 		}
+		link.account = name
+		if len(fields) > 2 {
+			if account, err := url.QueryUnescape(fields[2]); err == nil {
+				link.account = account
+			}
+		}
 		session.keyring = append(session.keyring, link)
 		if expires.After(session.newestKeyring) {
 			session.newestKeyring = expires
@@ -257,7 +313,7 @@ func cleanUp(dir string, keyring Keyring) {
 			}
 		}
 	}
-	for name, session := range readLinks(dir) {
+	for _, session := range readLinks(dir) {
 		remove(session.files, now.After(session.newest))
 		if len(session.keyring) == 0 {
 			continue
@@ -270,7 +326,7 @@ func cleanUp(dir string, keyring Keyring) {
 		if keyring == nil {
 			continue
 		}
-		removed, err := removeFromKeyring(keyring, name)
+		removed, err := removeAccounts(keyring, session.keyring)
 		if err != nil {
 			// it does not work now, for example because it is locked
 			keyring = nil
@@ -290,6 +346,25 @@ func cleanUp(dir string, keyring Keyring) {
 			_ = os.Remove(path)
 		}
 	}
+}
+
+// removeAccounts removes the expired tokens of one session. There can be two names,
+// as older versions used another one.
+func removeAccounts(keyring Keyring, links []storedLink) (bool, error) {
+	all := true
+	seen := map[string]bool{}
+	for _, link := range links {
+		if seen[link.account] {
+			continue
+		}
+		seen[link.account] = true
+		removed, err := removeFromKeyring(keyring, link.account)
+		if err != nil {
+			return false, err
+		}
+		all = all && removed
+	}
+	return all, nil
 }
 
 // removeFromKeyring removes a token which has expired. It looks at the token
@@ -324,9 +399,18 @@ func CleanUp(dirs []string, keyring Keyring) {
 // another login of the session stays.
 func (s *tokenStore) forget(token string, held []string) {
 	links := s.keyringLinks()
-	if s.keyring != nil && len(links) > 0 && s.loadKeyring() == token && s.keyring.Delete(s.name) == nil {
-		for _, link := range links {
-			_ = os.Remove(link.path)
+	if s.keyring != nil && len(links) > 0 && s.loadKeyring() == token {
+		err := s.keyring.Delete(s.account)
+		if s.account != s.name && (err == nil || errors.Is(err, ErrNotInKeyring)) {
+			// also the one of an older version
+			if old := s.keyring.Delete(s.name); !errors.Is(old, ErrNotInKeyring) {
+				err = old
+			}
+		}
+		if err == nil {
+			for _, link := range links {
+				_ = os.Remove(link.path)
+			}
 		}
 	}
 	for _, dir := range s.dirs {
