@@ -451,6 +451,12 @@ type cliLogHandler struct {
 	attrs []slog.Attr
 }
 
+// NewCLILogger returns a slog logger which writes to the CLI logger, for the
+// parts of the SDK which log with slog
+func NewCLILogger(log *logger.Logger) *slog.Logger {
+	return slog.New(newCLILogHandler(log))
+}
+
 func newCLILogHandler(log *logger.Logger) *cliLogHandler {
 	return &cliLogHandler{log: log}
 }

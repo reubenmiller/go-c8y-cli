@@ -53,7 +53,7 @@ Show the manifest and the requests when using the changes from a file and a flag
       --file string                     Microservice file to be uploaded (or Cumulocity.json) file
       --isolation string                Isolation: MULTI_TENANT or PER_TENANT. It can not be changed for an existing microservice (manifest: isolation)
       --key string                      Shared secret of application
-      --manifest string                 Changes to the manifest (cumulocity.json) of the given file, as json, jsonnet or a file with it. Objects are merged and null removes a property. The original manifest is available in the variable 'manifest', and --templateVars can be used
+      --manifest string                 Changes to the manifest (cumulocity.json), as json, jsonnet or a file with it. Objects are merged and null removes a property. The original manifest is available in the variable 'manifest', and --templateVars can be used
       --memory string                   Memory limit, e.g. 512Mi or 1G (manifest: resources.memory)
       --name string                     Name of application
       --processingMode string           Cumulocity processing mode

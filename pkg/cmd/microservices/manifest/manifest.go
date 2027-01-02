@@ -1,4 +1,6 @@
-package create
+// Package manifest has the flags which change the manifest (cumulocity.json) of
+// a microservice, shared by "microservices create", "build" and "deploy".
+package manifest
 
 import (
 	"encoding/json"
@@ -20,7 +22,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const flagManifest = "manifest"
+// Flag is the name of the flag with the changes of the manifest
+const Flag = "manifest"
 
 var (
 	cpuFormat    = regexp.MustCompile(`^(\d+(\.\d+)?|\d+m)$`)
@@ -68,7 +71,8 @@ func oneOf(values ...string) func(string) string {
 	}
 }
 
-func addManifestFlags(cmd *cobra.Command, f *cmdutil.Factory) {
+// AddFlags adds the flags which change the manifest
+func AddFlags(cmd *cobra.Command, f *cmdutil.Factory) {
 	cmd.Flags().String("cpu", "", "CPU limit, e.g. 0.5 or 500m (manifest: resources.cpu)")
 	cmd.Flags().String("memory", "", "Memory limit, e.g. 512Mi or 1G (manifest: resources.memory)")
 	cmd.Flags().String("requestedCpu", "", "Minimum CPU to reserve, e.g. 100m (manifest: requestedResources.cpu)")
@@ -76,7 +80,7 @@ func addManifestFlags(cmd *cobra.Command, f *cmdutil.Factory) {
 	cmd.Flags().Int("replicas", 0, "Number of instances. With --scale AUTO it is the minimum number (manifest: replicas)")
 	cmd.Flags().String("scale", "", "Scaling policy: AUTO or NONE (manifest: scale)")
 	cmd.Flags().String("isolation", "", "Isolation: MULTI_TENANT or PER_TENANT. It can not be changed for an existing microservice (manifest: isolation)")
-	cmd.Flags().String(flagManifest, "", "Changes to the manifest (cumulocity.json) of the given file, as json, jsonnet or a file with it. Objects are merged and null removes a property. The original manifest is available in the variable 'manifest', and --templateVars can be used")
+	cmd.Flags().String(Flag, "", "Changes to the manifest (cumulocity.json), as json, jsonnet or a file with it. Objects are merged and null removes a property. The original manifest is available in the variable 'manifest', and --templateVars can be used")
 
 	completion.WithOptions(
 		cmd,
@@ -86,18 +90,18 @@ func addManifestFlags(cmd *cobra.Command, f *cmdutil.Factory) {
 		completion.WithValidateSet("requestedMemory", "64Mi", "128Mi", "256Mi", "512Mi", "1Gi"),
 		completion.WithValidateSet("scale", "AUTO", "NONE"),
 		completion.WithValidateSet("isolation", "MULTI_TENANT", "PER_TENANT"),
-		f.WithTemplateCompletion(flagManifest),
+		f.WithTemplateCompletion(Flag),
 	)
 }
 
-// manifestPatch returns the changes of the manifest from the flags, or nil when
+// Patch returns the changes of the manifest from the flags, or nil when
 // none is used. The manifest of the file is only read when it is changed.
-func manifestPatch(r *c8ystream.Runner, in *c8ystream.Resolver, path string, upload bool) (map[string]any, error) {
+func Patch(r *c8ystream.Runner, in *c8ystream.Resolver, path string, upload bool) (map[string]any, error) {
 	values, err := manifestFlagValues(r.Cmd, in, upload)
 	if err != nil {
 		return nil, cmderrors.NewUserError(err)
 	}
-	if len(values) == 0 && !r.Cmd.Flags().Changed(flagManifest) {
+	if len(values) == 0 && !r.Cmd.Flags().Changed(Flag) {
 		return nil, nil
 	}
 
@@ -109,9 +113,9 @@ func manifestPatch(r *c8ystream.Runner, in *c8ystream.Resolver, path string, upl
 		return nil, cmderrors.NewUserError(err)
 	}
 	patch := map[string]any{}
-	if r.Cmd.Flags().Changed(flagManifest) {
-		if patch, err = evaluateManifest(r, in.String(flagManifest), original); err != nil {
-			return nil, cmderrors.NewUserError(fmt.Errorf("flag: %s. %w", flagManifest, err))
+	if r.Cmd.Flags().Changed(Flag) {
+		if patch, err = evaluateManifest(r, in.String(Flag), original); err != nil {
+			return nil, cmderrors.NewUserError(fmt.Errorf("flag: %s. %w", Flag, err))
 		}
 	}
 	// a flag wins over the template, as for the body of other commands
@@ -213,18 +217,23 @@ func setPath(object map[string]any, path []string, value any) {
 	object[path[len(path)-1]] = value
 }
 
-// showManifest prints the changed manifest in a dry run, as the upload request
-// only shows the size of the file. It goes to stderr, so that the requests on
-// stdout can still be parsed.
-func showManifest(r *c8ystream.Runner, path string, patch map[string]any) error {
+// Show prints the changed manifest in a dry run, as the upload request only
+// shows the size of the file. It goes to stderr, so that the requests on stdout
+// can still be parsed.
+func Show(r *c8ystream.Runner, path string, patch map[string]any) error {
 	original, err := microservices.ReadManifest(path)
 	if err != nil {
 		return err
 	}
-	manifest, err := microservices.PatchManifest(original, patch)
+	changed, err := microservices.PatchManifest(original, patch)
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(r.Factory.IOStreams.ErrOut, "What If: Using the changed manifest (%s)\n\n%s\n", microservices.ManifestFile, manifest)
+	return Print(r, changed)
+}
+
+// Print writes the manifest of a dry run to stderr
+func Print(r *c8ystream.Runner, content []byte) error {
+	_, err := fmt.Fprintf(r.Factory.IOStreams.ErrOut, "What If: Using the changed manifest (%s)\n\n%s\n", microservices.ManifestFile, content)
 	return err
 }
