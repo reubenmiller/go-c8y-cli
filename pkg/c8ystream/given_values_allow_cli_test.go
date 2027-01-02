@@ -119,6 +119,8 @@ var manualCommands = map[string][]string{
 // request, and why.
 var noRequest = map[string]string{
 	"assert text":                                "local: it does not send a request",
+	"microservices build":                        "local: it does not send a request, see TestMicroserviceBuild",
+	"microservices deploy":                       "needs docker to build, see TestMicroserviceDeploy",
 	"operations assert count":                    "reads only, and waits until the count matches",
 	"measurements assert count":                  "reads only, and waits until the count matches",
 	"users groups list":                          "reads only, see TestMembershipLists",
