@@ -60,6 +60,7 @@ func runStandIn(logFile, name string, args []string) int {
 		}
 	case "version":
 		fmt.Println("29.9.0")
+	case "buildx version":
 	case "buildx build", "build":
 		// on stdout, as a build can print there
 		fmt.Println("output of the build")

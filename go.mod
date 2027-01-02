@@ -29,7 +29,7 @@ require (
 	github.com/olekukonko/ts v0.0.0-20171002115256-78ecb04241c0
 	github.com/pkg/errors v0.9.1
 	github.com/pquerna/otp v1.5.0
-	github.com/reubenmiller/go-c8y/v2 v2.0.0-20270102130847-d64ec89b9d4c
+	github.com/reubenmiller/go-c8y/v2 v2.0.0-20270102135739-1a7411e0cf31
 	github.com/santhosh-tekuri/jsonschema/v5 v5.3.1
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0

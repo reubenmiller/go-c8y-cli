@@ -184,6 +184,7 @@ c8y microservices deploy --buildArg GOPROXY=https://proxy.example.com -- --targe
 * The proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) are passed to the build.
 * `--dry` shows the commands and the manifest without building. For `deploy` it also shows the requests.
 * `c8y mcp serve` refuses both commands.
+* Do not pass secrets with `--buildArg`. The value is stored in the history of the image and in the activity log of c8y. Use a secret of the build instead, for example `-- --secret id=token,env=TOKEN`.
 
 :::caution
 A Dockerfile can run any command on the computer which builds it, so only build sources which you trust.
