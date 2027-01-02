@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/reubenmiller/commander/feat/handle-nested-files/schema.json
+# Builds and deploys a microservice with a stand-in docker, so it only runs against the fake server.
+config:
+  env:
+    C8Y_SETTINGS_DEFAULTS_OUTPUT: json
+    HTTP_PROXY: ""
+    HTTPS_PROXY: ""
+    NO_PROXY: ""
+    http_proxy: ""
+    https_proxy: ""
+    no_proxy: ""
+
+tests:
+  It builds and deploys a microservice from its source:
+    command: |
+      tmp=$(mktemp -d)
+      mkdir -p "$tmp/bin" "$tmp/app/docker" "$tmp/image/blobs/sha256"
+      printf '{"apiVersion":"v2","name":"build1","version":"1.2.0","provider":{"name":"example"},"requiredRoles":["ROLE_ALARM_READ"]}' > "$tmp/app/cumulocity.json"
+      echo "FROM scratch" > "$tmp/app/docker/Dockerfile"
+      printf '{"os":"linux","architecture":"amd64"}' > "$tmp/image/blobs/sha256/cfg"
+      echo layer > "$tmp/image/blobs/sha256/l1"
+      printf '[{"Config":"blobs/sha256/cfg","Layers":["blobs/sha256/l1"]}]' > "$tmp/image/manifest.json"
+      (cd "$tmp/image" && COPYFILE_DISABLE=1 tar -cf ../image.tar manifest.json blobs/sha256/cfg blobs/sha256/l1)
+      cat > "$tmp/bin/docker" <<'STANDIN'
+      #!/bin/sh
+      case "$1" in
+        info) echo '{"Architecture":"x86_64","OSType":"linux","ServerVersion":"29.9.0"}' ;;
+        save) while [ "$1" != "-o" ]; do shift; done; cp "$IMAGE" "$2" ;;
+        *) echo 29.9.0 ;;
+      esac
+      STANDIN
+      chmod +x "$tmp/bin/docker"
+      IMAGE="$tmp/image.tar" PATH="$tmp/bin:$PATH" c8y microservices deploy --dir "$tmp/app" --cpu 0.5 > /dev/null
+      c8y microservices get --id build1 --select "name,manifest.version,manifest.resources.cpu,requiredRoles"
+      ls "$tmp/app"
+      rm -rf "$tmp"
+    exit-code: 0
+    stdout:
+      contains:
+        - '"name":"build1"'
+        - '"version":"1.2.0"'
+        - '"cpu":"0.5"'
+        - ROLE_ALARM_READ
+        - cumulocity.json
+      not-contains:
+        - build1.zip

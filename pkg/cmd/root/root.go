@@ -87,7 +87,9 @@ import (
 	measurementsCreateBulkCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/measurements/createBulk"
 	measurementsSubscribeCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/measurements/subscribe"
 	microservicesCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices"
+	microservicesBuildCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/build"
 	microservicesCreateCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/create"
+	microservicesDeployCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/deploy"
 	microservicesLogLevelsCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/loglevels"
 	microservicesServiceUserCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/microservices/serviceuser"
 	mqttCmd "github.com/reubenmiller/go-c8y-cli/v2/pkg/cmd/mqtt"
@@ -543,6 +545,8 @@ func NewCmdRoot(f *cmdutil.Factory, version, buildDate string, opts ...Option) *
 	// microservices
 	microservices := microservicesCmd.NewSubCommand(f).GetCommand()
 	microservices.AddCommand(microservicesCreateCmd.NewCmdCreate(f).GetCommand())
+	microservices.AddCommand(microservicesBuildCmd.NewCmdBuild(f).GetCommand())
+	microservices.AddCommand(microservicesDeployCmd.NewCmdDeploy(f).GetCommand())
 	microservices.AddCommand(microservicesServiceUserCmd.NewSubCommand(f).GetCommand())
 	microservices.AddCommand(microservicesLogLevelsCmd.NewSubCommand(f).GetCommand())
 	cmd.AddCommand(microservices)

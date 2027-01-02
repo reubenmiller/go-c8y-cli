@@ -51,6 +51,9 @@ var DefaultDenyCommands = []string{
 	"completion",
 	"extensions",
 	"microservices getBootstrapUser",
+	// a Dockerfile can run any command on the computer of the user
+	"microservices build",
+	"microservices deploy",
 	"deviceregistration getCredentials",
 	"remoteaccess connect run",
 	"remoteaccess server",
@@ -69,6 +72,9 @@ var DefaultWriteCommands = []string{
 	"mqtt subscribe",
 	"mqtt agent",
 	"smartrest send",
+	// they start a build on the computer of the user
+	"microservices build",
+	"microservices deploy",
 }
 
 // DeviceShellCommands commands which run a shell command on a device through a
