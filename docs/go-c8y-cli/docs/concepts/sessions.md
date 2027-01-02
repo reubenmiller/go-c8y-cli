@@ -240,6 +240,8 @@ With the pin entry command you are asked once for each login, not for each comma
 * In the keyring of the operating system, if there is one: the Keychain on macOS, the Credential Manager on Windows, or the Secret Service on Linux (for example GNOME Keyring). Every terminal which uses this session file can use it.
 * Otherwise in a file in the folder `.token-renewal` of your session home folder. The file is encrypted with the old token, so only terminals which have an old token of the session can use it.
 
+Each session file has its own entry in the keyring. All of them have the name `go-c8y-cli session token`, and the account says which session it is: the user, the host and a short id, for example `peter@example.cumulocity.com (0123456789ab)`. The id is different for two session files with the same user and host.
+
 Other programs which run as your user can usually read the keyring. To always use the file, turn the keyring off:
 
 ```bash

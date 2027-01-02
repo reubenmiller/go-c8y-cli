@@ -97,6 +97,7 @@ Rules:
 - `c8y mcp serve` signs in to a session of a provider or of the environment with a token which is not replaced, as its commands could not store a new one.
 - The commands of `c8y mcp serve` can't read the second folder of stored tokens either.
 - A keyring which stores the token after c8y stopped to wait for it is cleaned up too.
+- The account of an entry is readable since 2027-01-02, for example `peter@example.com (0123456789ab)`, and the files name it. Entries of older betas, whose account is only a hash, are still read, and removed with the next renewal, logout or cleanup.
 
 **Security.** Three things are weaker than with a token which is not replaced: a stolen token can be renewed until the absolute timeout of the session, a valid token is in the keyring where other programs of the user can read it, and an old token together with the folder opens the new token in a file. The docs name them and how to turn the renewal off.
 

@@ -87,7 +87,10 @@ func (s Session) newStore() *tokenStore {
 	if _, name, found := strings.Cut(username, "/"); found {
 		username = name
 	}
-	return newTokenStore(s.StateDirs, s.Keyring, resolve(s.File), strings.ToLower(s.BaseURL.Host), username)
+	host := strings.ToLower(s.BaseURL.Host)
+	store := newTokenStore(s.StateDirs, s.Keyring, resolve(s.File), host, username)
+	store.account = keyringAccount(username, host, store.name)
+	return store
 }
 
 // Replacement returns the token which replaced token, or token itself
